@@ -1,0 +1,4 @@
+# Keep every file exactly as it is on the live page, on any computer
+* text=auto eol=lf
+*.jpg binary
+*.png binary

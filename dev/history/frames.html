@@ -1,0 +1,6 @@
+<!DOCTYPE html><meta charset="utf-8"><title>frames</title>
+<style>body{margin:0;background:#888;display:flex;gap:14px;align-items:flex-start;padding:0}iframe{border:0;display:block;flex:none;background:#fff}</style>
+<body><script>
+// ?f=390x844|<harness query>&f=...   exact-size views of the test page, side by side
+new URLSearchParams(location.search).getAll('f').forEach(f => { const i = f.indexOf('|'), [w, h] = f.slice(0, i).split('x'); const e = document.createElement('iframe'); e.width = w; e.height = h; e.src = 'harness.html?sync=1&' + f.slice(i + 1); document.body.append(e); });
+</script></body>

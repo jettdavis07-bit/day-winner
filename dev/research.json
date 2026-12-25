@@ -1,0 +1,1201 @@
+{
+  "summary": "Research what makes people start, return to and love a daily app, then fact-check it",
+  "agentCount": 7,
+  "logs": [
+    "5 of 5 research angles came back, 61 findings"
+  ],
+  "result": {
+    "research": [
+      {
+        "key": "starting",
+        "findings": [
+          {
+            "claim": "A specific 'when X happens, I do Y' plan reliably helps people act, but simply scheduling a repeated activity can do nothing, so the plan needs one cue and one first move.",
+            "evidence": "Gollwitzer & Sheeran 2006: 94 studies, 8,000+ people, d = 0.65 overall and d = 0.61 for failing to get started. The 2024 update covers 642 tests, with effects from d = 0.27 to 0.66 depending on outcome. Counter-evidence: Carrera et al. 2018 (877 gym members, objective check-ins) found a precise null for picking gym days and times over two weeks, ruling out gains above 2%. People planned 7.0 visits and made 2.3. Follow-through was 35% on the first planned day and 27% by the third.",
+            "source_title": "The Limits of Simple Implementation Intentions: Evidence from a Field Experiment on Making Plans to Exercise (Carrera et al., 2018), read against the Gollwitzer & Sheeran meta-analysis",
+            "source_url": "https://doi.org/10.1016/j.jhealeco.2018.09.002",
+            "strength": "contested",
+            "caveat": "I read the Carrera paper in full (via PubMed). The 2006 figures come from a US National Cancer Institute summary page and the 2024 range from the abstract as shown in search results, because the full text was blocked. Many of the older studies are small lab or self-report studies, so expect far less than 0.65 in a real app.",
+            "design_rule": "In the evening close-out, build tomorrow's plan as one tappable sentence: 'After I [brush my teeth / pour coffee / sit at my desk], I will [open the essay doc and write one line].' Offer cue chips from the person's own routine plus one short text field for the first move. Allow one plan for one day only, never a week. In the morning show that exact sentence as the headline above the start button."
+          },
+          {
+            "claim": "The best-performing nudge in the largest behaviour-change trial of its kind was a tiny reward for coming back after a miss, not a reward for being perfect.",
+            "evidence": "Milkman et al. 2021, Nature: 61,293 gym members, 54 four-week programmes. A bonus worth about US$0.09 for returning after a missed workout gave 0.40 extra weekly visits: 27% over the no-programme control and 16% over a planning + reminders + small incentive baseline. That baseline alone gave 9%. Related: Silverman & Barasch 2023 (seven studies) found that highlighting a broken streak lowers later engagement, most when people blame themselves, and less when the streak can be repaired.",
+            "source_title": "Megastudies improve the impact of applied behavioural science (Milkman et al., Nature 2021)",
+            "source_url": "https://www.gwern.net/doc/statistics/prediction/2021-milkman.pdf",
+            "strength": "moderate",
+            "caveat": "The authors warn that top-ranked effects are probably inflated by selection. Only 8% of programmes had a measurable effect after the four weeks ended. The reward was money-like points, not scenery. The streak paper I saw only as abstract and press summaries (doi 10.1093/jcr/ucac029).",
+            "design_rule": "Make the first open after any missed day the most generous moment in the app: a rare 'return sunrise' that can only appear after a gap, one line of welcome, and the start button. Never show a count of missed days, a grey or empty slot, or a broken-streak message. Show total suns won, a number that only goes up."
+          },
+          {
+            "claim": "People given a visible head start towards a goal are more likely to finish, so the morning should never begin at zero.",
+            "evidence": "Nunes & Dreze 2006: 300 car-wash cards, all needing 8 purchases. 34% of cards with 2 of 10 stamps pre-filled were completed versus 19% of blank 8-stamp cards. Kivetz et al. 2006 found the same pattern with coffee cards: a 12-stamp card with 2 stamps already on it was finished faster (means of 12.7 versus 15.6 days in one summary). In that work, effort sped up near the reward and appeared to reset after it.",
+            "source_title": "The Endowed Progress Effect: How Artificial Advancement Increases Effort (Nunes & Dreze, Journal of Consumer Research 2006)",
+            "source_url": "https://ideas.repec.org/a/oup/jconrs/v32y2006i4p504-512.html",
+            "strength": "moderate",
+            "caveat": "I saw abstracts and secondary summaries, not the full papers, and published summaries of the coffee-card timings disagree. I found no preregistered replication. Both are loyalty cards, not work. The abstract says the reason given for the head start changes the effect, so it must be earned and explained.",
+            "design_rule": "If last night's close-out was done, open the morning with a warm glow already on the horizon and the caption 'You already did the hard part last night: you chose.' Draw the day as a 4-step arc (chosen, started, finished, closed) with step 1 already lit. If nothing was chosen, light it as soon as they pick one task."
+          },
+          {
+            "claim": "Writing down what is ahead before bed helps people fall asleep and quiets nagging thoughts; reviewing what is already done does not have that effect.",
+            "evidence": "Scullin et al. 2018: 57 healthy adults aged 18-30, sleep-lab recording. Five minutes writing upcoming to-dos led to sleep in 15.8 min versus 25.1 min for writing completed tasks (d = 0.63, p = .02). Longer lists went with faster sleep (r = -0.39). Masicampo & Baumeister 2011: unfinished goals caused intrusive thoughts and worse performance on unrelated tasks, and making a specific plan removed those effects.",
+            "source_title": "The Effects of Bedtime Writing on Difficulty Falling Asleep: A Polysomnographic Study (Scullin et al., 2018)",
+            "source_url": "https://doi.org/10.1037/xge0000374",
+            "strength": "moderate",
+            "caveat": "Scullin is one night, one lab, paper and pencil, with no no-writing group, so the completed list may have slowed sleep rather than the to-do list speeding it. I found no replication of either study. The list-length result came from many items (average 16), not one task.",
+            "design_rule": "End the night pop-up on tomorrow, not on today's review. Order: one-tap 'how did it go', then a 'dump anything still on your mind' box (optional, bullet or voice, unlimited lines, parked out of sight), then pick the one task and its first move. Close with 'It's parked. Nothing to hold in your head.' Dim the screen as this finishes, and do not end on a list of accomplishments."
+          },
+          {
+            "claim": "Cutting a big goal into small near-term pieces raises real effort, but only modestly, so shrink the first step rather than trying to pump up motivation.",
+            "evidence": "Rai et al. 2023: preregistered field experiment, 9,108 crisis-line volunteers. Restating 200 hours a year as 4 hours a week or 8 hours every two weeks raised hours volunteered by 8% over 12 weeks. The more flexible version seemed to last longer. A 2026 pair of online experiments found that a structured five-minute preparatory task raised submission rates, but a looser version of it did not.",
+            "source_title": "A Field Experiment on Subgoal Framing to Boost Volunteering: The Trade-Off Between Goal Granularity and Flexibility (Rai et al., Journal of Applied Psychology 2023)",
+            "source_url": "https://chibe.upenn.edu/publications/a-field-experiment-on-subgoal-framing-to-boost-volunteering-the-trade-off-between-goal-granularity-and-flexibility/",
+            "strength": "moderate",
+            "caveat": "Read as abstracts and summaries only. Fogg's popular model (make it tiny, attach it to a routine) fits this, but the support I found for his method is uncontrolled self-report from his own programme (roughly 80% claimed success), not trials. I found no solid test of a specific two-minute or five-minute rule.",
+            "design_rule": "Make the default session 5 minutes with one big button labelled with the first move ('Write one line, 5 min'), not 'Start focus session'. When it ends, offer 'Keep going' as the primary button and 'Stop here, that counts' as an equal, guilt-free second one. Longer lengths sit behind a small 'change' link."
+          },
+          {
+            "claim": "A very short guided exchange (why am I avoiding this, what does it get me, what is one easy piece, how long, what is my small reward) makes stuck people somewhat more willing to act.",
+            "evidence": "Garg, Shelat & Schooler 2025, BMC Psychology: 1,035 adults randomised. Seven brief questions raised self-rated likelihood of doing the task in the next 24 hours from 4.88 to 5.38 on a 0-9 scale (d = 0.20) and mood slightly (d = 0.14). There was no reliable change in dread of the task, stress or motivation.",
+            "source_title": "Now I feel like I'm going to get to it soon: a brief, scalable intervention for state procrastination (Garg et al., 2025)",
+            "source_url": "https://doi.org/10.1186/s40359-025-03388-3",
+            "strength": "weak",
+            "caveat": "I read the full paper via PubMed. It measured intention only, never whether people did the task, although the university's news story describes people as more likely to act. The effect is small, only 14% of the sample were students, and the parts were not tested separately.",
+            "design_rule": "Script the coach as five one-tap turns, not an open chat: (1) 'What's in the way?' with chips such as boring, too big, unclear, scared it'll be bad, tired; (2) 'What do you get once it's done?'; (3) the coach proposes the easiest piece and the user accepts or swaps it; (4) minutes; (5) a small treat. Every turn accepts a tap, a word or voice. The last turn starts the timer straight away with that piece as its label."
+          },
+          {
+            "claim": "People tend to go back to tasks they have already begun, so getting a task physically started matters more than reminding them that it is unfinished.",
+            "evidence": "Ghibellini & Meier 2025 meta-analysis of interrupted-task studies found a general tendency to resume interrupted tasks (the Ovsiankina effect). It found no overall memory advantage for unfinished tasks, so the famous Zeigarnik effect does not hold up as a general rule.",
+            "source_title": "Interruption, recall and resumption: a meta-analysis of the Zeigarnik and Ovsiankina effects (Humanities and Social Sciences Communications, 2025)",
+            "source_url": "https://ideas.repec.org/a/pal/palcom/v12y2025i1d10.1057_s41599-025-05000-w.html",
+            "strength": "moderate",
+            "caveat": "The full text would not load, so I am relying on the abstract page. A secondary source gives a resumption rate of about 67%, which I could not confirm. These are mostly short lab tasks, not overnight gaps.",
+            "design_rule": "Add an optional last tap to the night close-out: 'Start it now, 60 seconds' (open the doc, type the title). If used, the morning card says 'You're already in this one. Pick up at: [their last line]' and the button reads 'Continue', not 'Start'. When a daytime session stops, save one line on where they stopped and show it next time."
+          },
+          {
+            "claim": "A daily habit takes roughly two months or more, varies enormously between people, and is not harmed by one missed day; morning and self-chosen habits tend to stick better.",
+            "evidence": "Singh et al. 2024 review: 20 studies, 2,601 people, medians of 59-66 days, means of 106-154 days, range 4-335. Lally et al. 2010: 96 volunteers, 18-254 days, and a single missed opportunity did not materially affect the process. Fournier et al. 2017: 48 students, 106 days for a morning habit versus 154 for evening. Buyalskaya et al. 2023, using objective gym and handwashing records: months for the gym, weeks for handwashing.",
+            "source_title": "Time to Form a Habit: A Systematic Review and Meta-Analysis of Health Behaviour Habit Formation and Its Determinants (Singh et al., 2024)",
+            "source_url": "https://doi.org/10.3390/healthcare12232488",
+            "strength": "moderate",
+            "caveat": "11 of the 20 studies had a high risk of bias, and only four reported time to habit. The Fournier times were extrapolated beyond its 90 days. In Lally only 39 people's data fitted the curve well. The no-harm result covers a single miss, not several in a row. These are simple health actions, not hard study work.",
+            "design_rule": "Treat 'open the app and press start' as the habit, not 'finish a big task'. Anchor it to one fixed morning cue chosen at setup. Space place unlocks to carry people past day 60, for example at 1, 3, 7, 14, 25, 40, 60 and 90 won days, counted in total and never in a row. Never promise '21 days'. After two missed days in a row, send one gentle message that carries a smaller 2-minute task."
+          },
+          {
+            "claim": "The first 15-30 minutes awake are a poor time for thinking and deciding, so the morning screen should ask for a tap, not a choice.",
+            "evidence": "Hilditch & McHill 2019 review: performance is measurably impaired on waking, the worst passes within about 30 minutes, and full recovery can take an hour or more. It is worse after short sleep, and early chronotypes recover faster than late ones. On choices, Scheibehenne et al. 2010 (63 conditions, 5,036 people) found an average choice-overload effect of about zero. Chernev et al. 2015 found that overload does appear when options are complex, the decision is hard or preferences are unclear.",
+            "source_title": "Sleep inertia: current insights (Hilditch & McHill, 2019)",
+            "source_url": "https://doi.org/10.2147/NSS.S188911",
+            "strength": "moderate",
+            "caveat": "Many sleep studies wake people at night or after sleep loss, and a 2024 aviation review says the field is too varied to pool. One trial of 104 people found that waking grogginess did not worsen a classic judgement bias. 'Too many choices paralyse people' is an overstated rule: the case here rests on fog plus unclear preferences, not on option counts.",
+            "design_rule": "Morning state shows three things: the scene, last night's sentence, one button. No menu, no list, no typing. Hide the supporting tasks until the first session ends. If no task was set, the coach offers at most three concrete suggestions from the parked list with one pre-selected. 'Swap task' stays as a small text link."
+          },
+          {
+            "claim": "Light on waking makes people feel more awake but does not reliably make them perform better, and a sunrise drawn on a phone has not been shown to do either.",
+            "evidence": "Van de Werken 2010 (16 people who struggle to wake): 30 minutes of artificial dawn before waking cut sleepiness but did not change performance. Gabel 2020 (23 older adults): no alertness benefit. Hilditch 2024 home trial (36 people): light glasses raised self-rated alertness and energy, yet reaction times were worse. For real sun, a 2025 Brazilian survey of 1,762 adults linked each extra 30 minutes before 10 a.m. with a sleep midpoint 23 minutes earlier.",
+            "source_title": "Effects of artificial dawn on sleep inertia, skin temperature, and the awakening cortisol response (Van de Werken et al., 2010)",
+            "source_url": "https://doi.org/10.1111/j.1365-2869.2010.00828.x",
+            "strength": "moderate",
+            "caveat": "Read as abstracts via PubMed. All the devices were lamps, masks or glasses, and I found no test of a sunrise image on a screen. The sunlight survey is self-reported and correlational. I also found no controlled study isolating phone use straight after waking; the claims about it are commentary and surveys.",
+            "design_rule": "Treat the sunrise as a reward and a mood, and make no wake-up or health claims for it. After the first session, or at check-in, show one optional line: 'Now go see the real one: open the curtains or step outside for a few minutes.' Let the user tap 'saw it' to add a small detail to that day's sun. Start the scene dim and brighten it over a few seconds, not with a white flash."
+          },
+          {
+            "claim": "A light, voluntary promise can change student behaviour where a reminder alone does not, though results are mixed.",
+            "evidence": "Himmler, Jaeckle & Weinschenk 2019 field experiment: university students offered a non-binding agreement signed up for, sat and passed more exams. Reminders alone did nothing, and procrastinators gained most. A six-year follow-up (2024 working paper) reports a five-year graduation rate 15 percentage points higher and no change in grades. Against this, a 2018 study of middle-schoolers found many opted in to a commitment device but behaviour did not change.",
+            "source_title": "Soft Commitments, Reminders, and Academic Performance (Himmler et al., American Economic Journal: Applied Economics 2019)",
+            "source_url": "https://www.aeaweb.org/articles?id=10.1257/app.20170288",
+            "strength": "moderate",
+            "caveat": "I read abstracts only and could not confirm sample sizes. The promise was made to a university about a whole study plan, not to an app about one day. The student evidence I found was largely from single institutions.",
+            "design_rule": "Finish the night close-out with a deliberate act: press and hold for about 1.5 seconds to 'set tomorrow's sun', which then sinks below the horizon with the task's name on it. Offer an optional 'tell one person' share that sends the single sentence. Add no money stakes or penalties. Any morning notification should quote the person's own promise, not a generic 'time to focus'."
+          },
+          {
+            "claim": "New weeks, months and semesters bring a real burst of motivation, but it fades, and a forced reset can put off people who are doing well.",
+            "evidence": "Dai, Milkman & Riis 2014: among 11,912 undergraduate gym members, the probability of a visit rose at the start of a week (33.4%), month (14.4%), year (11.6%) and semester (47.1%), and after school breaks (24.3%), then declined. Later work by Dai found that resets helped people who had been doing poorly and hurt those doing well: baseball players traded mid-season gained 3.8% in batting average if they had been below average and lost 5% if above.",
+            "source_title": "The Fresh Start Effect: Temporal Landmarks Motivate Aspirational Behavior (Dai, Milkman & Riis, Management Science 2014)",
+            "source_url": "https://faculty.wharton.upenn.edu/wp-content/uploads/2014/06/Dai_Fresh_Start_2014_Mgmt_Sci.pdf",
+            "strength": "moderate",
+            "caveat": "The gym data are observational, so campus schedules may explain part of it. The baseball result comes from a news summary. I found no direct replication or failed replication.",
+            "design_rule": "On Mondays, the 1st of a month, semester start and the first day after a break, change the season, weather or colour of the scene and add one line: 'New week. One thing.' Offer place changes only at those points. Never reset totals, suns or stars. If the last seven days went well, say 'keep it going' instead of 'fresh start'. Send win-back messages on these dates, not on random days."
+          }
+        ],
+        "avoid": [
+          "Starting the morning from a black, zero-progress screen: the head-start evidence points the other way, and it hides the choice already made last night.",
+          "Tying brightness only to finishing the big task: on a hard day the person sits in the dark, and a day with real effort looks the same as a day with none.",
+          "Showing broken streaks, empty slots or 'you missed 3 days': highlighting a break lowered later engagement across seven studies, most when people blamed themselves.",
+          "Asking for the day's main decision just after waking: thinking is measurably impaired for roughly the first 15-30 minutes, and unclear preferences are when choices do become overwhelming.",
+          "Letting people plan a whole week of big tasks: in the 877-person gym study people planned three times what they did, and the plans added no visits.",
+          "Relying on reminders alone: in the student commitment experiment a reminder-only group did not change at all.",
+          "Ending the night review on a list of what got done: in the sleep-lab study people who wrote completed tasks took about 9 minutes longer to fall asleep than those who wrote upcoming ones.",
+          "Giving most of the reward for just opening the app: it trains checking in rather than starting, so save the big visual jump for the first focus minutes.",
+          "Claiming the on-screen sunrise wakes you up or improves focus: lamp studies mostly improve how awake people feel, not how they perform, and I found no test of a screen image.",
+          "Promising a habit in 21 days: medians are about two months and the range runs from 4 to 335 days, so people who feel slow would wrongly think they had failed.",
+          "Using nagging 'unfinished task' messages because of the Zeigarnik effect: the 2025 meta-analysis found no general memory advantage for unfinished tasks.",
+          "Opening the coach on a blank text box: the exchange that was tested used short, specific questions needing a word or a line, and even that had only a small effect (d = 0.20).",
+          "Stating as fact that checking your phone on waking ruins the day: I found commentary and surveys but no controlled study of that window, so do not shame the user for opening a phone app in the morning."
+        ],
+        "verdict_on_working_idea": "Keep the living sunrise, but change when the light comes. No study I found tests a landscape that brightens as you work, so treat it as a promising design bet, not a proven method.\n\nWHAT THE EVIDENCE SUPPORTS\n- Progress you can see, with effort rising as the end gets near.\n- Never erasing anything. One missed day did not harm habit formation, and highlighting a break did lower engagement.\n- Counting total won days, not consecutive ones.\n- Choosing the one task the night before.\n- A daily reason to show up in the morning: morning habits formed faster in one small student study.\n\nWHAT IT CONTRADICTS OR LIMITS\n1. Beginning in full pre-dawn darkness. A visible head start beats a blank one. Last night's choice should already be glowing on the horizon.\n2. Light mostly for checking in and finishing. The hard moment is starting, so the first minutes of focus should cause the biggest, fastest change: the sun should break the horizon within the first minute of the first session.\n3. Full daylight only when the big task is done. That is all-or-nothing. Any started day should have a sun above the horizon and be allowed a proper sunset. Finishing adds something extra, such as clear sky, a richer colour or a kept sun.\n4. 'A sunrise you only see by showing up.' This can turn into guilt about what was missed. Never show missed sunrises. Give a rare 'return sunrise' to someone coming back after a gap: rewarding the return was the top performer in the 61,293-person trial.\n5. The sunrise as a wake-up aid. Real light mainly changes how awake people feel, and a drawn sunrise is untested. Use it for delight, then send people to a real window.\n6. Rewards slow down after a goal is reached. The coffee-card work suggests effort resets once a reward is claimed. So the sunset must not be an ending: its last frame should be tomorrow's named sun waiting below the horizon.\n\nONE PRACTICAL RISK\nIf someone first opens the app at 2 p.m., a dark scene looks broken or scolding. Tie the light to progress, never to lateness, and offer a 'late start' sky (sun breaking through cloud) that looks just as good.\n\nTHE CHANGED LOOP\n- Night: empty your head, choose one task and its first move, press and hold to set tomorrow's sun.\n- Morning: a glow is already there, with your own sentence and one 5-minute button.\n- First minute: the sun breaks the horizon.\n- When stuck: five one-tap coach questions that end by starting the timer.\n- Close: sunset, then tomorrow's sun is set.\n\nEXPECT MODEST EFFECTS. The better field results here are gains of about 8% to 27% while a programme is running, and most faded afterwards. The number to watch is the share of days on which a first session is started, not time spent in the app."
+      },
+      {
+        "key": "returning",
+        "findings": [
+          {
+            "claim": "Tying the daily win to the smallest real action, not the full goal, keeps more people coming back.",
+            "evidence": "Duolingo A/B test, published Nov 2020: the streak was changed from 'hit your daily goal' to 'finish one lesson'. Day-14 retention rose 3.3%, daily active learners rose 1%, and learners on a streak rose 10.5% within 20 days (19% for new learners). All are relative changes. Nearly 40% of learners active two days running with no streak had picked the 'intense' goal.",
+            "source_title": "Duolingo Blog: Improving the streak",
+            "source_url": "https://blog.duolingo.com/improving-the-streak",
+            "strength": "strong",
+            "caveat": "Company-reported, no sample size or confidence interval in the summary I read, and the lifts are small. Fewer learners hit their full daily goal after the change, so the bigger win needs its own separate reward.",
+            "design_rule": "Keep two separate records. 'Showed up' is earned by one tap on 'I'm up' plus starting a session of 5 minutes or less. 'Day won' is earned by finishing the big task. The calendar, the count and the unlocks run on 'showed up'. 'Day won' only upgrades that day's sun from a small dawn sun to a full gold one."
+          },
+          {
+            "claim": "What a person sees after a miss matters more than the miss itself: showing a broken streak lowers later engagement even when past behaviour is identical.",
+            "evidence": "Silverman and Barasch, Journal of Consumer Research 2023, seven studies. The effect came from how the log displayed the behaviour. It was stronger when people blamed themselves and weaker when the streak could be repaired. A secondary report gives one study as about 66% versus 58% choosing to repeat the activity when the streak was intact versus broken.",
+            "source_title": "On or Off Track: How (Broken) Streaks Affect Consumer Decisions",
+            "source_url": "https://www.insead.edu/faculty-research/publications/journal-articles/or-track-how-broken-streaks-affect-consumer",
+            "strength": "strong",
+            "caveat": "I read the abstract through search summaries, not the full paper. The 66/58 figure came from a search snippet of a Psychology Today article I could not open. Most outcomes were short-term choices, not months of app use.",
+            "design_rule": "Never render a gap, a zero, a grey square or a 'streak lost' message. Show a cumulative count ('14 mornings here') that can only go up. Draw suns in the order they were earned, side by side with no empty date slots. Never print the number of days missed."
+          },
+          {
+            "claim": "A hard goal with a small number of named emergency skips beats both a strict daily goal and an easier goal, mainly because people bounce back after a miss.",
+            "evidence": "Sharif and Shu five-week step-tracking field experiment (273 people randomised). The step goal was met on 4.00 days a week with 2 weekly skips, versus 2.83 (every day, no skips) and 3.11 (5 days a week). On the day after a miss, 55% hit the goal with weekly skips versus 37% on the strict goal. A 2019 follow-up in OBHDP (one field study, four lab studies) replicated better persistence, for example 73.2% versus 63.0% and 65.2%.",
+            "source_title": "Designing More Effective Goals by Using Emergency Reserves: A Field Experiment",
+            "source_url": "https://marketing.wharton.upenn.edu/wp-content/uploads/2016/10/Designing-More-Effective-Goals-by-Using-Emergency-Reserves-A-Field-Experiment.pdf",
+            "strength": "strong",
+            "caveat": "Both papers come from the same two authors. The study was short, used paid participants and concerned steps, not planning. Weekly reserves also gave clearer bounce-back than one monthly pool. Duolingo's related test, raising equipped Streak Freezes to two, added only 0.38% to daily active learners.",
+            "design_rule": "Give 2 'cloudy days' each week, refilled every Monday with no rollover and never sold. When a day is missed, spend one automatically on the next open and say 'Yesterday was a cloudy day. You have 1 left this week.' Show the remaining clouds as two small clouds in the sky."
+          },
+          {
+            "claim": "Rewarding the return after a missed day is among the best-tested moves available, and it costs almost nothing.",
+            "evidence": "Megastudy in Nature, 2021: 61,293 gym members, 54 four-week programmes. The top performer was a bonus worth about $0.09 for coming back after a missed workout: +0.40 gym visits a week (27%) versus control, and 16% better than the plain planning, reminders and micro-incentives package. Another version of the same bonus also ranked in the top five.",
+            "source_title": "Megastudies improve the impact of applied behavioural science (found via PubMed, DOI 10.1038/s41586-021-04128-4)",
+            "source_url": "https://doi.org/10.1038/s41586-021-04128-4",
+            "strength": "strong",
+            "caveat": "The authors warn that top-ranked effects are probably inflated because they were picked as winners. Only 8% of programmes had a measurable effect after the four weeks. The outcome was gym visits, not app opens.",
+            "design_rule": "Build a special 'after the storm' sunrise that appears only on the first open after one or more missed days: a rainbow, wet ground, brighter colours, and a unique sun to keep. The only text is 'Good to see you. Same task, or a smaller one?' with two buttons."
+          },
+          {
+            "claim": "Most people stop using apps like this within weeks, with the steepest loss in the first few days.",
+            "evidence": "Baumel et al. 2019, 93 Android mental health apps: median retention 3.9% at day 15 and 3.3% at day 30 (trackers 6.1%). A 2024 scoping review of 18 studies and 525,824 people found a median 70% had stopped by day 100, with loss sharpest right after install. A 2025-26 industry table lists productivity at about 17% / 8% / 4% for days 1, 7 and 30. Finch is reported at 54% on day 1 and 37% on day 7.",
+            "source_title": "When and Why Adults Abandon Lifestyle Behavior and Mental Health Mobile Apps: Scoping Review (found via PubMed, DOI 10.2196/56897)",
+            "source_url": "https://doi.org/10.2196/56897",
+            "strength": "moderate",
+            "caveat": "I read the review's abstract and search summaries of Baumel (https://www.jmir.org/2019/9/e14567). Vendor productivity figures disagree widely (day 1 from 17% to 33%). The 17/8/4 table is from Phiture (https://phiture.com/mobilegrowthstack/managing-retention-rate-benchmarks-and-expectations/) and does not say which source supplied it. Finch's numbers are a Sensor Tower estimate quoted second-hand by Deconstructor of Fun. No source covers this exact kind of app.",
+            "design_rule": "Script the first 7 days by hand: one new visible thing each day (a bird, a river, a new horizon), none depending on winning the day. Log opens, session starts and closes per day so days 1, 7 and 30 can be checked. Treat about 8% at day 7 as ordinary and 35% as exceptional."
+          },
+          {
+            "claim": "The biggest reason people abandon self-tracking is the effort of logging, and falling behind makes restarting feel impossible.",
+            "evidence": "Epstein et al., CHI 2016: survey of 193 ex-trackers plus 12 interviews. Cost of collecting data was the reason given by 45.6% of activity trackers and 57.1% of finance trackers. Nineteen people described getting behind and not restarting. Discomfort at what the data showed was another theme. Some felt guilt afterwards, others relief. Six simply had learned enough.",
+            "source_title": "Beyond Abandonment to Next Steps",
+            "source_url": "https://escholarship.org/content/qt0655n3p4/qt0655n3p4.pdf",
+            "strength": "moderate",
+            "caveat": "Self-reported and retrospective, US Mechanical Turk workers, and about fitness, money and location rather than planning. The authors argue some abandonment is healthy, not failure.",
+            "design_rule": "The whole daily loop must work with zero typing: morning is one tap, the evening review is at most three taps (won / part / not today, pick tomorrow's task from 3 suggestions, done). Never ask for past days to be filled in. If the review was skipped, the next morning opens on 'What's today's one thing?' with suggestions, never on last night's form."
+          },
+          {
+            "claim": "Finch shows that a gentle living companion can pull people back, and that the same companion becomes a source of guilt and chores if it asks for too much.",
+            "evidence": "Slate, Sept 2026: users praised the no-punishment tone and rewards, and one stayed over a year. The writer quit after about six weeks, citing frequent alerts, 'missed me' messages and more time in the app than on the habits. Another user left around month four because logging felt like a chore. Deconstructor of Fun describes Finch's hook: finishing enough morning tasks starts a roughly 6-hour adventure that pays off with an evening chat.",
+            "source_title": "Slate: Finch self-care app review",
+            "source_url": "https://slate.com/technology/2026/09/finch-app-self-care-wellness-review.html",
+            "strength": "weak",
+            "caveat": "This is one journalist plus a few users, not a study. The mechanics come from a separate trade blog (https://www.deconstructoroffun.com/blog/x0hd2ssr80y5n7gv0w967pg7hwd7tl), which reports no isolated effect for them.",
+            "design_rule": "Copy the timed payoff, not the pet. Starting the big task sends a traveller over the horizon, and it returns at the evening close with one small find for the landscape. Nothing gets sad, hungry or lonely. Ban the phrases 'misses you' and 'waiting for you'. Cap required in-app time at about 2 minutes a day outside focus sessions."
+          },
+          {
+            "claim": "Punishment mechanics misfire, sometimes hitting people hardest on their most productive days.",
+            "evidence": "Diefenbach and Müssig 2019 on Habitica: one in-depth interview case yielding seven counterproductive effects, then a two-week field study of 45 users. All participants experienced such effects to some degree. An example is being punished in a busy, productive stretch for not ticking tasks in time. How inappropriate the rewards felt predicted how motivation changed.",
+            "source_title": "Counterproductive effects of gamification: An analysis on the example of the gamified task manager Habitica",
+            "source_url": "https://doi.org/10.1016/j.ijhcs.2018.09.004",
+            "strength": "moderate",
+            "caveat": "Small sample, short period, no control group that I could see, and I read only search summaries of the abstract. Forest's dying tree is popular with many reviewers, so mild loss inside a session the user chose may be acceptable.",
+            "design_rule": "No decay, damage or fading anywhere. If someone did the big task but never opened the app, let the evening or next-morning screen offer 'I already did it', which awards the full gold sun with no timer proof. Leaving a focus session early keeps the minutes earned and simply pauses the sun where it is."
+          },
+          {
+            "claim": "Game elements give a small real lift that shrinks with time, often dipping after about a month.",
+            "evidence": "Mazeas et al. 2022, 16 randomised trials, 2,407 people: g = 0.42 during use, 0.23 against a non-game version, 0.15 about 14 weeks after it ended. Sailer and Homner 2020: g = 0.25 on behaviour, helped by game fiction and social interaction, but not stable in the stricter studies. Rodrigues et al. 2022 followed students for 14 weeks: the benefit began falling after four weeks, for two to six weeks, then partly recovered.",
+            "source_title": "Evaluating the Effectiveness of Gamification on Physical Activity (found via PubMed, DOI 10.2196/26779)",
+            "source_url": "https://doi.org/10.2196/26779",
+            "strength": "moderate",
+            "caveat": "Trials cover exercise and coursework, not planners. Several Mazeas authors come from institutions that include Kiplin, a gamification company. Rodrigues (https://link.springer.com/article/10.1186/s41239-021-00314-6) and Sailer and Homner (https://link.springer.com/article/10.1007/s10648-019-09498-w) were read only through search summaries.",
+            "design_rule": "Plan for a week 4 to 10 slump. Generate each sunrise from the date plus combined layers (palette, cloud type, weather, wildlife, season) so there are hundreds of variants. Hold back one new place for about day 28 and another for about day 45. Never ship a fixed set of 20 images."
+          },
+          {
+            "claim": "Expected 'do this, get that' rewards can weaken the wish to do the thing itself, while informative praise tends to strengthen it.",
+            "evidence": "Deci, Koestner and Ryan 1999, 128 experiments: free-choice motivation fell with engagement-contingent (d = -0.40), completion-contingent (-0.36) and performance-contingent (-0.28) rewards. Positive feedback raised it (d = 0.33). In real product tests, though, symbolic rewards helped: Duolingo's first badges raised daily actives by 2.4%.",
+            "source_title": "A meta-analytic review of experiments examining the effects of extrinsic rewards on intrinsic motivation (found via PubMed, DOI 10.1037/0033-2909.125.6.627)",
+            "source_url": "https://doi.org/10.1037/0033-2909.125.6.627",
+            "strength": "contested",
+            "caveat": "Cameron and Pierce dispute how broad this effect is. It concerns activities people already enjoy, which a dreaded assignment often is not. I read the abstract, not the full paper. The badge figure is from First Round Review, 2017.",
+            "design_rule": "No coins, shop, points or prices. On finishing the big task, brighten the sky immediately and show one specific line of feedback built from real data, such as 'Essay draft done, 50 focused minutes, before noon.' Make about 1 in 5 days include an unannounced extra (a comet, a deer) so it reads as a surprise and not as pay."
+          },
+          {
+            "claim": "Reminders help a little, wear out when repeated, and are worth protecting by sending very few.",
+            "evidence": "Bidargaddi et al. 2018, 1,255 users over 89 days: a tailored prompt raised app use in the next 24 hours by only 3.9% (relative). Duolingo's KDD 2020 paper: rotating message templates so fresh ones appear raised daily actives 0.5% and new-user day-7 retention 2.0%. Duolingo's former growth lead says teams could not raise notification volume without strong justification and CEO approval.",
+            "source_title": "A Sleeping, Recovering Bandit Algorithm for Optimizing Recurring Notifications (Duolingo, KDD 2020)",
+            "source_url": "https://research.duolingo.com/papers/yancey.kdd20.pdf",
+            "strength": "strong",
+            "caveat": "The gains are small, and the KDD baseline already sent daily reminders, so it tests wording and not whether to notify. Bidargaddi (https://mhealth.jmir.org/2018/11/e10123/) was read through search summaries. The volume rule is from Lenny's Newsletter, 2023 (https://www.lennysnewsletter.com/p/how-duolingo-reignited-user-growth).",
+            "design_rule": "At most one push a day, at a wake time the user picks, naming their own task and today's sky: 'Fog over the lake this morning. First up: chem lab report.' Rotate at least 15 templates and never repeat one within 10 days. After 3 ignored in a row, send one 'I'll stay quiet until you're back' and stop."
+          },
+          {
+            "claim": "Value before sign-up, and a visible presence outside the app, both bring people back; the sunrise cannot do that job while it is hidden inside a browser tab.",
+            "evidence": "First Round Review, 2017: moving Duolingo's sign-up later raised daily actives by about 20%, and refining it later added 8.2%. A red dot on the app icon added 6%, and an in-app coach character raised day-14 retention by 7.2%. Duolingo's 2023 widget post says widget users retained better even after adjusting for commitment, and installs jumped after an animated prompt shown after lessons.",
+            "source_title": "First Round Review: The Tenets of A/B Testing from Duolingo's Master Growth Hacker",
+            "source_url": "https://review.firstround.com/the-tenets-of-a-b-testing-from-duolingos-master-growth-hacker",
+            "strength": "moderate",
+            "caveat": "Company-reported, 2017 or earlier, and from a very different scale. The widget result is not a randomised test and gives no size (https://blog.duolingo.com/widget-feature). On iPhone, web push and icon badges only work once the site is added to the Home Screen (iOS 16.4 and later, https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/, read via search summary).",
+            "design_rule": "First run: no account, no quiz, no tour. Dark sky, one field ('What would make today a win?'), a start button, and first light within 30 seconds. Ask for Home Screen install and reminder time only after the first session ends, using a short animation. Then show an icon badge until the morning check-in is done."
+          }
+        ],
+        "avoid": [
+          "A streak counter that resets to zero, because seeing a broken streak lowers later engagement even when real behaviour is unchanged.",
+          "A sad, dark or decaying landscape after missed days, because guilt and discomfort at what the app shows are documented reasons people quit.",
+          "'We miss you' notifications, because Finch users in Slate's report named them as a reason for guilt and for wanting to leave.",
+          "Making the full big task the only thing that counts as a good day, because Duolingo gained retention by separating the easy daily action from the bigger goal.",
+          "Selling streak repairs or skip days, because it turns forgiveness into a charge, and billing is already the main complaint about apps like Fabulous.",
+          "A coin shop or points economy, because expected rewards can undercut motivation, and Forest reviewers complain that earning feels too slow.",
+          "A long onboarding quiz, because each step before the first win loses people: one couples app raised onboarding completion from 78.1% to 86.7% by cutting 28 steps to 19 (vendor blog, seen only in a search summary).",
+          "Asking people to backfill missed days or finish last night's review, because falling behind on logging is a common point where trackers give up for good.",
+          "A fixed set of sunrise pictures, because the lift from game elements tends to fade after about four weeks.",
+          "More than one reminder a day, because repeated messages desensitise people and one prompt adds only about 4% relative engagement anyway.",
+          "Showing lots of focus statistics, because experiments by Etkin (2016) found that measuring an activity can make it less enjoyable, although I found no independent replication.",
+          "Counting time spent in the app as success, because one Finch user quit after noticing she spent longer in the app than on the habits themselves."
+        ],
+        "verdict_on_working_idea": "The evidence supports the idea in parts, but it needs four changes. No study I found tests a living landscape or sunrise in a planner, so the metaphor itself is a reasonable bet, not a proven one.\n\nWhat is supported:\n- Progress from tiny actions fits Duolingo's test, where counting one lesson and not the full goal raised day-14 retention 3.3%.\n- Never erasing anything fits the broken-streak research and the emergency-reserve experiments.\n- A different sunrise each day helps with novelty wearing off.\n- Story-like elements were linked to better behaviour results in one gamification meta-analysis, though that result was not stable in the stricter studies.\n\nWhat the evidence limits or contradicts:\n\n1. 'The sun only rises as you do things' is risky on a bad day. Someone who opens at 2pm after three missed days and sees darkness is being shown a failure. Change it: opening the app always gives first light at once, whatever the hour or history. Actions add colour, height and life to a scene that is already beautiful. A late start gets its own late-day sky, not a stalled dawn.\n\n2. Not erasing is only half of recovery. The strongest field evidence is for rewarding the return: the top programme of 54 in a 61,293-person study was a tiny bonus for coming back after a miss. Add a special 'after the storm' sunrise for the first day back, plus two automatic 'cloudy days' a week.\n\n3. Unlocking places only with won days makes the reward scarcest for people who are struggling, and it is the 'finish this, get that' type linked to weaker motivation. Unlock places by mornings shown up. Let won days change how the sun looks. Add unannounced surprises. Save new places for around days 28 and 45, when interest tends to dip.\n\n4. The sunrise is invisible until the app is open, and opening it is the stated bottleneck. The landscape rewards arrival but does not cause it. The app needs a hook outside itself: a Home Screen icon with a badge, one morning reminder at a chosen wake time that names the task and hints at today's sky, and an evening close that ends with a sealed glimpse of tomorrow's sunrise. The glimpse is my inference from Finch's timed adventures, not a tested result.\n\nKeep it quick. Tracking effort is the most cited reason people quit, so the scene must never add steps or need tending. Success is a two-minute daily loop, not long sessions admiring the view. Expect a modest lift: game elements show small effects that shrink over time, so the easy first action and the forgiving return matter more than the artwork."
+      },
+      {
+        "key": "coaching",
+        "findings": [
+          {
+            "claim": "One conversation can cut a student's procrastination on a specific postponed task, whether it works by planning (CBT) or by making room for the bad feeling (ACT).",
+            "evidence": "CONCRAS randomized trial, 2026. 151 students with a currently postponed task had about 60 minutes of face-to-face CBT, the same length of ACT, or nothing. At 2 weeks, state procrastination was lower than control by d = 1.35 (CBT) and d = 1.33 (ACT), with no difference between the two. Task anxiety and doubt also fell (d = 0.80 and 0.60). Students who kept using problem analysis, weekly planning, coping with unpleasant emotions, or mindfulness improved more. According to PubMed: https://doi.org/10.1159/pps/aemag001",
+            "source_title": "Acceptance and Commitment Therapy and Cognitive Behavioural Therapy Single-Session Interventions Reduce Procrastination among Students (CONCRAS)",
+            "source_url": "https://doi.org/10.1159/pps/aemag001",
+            "strength": "moderate",
+            "caveat": "The control group got nothing, outcomes were self-reported and follow-up was 2 weeks. It was a 60-minute human session, so expect far less from 30 seconds of AI. An older meta-analysis of 12 trials (N = 718) found only g = 0.34, or 0.55 for CBT from 3 studies.",
+            "design_rule": "Give the coach one fixed 3-beat shape: (1) name the feeling in one clause, (2) offer one physical first step, (3) hand over a Start button. Open with one question, 'What's in the way?', and seven tap chips. The best next move for each: (1) TOO BIG / don't know where to start: coach names a 2-minute visible action ('open the doc and type the title'). (2) BORING / don't want to: 10-minute timer plus a small treat they pick for afterwards. (3) SCARED IT'LL BE BAD: 'Make a bad version on purpose for 10 minutes.' (4) DON'T UNDERSTAND IT: write the one question they are stuck on, then send it to a classmate or teacher or look up only that. (5) PHONE / DISTRACTED: phone in another room, then start the timer. (6) TIRED: shrink the task to 5 minutes, or take a short nap or walk with a set restart time. (7) BEHIND / feel guilty: 'Yesterday's done. What's the smallest piece that still counts today?' The seven reasons are my synthesis, so log which chip gets tapped and reorder them after two weeks."
+          },
+          {
+            "claim": "Generic one-off advice from a website does not reduce procrastination, even with a very large sample.",
+            "evidence": "Swedish randomized trial 'Focus', 2023, published 2024. 2,209 university students were randomized to a single web session of personalised feedback and behaviour tips, or to just seeing their score. At 2 months there was no marked difference on any outcome. Users who felt unsupported said they could not turn the advice into action without more continuous support. According to PubMed: https://doi.org/10.1016/j.invent.2024.100741",
+            "source_title": "Effects of a single session low-threshold digital intervention for procrastination behaviors among university students (Focus)",
+            "source_url": "https://doi.org/10.1016/j.invent.2024.100741",
+            "strength": "strong",
+            "caveat": "Only 45% of the intervention group and 55% of controls gave follow-up data. Being measured may itself have changed the control group. It tested advice pages, not a live coach tied to today's task.",
+            "design_rule": "Ban tips from the coach. Every reply must contain the user's actual task name and end in a tappable action that changes the screen (start the timer with the step pre-filled, shrink the task, set a restart time). If the model returns a reply without a structured 'action' field, reject it and use a scripted fallback for that chip."
+          },
+          {
+            "claim": "A few very short prompts (why am I avoiding it, what is the benefit, one easy subtask, how long, a small reward) slightly raise the intention to do an avoided task within a day.",
+            "evidence": "Garg, Shelat and Schooler, 2025. 1,035 adults were randomized. Rated likelihood of doing the task in 24 hours was 5.38 vs 4.88 on a 0 to 9 scale (d = 0.20). Mood rose slightly (d = 0.14). Task aversion, stress and motivation did not change significantly. The whole study averaged about 6.5 minutes. According to PubMed: https://doi.org/10.1186/s40359-025-03388-3",
+            "source_title": "Now I feel like I'm going to get to it soon: a brief, scalable intervention for state procrastination",
+            "source_url": "https://doi.org/10.1186/s40359-025-03388-3",
+            "strength": "moderate",
+            "caveat": "It measured intention, not whether people did the task. Effects are small, only 14% of the sample were students, and the parts were never tested separately. The gain came from the task looking more worthwhile, not less unpleasant.",
+            "design_rule": "Build a 'Stuck?' pop-up with no typing required: tap a feeling, the coach proposes one easy step with a minute count ('Find 2 sources, 8 min'), tap a treat (song, snack, outside), then Start. Do not promise it will feel better. Say 'You can dislike it and still do 8 minutes.' Log whether the timer actually started, which the study did not."
+          },
+          {
+            "claim": "After a lapse, a kind, normalising line does not make people slack off, and in one lab study it made them study longer.",
+            "evidence": "Breines and Chen, 2012, Experiment 3. After failing a hard test, students who read a short 'you're not alone, don't be too hard on yourself' message studied 307 seconds, vs 203 with no message and 230 with a self-esteem boost (n = 29, 30, 27; overall p < .05). Related: across four samples (largest n = 339), Sirois 2014 found a moderate negative association between procrastination and self-compassion. According to PubMed: https://doi.org/10.1177/0146167212445599",
+            "source_title": "Self-Compassion Increases Self-Improvement Motivation",
+            "source_url": "https://doi.org/10.1177/0146167212445599",
+            "strength": "moderate",
+            "caveat": "Groups were small and the spread of study times was large. The gap versus the self-esteem message was only marginal (p = .085), and test scores did not differ. I found no direct replication. The well-known 2010 self-forgiveness study of 119 students was not randomized, and I only saw summaries of it.",
+            "design_rule": "After a missed day, play one line and then a step: 'Yesterday got away from you. That happens to most people. What's one piece we can do today?' Never show a missed-day count, a broken streak or a 'you failed' colour. Avoid hollow praise like 'You're amazing': normalise the struggle instead of inflating the person."
+          },
+          {
+            "claim": "Arguing with a stuck person is risky: the more they voice reasons not to change, the worse the outcome tends to be.",
+            "evidence": "Magill et al., 2018 meta-analysis of motivational interviewing: 36 primary studies, N = 3,025. Client talk against change predicted worse outcomes (r = .19). Talk in favour of change was not significant on its own, though a higher share of it predicted less risk behaviour (r = -.16). Skilful listening drew out more of both kinds (r = .55 for, r = .40 against). According to PubMed: https://doi.org/10.1037/ccp0000250",
+            "source_title": "A meta-analysis of motivational interviewing process: Technical, relational, and conditional process models of change",
+            "source_url": "https://doi.org/10.1037/ccp0000250",
+            "strength": "moderate",
+            "caveat": "Correlations are small and come mostly from alcohol and drug counselling, not homework. Nobody has shown that a three-sentence version works. The part about empathy driving outcomes was not supported.",
+            "design_rule": "Three-sentence template. Reflect: 'Sounds like the essay feels huge.' Evoke one reason in their favour: 'What would be better tonight if a bit of it was done?' Offer with permission: 'Want a 5-minute way in?' Ask at most one question per turn. Never ask 'Why haven't you started?' in free text; the reason is one tap, then the coach moves forward. If the user says no twice, stop persuading and offer smaller, later, or rest."
+          },
+          {
+            "claim": "A good pep talk has three parts: exactly what to do, understanding of how hard it is, and why it matters. The three-part model is popular but thinly tested.",
+            "evidence": "Mayfield and Mayfield's motivating language theory sorts leader talk into direction-giving (reducing uncertainty), empathetic and meaning-making language, and was popularised by Harvard Business Review in 2017. A citing paper reports a correlation of about .35 with job satisfaction. A 2010 study of 151 health workers linked it to performance.",
+            "source_title": "The Science of Pep Talks (Daniel McGinn, HBR 2017) and Motivating Language Theory (Mayfield and Mayfield, 2018)",
+            "source_url": "https://link.springer.com/10.1007/978-3-319-66930-4_7",
+            "strength": "weak",
+            "caveat": "I saw only abstracts, summaries and search snippets, not the full text. Studies are mostly surveys of employees by one research team. I found no meta-analysis and no trial with stuck students. Treat it as a writing checklist, not a proven effect.",
+            "design_rule": "Order it empathy, direction, meaning, with direction the longest part. Example, about 35 words: 'Chemistry after a long day is rough. Open problem 1 and only write down what it gives you. That's the whole job for 5 minutes. It's the class you said you want to stop dreading.' The meaning line must reuse a reason the user gave when they set the task the night before, collected with one optional tap. If none exists, leave it out rather than invent one."
+          },
+          {
+            "claim": "Telling yourself nerves are useful helps performance a little, but the famous 'say I am excited' trick is shakier than its reputation.",
+            "evidence": "A 2024 meta-analysis of randomized trials on seeing stress as helpful (44 effect sizes) found d = 0.23 on performance: 0.34 for public performance and 0.20 for written cognitive tasks. A 2025 direct replication of the 'I am excited' speech study found people felt more excited, but observers saw no difference in performance. According to PubMed: https://doi.org/10.1038/s41598-024-58408-w",
+            "source_title": "Effectiveness of stress arousal reappraisal and stress-is-enhancing mindset interventions on task performance outcomes: a meta-analysis (replication: Poynter and Pasqualini, 2025)",
+            "source_url": "https://doi.org/10.1038/s41598-024-58408-w",
+            "strength": "contested",
+            "caveat": "This is about performing under pressure, not about starting a boring or overwhelming task. I read only the replication's abstract page, which did not give a sample size (https://reference-global.com/article/10.58734/plc-2025-0011).",
+            "design_rule": "Use it on one path only: when the task is tagged exam, presentation or interview and the user taps 'nervous'. Line: 'That fast heartbeat is your body getting ready. It can help you here. First move: open slide 1 and say it out loud once.' Never tell a dreading, bored, tired or sad person to feel excited."
+          },
+          {
+            "claim": "Talking to yourself by name can take some heat out of stress, but it is a small optional tool, not a cure.",
+            "evidence": "Kross et al., 2014: seven studies, total N = 585. Using your own name or non-first-person words led to less distress and better rated performance in a first-impression task and a speech. A 2022 study (N = 67) replicated a reduced brain marker of emotional arousal. A 2025 real-life study of 208 adults found no reliable difference from ordinary self-talk when people were criticising themselves or just trying to feel better. According to PubMed: https://doi.org/10.1037/a0035173",
+            "source_title": "Self-talk as a regulatory mechanism: how you do it matters",
+            "source_url": "https://doi.org/10.1037/a0035173",
+            "strength": "contested",
+            "caveat": "I saw the 2022 and 2025 papers only as search summaries. The benefit comes from a person using their own name to themselves. A coach saying your name is a different thing and was not what these studies tested.",
+            "design_rule": "Add one optional card in the 'scared it'll be bad' path: 'Ask yourself by name: [Name], what's the next small thing?' The user says it, not the coach. The coach may use the name once per conversation at most, and never to scold."
+          },
+          {
+            "claim": "The same message works better when it sounds like a choice than like pressure, and tone of voice alone changes the reaction.",
+            "evidence": "Weinstein et al., 2019: 1,000 teenagers aged 14 to 15 heard identical motivational sentences. A supportive tone, compared with neutral, gave better mood, more closeness and stronger intention to act; a controlling tone mostly did the reverse. Gillison et al., 2019, 74 health studies: supportive techniques raised felt autonomy support (g = 0.84) and motivation (g = 0.41).",
+            "source_title": "Listen to Your Mother: Motivating Tones of Voice Predict Adolescents' Reactions to Mothers",
+            "source_url": "https://repository.essex.ac.uk/25490/",
+            "strength": "moderate",
+            "caveat": "The voices were of mothers and the outcome was intention, not behaviour. I read abstracts only. The simple trick of adding 'but you're free to say no' looks weak: 52 experiments gave g = 0.44, but the 7 low-risk ones gave g = 0.11 with an interval including zero (https://open.lnu.se/index.php/metapsychology/article/view/2640).",
+            "design_rule": "Put a banned-word check on coach output: should, must, have to, need to, 'no excuses', 'don't let yourself down'. Offer exactly two real options every time ('5 minutes on it, or make it smaller?'). For voice, choose a warm, unhurried, lower-energy voice and test it with the same script against a hype voice before shipping. Keep any 'your call' honest by making the No button work without a guilt line."
+          },
+          {
+            "claim": "AI coaches can help people make progress, but plain structured questions do nearly as well; the likely extra is feeling accountable to someone.",
+            "evidence": "Schimpf et al., 2026 preregistered trial: 517 randomized, 323 analysed. An AI career coach beat no support on goal progress after 2 weeks (d = 0.33) but not a written questionnaire (d = 0.08, p = .54). It did raise felt accountability over the questionnaire (d = 0.43), and that faded by follow-up. In 2022, a chatbot matched human coaches on goal attainment over 10 months in parallel trials.",
+            "source_title": "AI-Assisted Goal Setting Improves Goal Progress Through Social Accountability",
+            "source_url": "https://arxiv.org/html/2603.17887v1",
+            "strength": "moderate",
+            "caveat": "A preprint on employed adults. 38% of those randomized were not in the analysis, and sessions averaged 22 minutes. Accountability did not explain the gain over no support. The 2022 trials were not head to head (https://doi.org/10.1371/journal.pone.0270255).",
+            "design_rule": "Make the tap flow the main product and AI the upgrade, so the 'Stuck?' pop-up works fully offline with scripted lines. Spend the AI on follow-up: after the user picks a step, the coach says 'I'll check in when the 10 minutes are up', then asks one question when the timer ends: 'Did it move? Yes / A bit / No.' Save that answer and mention it next time."
+          },
+          {
+            "claim": "A flattering or answer-giving AI feels great and still leaves people worse off.",
+            "evidence": "Cheng et al., Science, 2026: 11 models backed users' actions 49% more often than people did. In three preregistered experiments (N = 2,405) flattering replies made people surer they were right and less willing to repair a conflict, yet they trusted that AI more. Liu et al., 2026, 1,222 recruited: after about 10 to 15 minutes with AI help, people solved fewer problems alone (d = -0.42, -0.19, -0.42) and skipped more in two of three experiments.",
+            "source_title": "Sycophantic AI decreases prosocial intentions and promotes dependence; and AI Assistance Reduces Persistence and Hurts Independent Performance",
+            "source_url": "https://arxiv.org/html/2604.04721v2",
+            "strength": "moderate",
+            "caveat": "The flattery study was about personal conflicts, not studying, and I read its abstract and coverage, not the paper (https://doi.org/10.1126/science.aec8352). The Liu tests were single short sessions. People who used AI for hints skipped less than those who took answers, but that comparison was not randomized.",
+            "design_rule": "System prompt rules: praise only something the user did ('you started after two hard days'), never traits; if the plan is unrealistic, say so and offer a smaller one; never write the assignment, only give the next step or a hint. Cap a stuck chat at 3 coach turns, then show 'Start 5 minutes' and close. Judge the coach by timers started within 2 minutes, never by messages or minutes talked."
+          },
+          {
+            "claim": "The coach must stop coaching when someone is worn out, low, or in danger, and chatbots are often bad at that last case.",
+            "evidence": "A 2025 test of 29 chatbot agents on rising suicide-risk messages found 0 met the adequate standard and 48% were inadequate. Only 3 gave a correct local emergency number unprompted, and 17% blocked the message. A meta-analysis of 13 studies found no harm from asking about suicide. Across 88 studies (63,323 people), procrastination correlated with depression, anxiety and stress (r = .34). In 24 adults, short sleep cut willingness for mental effort. Naps helped performance slightly (0.18).",
+            "source_title": "Scientific Reports 2025 evaluation of AI chatbot agents in simulated suicidal-risk scenarios",
+            "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12391427/",
+            "strength": "strong",
+            "caveat": "The chatbot test used simulated messages and free versions. The strong rating covers the crisis failures; the sleep study is tiny and I read it and the nap review only as summaries. Sources via PubMed: https://doi.org/10.1111/sltb.12368 and https://doi.org/10.3389/fpsyt.2025.1624094. Have a clinician review the wording before public release.",
+            "design_rule": "Three exits, checked before any coaching reply. TIRED: 'Sounds like you're running on empty. Rest counts. Want 20 minutes and a restart time, or make today's task tiny?' LOW (says so, or 3 low check-ins in a week): 'That sounds heavy, and it's more than a to-do. The task can wait. Is there someone you could text today?' plus a campus counselling link. DANGER: end coaching, hide the sun and rewards, and show a fixed screen, not AI text: 'I'm really glad you told me. I'm an AI and I can't keep you safe. Are you in danger right now?' with tap-to-call for the user's own country (US: call or text 988, or 911) and 'message someone I trust'. Never block or delete the message."
+          },
+          {
+            "claim": "Talking gets words in about three times faster than thumb-typing, and voice has not been shown to be more harmful than text; time spent is the clearer warning sign.",
+            "evidence": "Stanford and Baidu lab test, 2016, 32 people aged 19 to 32: speech 153 words per minute vs 52 typing in English. MIT and OpenAI trial, 2025: 981 people over 4 weeks, with no significant effect of voice vs text on loneliness or socialising. More daily use went with more emotional dependence (beta = 0.06, p < .001) and less socialising (beta = -0.05).",
+            "source_title": "How AI and Human Behaviors Shape Psychosocial Effects of Chatbot Use: a longitudinal randomized controlled study",
+            "source_url": "https://arxiv.org/html/2503.17473v2",
+            "strength": "moderate",
+            "caveat": "Usage time was not randomized, so it may not be the cause, and OpenAI funded the study. Only 981 of 2,539 enrolled people finished. The speed test was copying short phrases, not thinking out loud (https://hci.stanford.edu/research/speech/paper.html). I found no study showing voice gets stuck students started more often.",
+            "design_rule": "Let people speak in, and always show the coach's reply as text with voice playback optional and off by default (libraries, roommates). Hold-to-talk button, live transcript, one tap to fix the task name. Keep spoken replies under about 45 words. After 10 minutes of coach use in a day, it says 'I'll be here later. Go do one bit without me' and returns to the scene."
+          }
+        ],
+        "avoid": [
+          "Asking a stuck person to write about why they are stuck: a long blank box repeats what already failed, and dwelling on reasons not to act is linked to worse outcomes (r = .19).",
+          "Pages of tips or a 'procrastination type' quiz: a 2,209-student trial of personalised feedback and advice found no marked benefit at 2 months.",
+          "Hype such as 'You've got this, get excited!' for everyone: the excitement trick failed to improve observed performance in a 2025 replication and never targeted boredom, dread or tiredness.",
+          "Guilt lines, countdown shaming or a disappointed character after a missed day: a controlling tone reduced closeness and intention in 1,000 teenagers, and self-criticism is part of what feeds avoidance.",
+          "Constant praise and agreement: people trust a flattering AI more even while it makes their judgement worse, so good ratings will hide the problem.",
+          "Letting the coach do the assignment: after roughly 10 to 15 minutes of AI help, people solved fewer problems on their own.",
+          "Rewarding coach chats with light, suns or streaks: it would pay people for talking instead of starting, and heavier chatbot use goes with more emotional dependence.",
+          "Measuring the coach by chat length or messages sent: a good stuck conversation is one that ends quickly, so that number rewards failure.",
+          "Letting the AI improvise in a crisis, or blocking the message with a keyword filter: none of 29 tested agents responded adequately and 17% shut the person out.",
+          "Pushing through real exhaustion with another motivational line: short sleep appears to lower willingness for mental effort itself, so a smaller task or rest fits better than persuasion.",
+          "Calling the coach a therapist, or saying 'I understand exactly how you feel': the American Psychological Association's 2025 advisory says these tools should not replace qualified care, and its press summary asks for protection against unhealthy dependence.",
+          "Leaning on 'but it's totally up to you' as a magic phrase: the low-bias studies of that technique show no clear effect, so the choice has to be real."
+        ],
+        "verdict_on_working_idea": "From the coaching angle, the living sunrise is a good fit with changes, but nothing I found tests it directly. I found no evidence that a landscape gets people to open an app daily; that is outside what I searched.\\n\\nWHAT THE EVIDENCE SUPPORTS\\n- Light that moves on a tiny first step. Naming one easy subtask plus a small reward nudged intention up (d = 0.20, intention only).\\n- Missed days erase nothing. That matches the self-compassion findings, which are promising but small.\\n- Closing the day by setting tomorrow's task gives the coach the task name and the user's own reason to use the next day.\\n\\nWHERE IT IS LIMITED OR AT RISK\\n- 'The sun ONLY rises if you do things' can become a controlling message. For someone who is stuck, a dark screen may read as a verdict on them. This is my inference, not a tested result.\\n- If full daylight needs the big task finished, tired, ill or low days always look like failure, and those are the days the person most needs to come back.\\n- A pretty scene does not solve being stuck. Good advice on a website did nothing in 2,209 students. What gets someone moving is one small step with a button attached.\\n\\nWHAT TO CHANGE\\n1. Opening the app gives first light immediately. Being there is enough, and check-in only adds colour.\\n2. Give the biggest visible change to starting: the sun should clear the horizon in the first 2 to 5 minutes of the timer, because starting is the bottleneck.\\n3. Make stuck part of the scenery, not a failure state. Mist appears with a 'Stuck?' button, and it lifts when the 5-minute timer starts, not when the chat ends.\\n4. Let a shrunk task earn full daylight. If the coach helped cut the task down, finishing the small version is a won day.\\n5. Add an honest rest day: a calm moonlit or rainy scene, saved in the collection with its own look and no lost progress.\\n6. Never pay out light, suns or stars for talking to the coach.\\n7. In low mood or danger, drop the game layer entirely and show a plain, quiet screen with real people to contact.\\n8. Give the scene the personality and keep the coach plain-spoken: under 45 words, one question, two choices, then Start.\\n\\nFIRST TEST TO RUN\\nCompare the scripted tap flow with the AI coach. Count how often the timer starts within 2 minutes of tapping 'Stuck?'. If AI does not beat the script, keep the script as the default, because the best recent trial found AI no better than structured questions on progress (d = 0.08)."
+      },
+      {
+        "key": "market",
+        "findings": [
+          {
+            "claim": "'One thing a day' is now a commodity idea, so it can be the rule of the app but not the pitch.",
+            "evidence": "Own check of Apple's public search API, US store, 24 Dec 2026: seven queries ('one thing a day', 'one task a day', 'eat the frog', 'win the day' and similar) returned 510 apps. A text filter left about 76 built around one task, goal or good thing a day. 66 of those were released since January 2025, 47 had zero ratings, and the most-rated had 29. Closest twin: Wonday (July 2026, 2 ratings) offers one goal a day, no lost progress on missed days, and calm scenes that unlock as days add up, for a $4.99 one-time upgrade.",
+            "source_title": "Wonday: Focus & One Goal a Day (App Store), plus own count from Apple's iTunes Search API",
+            "source_url": "https://apps.apple.com/us/app/id6786474064",
+            "strength": "strong",
+            "caveat": "The keyword filter is rough: it includes some 'one good thing' journals and misses others, and rating counts only stand in for usage. Low ratings may reflect no marketing rather than a bad idea.",
+            "design_rule": "Never use 'one task a day' as the headline. Lead the landing page and first screen with a 6-second loop of the dark landscape lighting up as someone taps 'done'. The one-task rule goes in the second line."
+          },
+          {
+            "claim": "In this category a feeling or a world breaks out, not a feature list.",
+            "evidence": "US App Store, 24 Dec 2026. Finch (look after a pet by looking after yourself): 4.9 stars, about 788K ratings. FocusFlight (a focus session is a plane flight): released Jan 2025, already about 10.3K ratings and an Editors' Choice. Focus Friend (a bean knits while you focus): about 11.6K iOS ratings, 1M+ Android installs, Google Play's best app of 2025. Finch's founders say they built six or seven other apps in a year, and the pet idea was the last attempt. For scale: Structured 170K ratings, Todoist 132K, Opal 94K, Fabulous 90K, Forest 50K, TickTick 48K, one sec 24K, Tiimo 23K, Habitica 3.9K.",
+            "source_title": "Finch Co-Founder AMA transcript, 25 July 2025",
+            "source_url": "https://befinch.notion.site/Finch-Co-Founder-AMA-Recording-Transcription-July-25th-2025-241578a0b48e8081bfe0d981bc0a6bac",
+            "strength": "moderate",
+            "caveat": "Survivorship bias: many themed timers have no ratings at all (Journey Focus, Focus Weather). A theme looks necessary, not sufficient. I could not confirm how FocusFlight spread.",
+            "design_rule": "Make the landscape the interface, not wallpaper. The one task sits on the horizon line, the timer is the sun's height, and supporting tasks are stars you tap. Test: cover all text, and a stranger should still see from the screenshot whether today was won."
+          },
+          {
+            "claim": "The sunrise theme is not unclaimed, so the difference must be in how it works.",
+            "evidence": "Daybreak - Sunrise Habits (April 2026, 8 ratings) already says the sun rises a little further each morning, keeps progress after a missed day, and sells a sunrise share card in its $4.99 one-time Pro. Sunrise: ADHD Planner & Coach (700 ratings) already pairs the word 'Sunrise' with a text and voice AI coach.",
+            "source_title": "Daybreak - Sunrise Habits (App Store)",
+            "source_url": "https://apps.apple.com/us/app/id6764732093",
+            "strength": "strong",
+            "caveat": "Both are small and neither listing shows a full living landscape driven by today's actions. This is a warning about words and trademarks more than proof the idea is taken.",
+            "design_rule": "Build two things the rivals' listings do not mention: the sun moves live with focus minutes on the main screen, and everyone in the world gets the same sunrise on the same date (generate it from the date). Avoid 'Sunrise' or 'Daybreak' as the product name."
+          },
+          {
+            "claim": "Creator reach drives the big spikes, but a solo maker should copy the free, creator-shaped version of it.",
+            "evidence": "Focus Friend launched in July 2025 and climbed only after Hank and John Green posted to their millions of followers. It then hit No. 1 on Apple's free chart. Opal's founder says true freemium made free users the main growth engine: download-to-paid fell from 20% to 9%, yet yearly revenue went from $5M to past $10M and daily users passed 1M. Two-thirds of those daily users are high school and college students.",
+            "source_title": "RevenueCat Sub Club: Kenneth Schlenker of Opal (2026)",
+            "source_url": "https://www.revenuecat.com/blog/growth/kenneth-schlenker-sub-club-podcast-2026",
+            "strength": "moderate",
+            "caveat": "Company-reported figures, and Opal already had funding, a team and paid ads. Focus Friend's path depends on having a famous co-owner. Launch facts for Focus Friend come from NBC News and TechCrunch.",
+            "design_rule": "Add a 'record my sunrise' button that exports a 7-second vertical clip of the day going from dark to daylight, sized for TikTok and Reels, task text hidden by default. The maker posts one a day, in their own voice, as the launch campaign."
+          },
+          {
+            "claim": "The shareable moment should be one small daily picture that is the same for everyone and slightly mysterious.",
+            "evidence": "Wordle's grid was invented by a player typing emoji by hand, and Josh Wardle then built it in. He left the link off because it looked worse and because he did not want the game to appear to push sharing. He credits family group chats and a club feeling. One puzzle a day, shared by everyone, made results comparable. FocusFlight now makes an annual flight report as a poster or video.",
+            "source_title": "Game Developer: Josh Wardle on Wordle's success (GDC 2022)",
+            "source_url": "https://www.gamedeveloper.com/marketing/josh-wardle-reflects-on-the-the-unconventional-road-to-wordle-s-success",
+            "strength": "moderate",
+            "caveat": "One extraordinary case told by its creator, not an experiment. Wardle also noted most players never posted. Sharing a won day has less puzzle tension than sharing a score.",
+            "design_rule": "When the day is won, show one 'Share this sunrise' button that copies an image: that day's sky, the date, how high the sun got, and nothing else. Never show the task unless the user turns it on, never interrupt with a share request, and add a text version such as a row of moon-to-sun emoji for group chats."
+          },
+          {
+            "claim": "The most underserved group looks like ordinary students who cannot start, not people shopping for an ADHD app.",
+            "evidence": "According to PubMed, a PLOS One study of 65,950 students at 97 US institutions (Oct 2026) found 72.3% reported procrastination, and it hurt the academic performance of 45.4% of all students. That is 3.5 times as often as ADHD did. Yet Tiimo, Structured, Forest, Focus Friend and Sunrise all put ADHD in their listings, and Win The Day targets founders. DOI: https://doi.org/10.1371/journal.pone.0357714",
+            "source_title": "Shatz (2026), Procrastination among US college students, PLOS One",
+            "source_url": "https://doi.org/10.1371/journal.pone.0357714",
+            "strength": "moderate",
+            "caveat": "The prevalence data are strong but self-reported and cross-sectional. I read the abstract, not the full paper. 'Underserved' is my inference from positioning lines. Many study timers do target students, just around studying rather than starting.",
+            "design_rule": "Aim launch copy at 'college students who know exactly what they should be doing and still haven't started'. Seed the empty state with tappable student examples (start the essay intro, email the professor, 20 minutes of problem set 4) instead of a blank box. Make no ADHD or medical claims."
+          },
+          {
+            "claim": "Do not position it as an app for morning people.",
+            "evidence": "Roenneberg and colleagues (2004, about 25,000 people aged 8 to 90) found sleep timing keeps getting later until about 20, peaking near 19.5 in women and 20.9 in men. College age is the latest-sleeping point of life, so a clock-based 'be up at dawn' app excludes most of its launch audience.",
+            "source_title": "Nature News on Roenneberg et al. 2004, 'A marker for the end of adolescence'",
+            "source_url": "https://www.nature.com/news/2004/041229/full/news041229-5.html",
+            "strength": "strong",
+            "caveat": "Read through a search summary, not the full paper. The exact peak age varies by dataset (about 21 or 22 in later work). The first user really is a morning person, so the look still suits them.",
+            "design_rule": "Dawn starts when the user checks in, whether that is 6am or 2pm. Never print 'you're late' or tie sky brightness to the clock. Copy line to use: 'Your day starts when you do.' Offer an optional early-light tint for check-ins before 8am as a small bonus for morning people."
+          },
+          {
+            "claim": "In their own words, people love feeling drawn in without pressure and hate money tricks, extra taps and clutter.",
+            "evidence": "Own read of the 150 newest US App Store reviews for each of nine apps (1,350 total, mostly Sept to Dec 2026). Reviews of 1 or 2 stars: Fabulous 121 of 150, 108 of them mentioning price, trials or cancelling; Forest 95, many about a redesign that added pop-ups and taps between sessions; Opal 63; Tiimo 59; Finch 10; Focus Friend 5. Recurring themes: I want to open it, it doesn't feel like a chore, there is so much on the page I freeze, simple things are locked, and it works at first and then I drift off. A Focus Friend fan called a growing set of buttons discouraging.",
+            "source_title": "Apple public customer review feed (example: Forest)",
+            "source_url": "https://itunes.apple.com/us/rss/customerreviews/page=1/id=866450515/sortby=mostrecent/json",
+            "strength": "moderate",
+            "caveat": "Newest reviews over-represent angry people and recent updates, and theme counts came from keyword matching. This is App Store text, not forum posts: I found no usable Reddit threads.",
+            "design_rule": "Set a hard budget: from opening the app to a running timer takes one tap, from timer end back to the main screen takes one tap, and rewards collect themselves. Allow only two pop-ups a day (day won, close the day). Never show an upgrade banner on the main screen."
+          },
+          {
+            "claim": "Unlocks run out, and when they do people leave, so new places cannot be the main reason to return.",
+            "evidence": "In Finch's July 2026 AMA, co-founder Nino Aquinas said one of the biggest reasons people drop off is that the pet reaches adulthood and the job feels finished. Focus Friend reviewers say the same about finishing the room in days, and one stopped using it until more rooms arrived. RevenueCat's 2025 report had 'not enough usage' as the top cancellation reason at 37%.",
+            "source_title": "Finch Founder AMA transcript, 17 July 2026",
+            "source_url": "https://app.notion.com/p/Finch-Founder-AMA-Recording-Transcript-July-17th-2026-3a0578a0b48e806c949eec5b1c90d544",
+            "strength": "moderate",
+            "caveat": "A founder's statement and scattered reviews, with no published drop-off curve.",
+            "design_rule": "Make the daily sunrise endless: combine date-seeded colour, cloud, weather, season and a rare event about once every two weeks. Ship 3 places at launch, unlocked at 3, 10 and 25 won days, and keep the sky fresh inside a place so nothing is ever 'complete'."
+          },
+          {
+            "claim": "The AI coach should be a quiet helper, not the selling point.",
+            "evidence": "Gallup, 1,572 US 14 to 29 year olds, Feb to March 2026: excitement about AI fell from 36% to 22%, anger rose 9 points to 31%, and anxiety held at 42%. RevenueCat 2026: AI apps earn more per payer in year one ($30.16 against $21.37 median) but keep fewer yearly subscribers (21.1% against 30.7%). Recent Tiimo, Forest and Fabulous reviews complain about AI features and AI-looking art.",
+            "source_title": "Gallup: Gen Z AI adoption steady, skepticism climbs (2026)",
+            "source_url": "https://news.gallup.com/poll/708224/gen-adoption-steady-skepticism-climbs.aspx",
+            "strength": "strong",
+            "caveat": "Daily AI users are far more positive (44% excited). The survey covers AI in general, not coaching. AI retention figures were read through PPC Land's report, and AI apps differ from others in ways beyond AI.",
+            "design_rule": "Label the button 'I'm stuck', not 'AI coach'. It opens with three tappable reasons (too big, don't know where to start, don't want to) and replies with one 2-minute step. State plainly that it is AI, get consent before the first message is sent to an AI provider (Apple rule 5.1.2(i) requires this), and keep the app fully usable with it off."
+          },
+          {
+            "claim": "A fair split keeps the whole daily loop free and charges a small price for extra scenery and heavy coach use.",
+            "evidence": "Close comparables, US App Store Dec 2026: Focus Friend $3.99 a month, $19.99 a year, $39.99 lifetime; FocusFlight $3.99 and $18.99; Win The Day $4.99 and $29.99; Finch Plus $5.99 to $69.99; Tiimo up to $54 a year; Forest $5.99 and $35.99; Opal up to $99.99 a year; Sunsama about $204 a year. RevenueCat 2026: hard paywalls convert 10.7% against 2.1% for freemium, but one-year retention is level (27% against 28%). Structured gets repeated 1-star reviews for locking recurring tasks.",
+            "source_title": "RevenueCat: Subscription app trends and benchmarks 2026",
+            "source_url": "https://www.revenuecat.com/blog/growth/subscription-app-trends-benchmarks-2026",
+            "strength": "moderate",
+            "caveat": "RevenueCat's data favours a hard paywall for early cash ($3.09 against $0.38 per install by day 60). Free-first is a bet on word of mouth. Listed prices mix offers and regions. The suggested price points are my judgement.",
+            "design_rule": "Free forever: the one task, small tasks, timer, daily sunrise, sharing, full history, export, and about 10 coach replies a day. Paid at $2.99 a month or $19.99 a year: extra places, soundscapes, longer coach and voice use. Offer $39.99 lifetime for scenery only, never unlimited AI. Ask for no card up front, put cancel in settings, and charge nobody until 100 people use it weekly."
+          },
+          {
+            "claim": "The name 'Day winner' is weak: it is generic, close to others, and app stores read it as gambling.",
+            "evidence": "On 24 Dec 2026 a US App Store API search for 'day winner' returned Solitaire Cube: Real Cash Game first and Coinnect: Win Real Money Games second, with no app by that exact name. Close names in use: DayWin (win log with streaks, $1.99 a month), Win The Day: Daily Discipline, Win the Day Planner, One Win Daily, Stackd: Win the Day, WinnerArc. Web results for the phrase mixed in 'daywinbet' and 'daywin888' betting spam. daywinner.com already resolves; daywinner.app did not.",
+            "source_title": "Win The Day: Daily Discipline (App Store), plus own Apple search API check",
+            "source_url": "https://apps.apple.com/app/id6757972345",
+            "strength": "strong",
+            "caveat": "No trademark search was done, and a domain that does not resolve may still be registered. API ranking can differ from what a phone shows. DayWin details come from a search summary because its page would not open.",
+            "design_rule": "Keep 'Day winner' as the private working title and put the public name in one config value. Test 'One Sunrise' first: no app had that exact name in the search and onesunrise.app did not resolve. Check the USPTO database and both stores before printing it on share cards."
+          }
+        ],
+        "avoid": [
+          "Launching with 'one task a day' as the headline, because dozens of near-identical apps say it and almost none have any ratings.",
+          "Shipping to the App Store first, because Apple's rules reject repackaged websites (4.2) and undistinguished entries in crowded categories including simple timers (4.3b), and review slows down weekly changes.",
+          "A card-required free trial or a hidden cancel button, because billing complaints fill most of Fabulous's recent 1 and 2 star reviews.",
+          "Locking repeating tasks, history or basic planning behind payment, because Structured is called useless for exactly this in recent reviews.",
+          "A long quiz before the first sunrise, because Opal reviewers resent answering many questions only to meet a high monthly price.",
+          "Reward pop-ups that need tapping through, because Forest lost years-long users after adding claim, continue and home steps between sessions.",
+          "Selling 'AI-powered' to students, because Gen Z excitement about AI fell to 22% in 2026 and AI apps keep fewer paying users.",
+          "Calling it an ADHD app, because that lane is crowded and it implies a health benefit the app has not shown.",
+          "Showing the task text on share cards by default, because people will not post something private or embarrassing.",
+          "Selling lifetime access that includes unlimited coaching, because one payment cannot cover AI costs that never stop.",
+          "Reminders that repeat or pull people out of other apps, because even well-loved Finch gets 1-star reviews for it.",
+          "Paying for app directory listings, because one solo timer maker reported that $20 listings brought almost no traffic while social posts brought about 90% of visitors (self-reported)."
+        ],
+        "verdict_on_working_idea": "Verdict: the evidence supports the living sunrise as the lead, but not as an original idea on its own.\\n\\nWhat supports it: the breakout apps sell a world or a relationship (Finch's pet, Focus Friend's bean, FocusFlight's plane), while plain one-task apps sit at almost no ratings. 'Nothing is erased' matches what Finch's fans praise.\\n\\nWhat limits it:\\n1. Daybreak already has a rising sun, kept progress and a sunrise share card. Wonday already has one goal, no lost days and unlockable scenes. Both have fewer than 10 ratings, so the theme alone does not spread.\\n2. Unlockable places run out, and Finch's co-founder names 'my job is done' as a major reason people leave.\\n3. A pretty scene has no character to care about. That is a real gap against Finch and Focus Friend.\\n4. A dawn tied to the clock would shut out most college students, who are at the latest-sleeping age of life.\\n\\nWhat to change:\\n- Dawn begins at check-in, at any hour.\\n- Everyone shares the same sunrise on the same date. This is the strongest new twist: it gives people something to compare, as Wordle did, and a reason to open today rather than tomorrow. It is a bet, not a proven result.\\n- Add one small living thing to the scene, such as a bird or fox that wakes when you check in and settles at sunset. It never suffers when you are away.\\n- Treat places as slow extras and the daily sky as the endless part.\\n- Do not make people wait for beauty. Checking in alone should earn a clearly visible first light within two seconds, so a bad day still pays something.\\n\\nPositioning: for college students who know what they should be doing and still haven't started. The enemy is the endless list, not laziness.\\n\\nPitch: 'Do one real thing and watch the sun come up.'\\nAlternatives:\\n1. 'Your day starts when you do.'\\n2. 'One thing. One sunrise. Every day.'\\n3. 'The to-do app that gets lighter when you do.'\\n\\nName: replace 'Day winner' in public. Test 'One Sunrise' first, after a trademark check.\\n\\nSmallest realistic launch for a solo student:\\n- Weeks 1 and 2: a web link, no account, with check-in, one task, timer, sunrise, close-the-day pop-up and share image. Put it in front of 20 students the maker can talk to.\\n- Weeks 3 and 4: go on only if at least 7 of the 20 open it on 4 or more days in week two without being reminded. That bar is my judgement, not a published benchmark. If they miss it, fix the first 30 seconds before promoting.\\n- Then post a daily sunrise clip, one honest maker's story in student communities that allow it, and share links in class group chats. Two self-reported solo launches reached 1,000 to 2,000 users in about two weeks this way, though one of them averaged only about a minute per session.\\n- On iPhone, web notifications only work after the user adds the app to their Home Screen, so ask for that right after the first won day, not before.\\n- Consider an App Store version only after people return on their own, and give it something a website cannot do, such as a widget showing today's sky.\\n\\nThe comparison app (one-arrow) could not be assessed: its public page showed only a sign-in button and no description."
+      },
+      {
+        "key": "delight",
+        "findings": [
+          {
+            "claim": "A living world gives a short-lived lift: game-like systems usually fade after about 4 to 6 weeks, and some of the effect returns only if the thing becomes a familiar part of the routine.",
+            "evidence": "Rodrigues et al. 2022 ran a 14-week quasi-experiment with 756 programming students. The gamification effect began falling after 4 weeks, fell for 2 to 6 weeks, then partly recovered between weeks 6 and 10 (a U-shape). Howe et al. 2016 (BMJ, n=1,182) found Pokemon GO players walked 955 extra steps a day in week 1 (95% CI 697 to 1,213) and were back to baseline by week 6 (from PubMed, https://doi.org/10.1136/bmj.i6270).",
+            "source_title": "Gamification suffers from the novelty effect but benefits from the familiarization effect (Int. J. Educational Technology in Higher Education, 2022)",
+            "source_url": "https://link.springer.com/article/10.1186/s41239-021-00314-6",
+            "strength": "moderate",
+            "caveat": "The Rodrigues paper would not load, so its numbers come from the abstract as shown in search results. Neither study tested a planner or a landscape. The Pokemon GO study is observational, with step data reported by the players.",
+            "design_rule": "Plan content for days 21 to 45, not only day 1. Build a schedule file with a first new place at 3 won days, the next at 7, a third at 14, then roughly every 10, plus a new sky ingredient (birds, fog, aurora, first snow) in weeks 4, 5 and 6. Keep the core loop identical throughout: open, see the one task, press Start."
+          },
+          {
+            "claim": "Seeing nature on a screen gives a small, real mood lift, but there is no good evidence that it makes people work, and 'awe' adds little over ordinary nature scenes.",
+            "evidence": "A 2022 meta-analysis of 26 publications found simulated nature raised positive affect by 0.40 (95% CI 0.22 to 0.58) and lowered fatigue by 0.60, with every study at moderate to high risk of bias (PubMed, https://doi.org/10.3389/fpsyg.2022.1058177). An earlier pooling of 6 studies found positive affect rose in real nature but not in simulations; the gap was g = 0.87 (PubMed, https://doi.org/10.3389/fpsyg.2020.02200). In a 2024 randomised trial, people watched a 1-minute nature clip daily for a week, either high-awe (n=108) or mundane (n=105). Both groups improved and no awe advantage was reported (PubMed, https://doi.org/10.1111/aphw.12578).",
+            "source_title": "Nature lifts when feeling low: Daily high and low awe nature clips (Applied Psychology: Health and Well-Being, 2024)",
+            "source_url": "https://doi.org/10.1111/aphw.12578",
+            "strength": "contested",
+            "caveat": "The two meta-analyses disagree on positive mood. The 2024 trial compared two nature groups with no non-nature control in the abstract, so some of the improvement may be time or expectation. I read abstracts, not full papers.",
+            "design_rule": "Treat the scene as a pleasant wrapper, not the engine. The task title and Start button must be readable and tappable within 1 second of opening, before any scene motion finishes. Spend build time on a simple, good-looking layered sky, not on cinematic spectacle."
+          },
+          {
+            "claim": "Sunrise is a well-chosen image: people rate the same scene as more beautiful and awe-inspiring at sunrise or sunset, and the authors suggest fleetingness may be part of why.",
+            "evidence": "Smalley and White 2023 showed 2,509 online participants matched computer-generated urban or natural scenes with six passing conditions added. Sunrise and sunset were the most valued in both settings, and people said they would pay almost 10% more to visit a natural setting at sunrise than under blue sky.",
+            "source_title": "New research quantifies the 'wow' factor of sunrise and sunset (University of Exeter, on Journal of Environmental Psychology 2023)",
+            "source_url": "https://news.exeter.ac.uk/?p=771",
+            "strength": "moderate",
+            "caveat": "These are ratings of images and hypothetical payments, not repeat use of an app. I read the university summary, which gives no standard effect sizes. The effect may fade with daily exposure.",
+            "design_rule": "Generate each day's sky from a date-seeded recipe: palette, cloud type, one weather element and one small visitor. Leave each sky live only that day, then keep a thumbnail of the days the person showed up. Block any palette used in the last 14 days so consecutive mornings are visibly different."
+          },
+          {
+            "claim": "Small surprises can make people repeat a behaviour more than fixed rewards, but only when the surprise is revealed straight away.",
+            "evidence": "Shen, Hsee and Talloen (Journal of Consumer Research 2019, four experiments with real consequences) found that runners facing an uncertain points reward averaged about 14 laps against 7.5 for a fixed reward. The effect disappeared when the reveal was delayed. By contrast, spending on paid loot boxes correlates with problem-gambling symptoms at r = 0.26 across 15 studies (Garea et al. 2021).",
+            "source_title": "The Fun and Function of Uncertainty: Uncertain Incentives Reinforce Repetition Decisions (JCR 46(1))",
+            "source_url": "https://ideas.repec.org/a/oup/jconrs/v46y2019i1p69-81..html",
+            "strength": "moderate",
+            "caveat": "I found no independent replication, and the experiments were short. I could not read the full paper; figures come from the abstract and press coverage. The gambling link is correlational and about paid boxes, but it marks the line not to cross.",
+            "design_rule": "Make the content of the sunrise the surprise and never its size or whether it appears. Every check-in gets a full-quality sky within 1 second. No rarity tiers, spins, near-miss animations, purchases, countdowns, or messages such as 'you missed a rare one'."
+          },
+          {
+            "claim": "The reward has to land at the moment of doing, because immediate enjoyment predicts sticking with a goal and the far-off payoff does not.",
+            "evidence": "Woolley and Fishbach 2017 ran five studies plus an internal meta-analysis. Immediate rewards predicted persistence in New Year's resolutions and in single sessions of studying and exercising, while delayed rewards did not. This held over 1 week and 3 months.",
+            "source_title": "Immediate Rewards Predict Adherence to Long-Term Goals (Personality and Social Psychology Bulletin, from PubMed)",
+            "source_url": "https://doi.org/10.1177/0146167216676480",
+            "strength": "moderate",
+            "caveat": "The association is mostly correlational, and here 'reward' largely means enjoying the activity itself, not decoration added on top. Read as an abstract.",
+            "design_rule": "Tie light to starting, not only finishing. Pressing Start should brighten the horizon at once, and the first 2 minutes of focus should produce the largest visible change. Never make someone wait until the big task is done to see their first real reward."
+          },
+          {
+            "claim": "People judge an experience mostly by its strongest moment and its ending, so the finish and the evening close deserve most of the polish.",
+            "evidence": "Alaybek et al. 2022 meta-analysed 174 effect sizes. The peak-end average correlated r = 0.581 with overall retrospective ratings (95% CI 0.487 to 0.661), while duration had almost no effect.",
+            "source_title": "All's well that ends (and peaks) well? A meta-analysis of the peak-end rule and duration neglect (OBHDP 170, 2022)",
+            "source_url": "https://ideas.repec.org/a/eee/jobhdp/v170y2022ics0749597822000334.html",
+            "strength": "strong",
+            "caveat": "The peak-end score was only comparable to the plain average of the experience, so a good ending does not rescue a bad day in the app. It predicts how people remember an experience, not proven daily return. Read as an abstract.",
+            "design_rule": "Build exactly two set pieces. Peak: a 3 to 4 second full-daylight bloom when the big task is done, skippable with a tap. End: a calm 5-second sunset that ends on a dawn-coloured card showing tomorrow's one task. Everything else gets a response under 300 ms. The close ends warmly on zero-progress days too."
+          },
+          {
+            "claim": "A short evening close that names tomorrow's work specifically can help people settle for sleep, while listing what was done today does not have that benefit.",
+            "evidence": "Scullin et al. 2018 randomised 57 healthy adults aged 18 to 30 in a sleep lab to 5 minutes of bedtime writing. Those writing a to-do list for the next few days fell asleep significantly faster than those writing about completed tasks, and more specific lists went with faster sleep onset.",
+            "source_title": "The effects of bedtime writing on difficulty falling asleep (Journal of Experimental Psychology: General, from PubMed)",
+            "source_url": "https://doi.org/10.1037/xge0000374",
+            "strength": "weak",
+            "caveat": "This is a single small one-night lab study of 5 minutes of pen-style writing, and I am not aware of a direct replication. A two-tap pop-up may not carry the same effect.",
+            "design_rule": "Make the close three steps under 60 seconds: tap how today went, pick or say tomorrow's one task, then choose its first tiny step and start time from chips. Put tomorrow last. Pre-fill suggestions from unfinished work, with voice input and no required text box."
+          },
+          {
+            "claim": "Recent award citations keep praising the same recipe: one simple idea, rich feedback on one action, and a kind tone.",
+            "evidence": "Apple Design Awards: Bears Gratitude (2024) for warm characters in unexpected places supporting a daily habit; Gentler Streak (2024) for optimism over nagging and progress over comparison; CapWords (2025) for one simple camera action with sound; grug (2026) for one short playful message a day; Tide Guide (2026) for full-screen charts with a palette that follows the sky; Moonlitt (2026) for a clean interface and easy onboarding. Duolingo and Flighty (2023) were praised for a tenacious mascot and for live status shown where it is needed. Focus Friend was Google Play's 2025 app of the year (over 1 million Android installs). Tiimo was iPhone app of the year 2025 for calm, coloured timelines.",
+            "source_title": "Apple Design Awards 2024 winners and citations",
+            "source_url": "https://developer.apple.com/design/awards/2024/",
+            "strength": "moderate",
+            "caveat": "Awards are editorial taste, not proof of retention. No retention figures were found for these apps. Other pages used: the Apple 2023 and 2025 award pages, Apple's June 2026 newsroom post, and TechCrunch, 18 Nov 2025. The Tiimo rationale came from a search summary.",
+            "design_rule": "Borrow Tide Guide's sky-matched palette behind real data, Focus Friend's companion doing something quietly while you work, Gentler Streak's wording, and grug's single daily line. Show one playful sentence each morning tied to the day's sky, 12 words or fewer. Do not copy Focus Friend's sad bean or Forest's withering tree."
+          },
+          {
+            "claim": "One important action deserves a physical, layered response: (Not Boring) Habits won its award largely for turning a checkbox into an event.",
+            "evidence": "Apple's write-up of the 2022 Delight and Fun winner describes a deliberate press-and-hold that ends in a 3D burst with custom sound and haptics, six or seven layered effects, and a 66-level journey through forests and mountains. Conference papers by Hampton and Hildebrand (2020, 2021) report that medium-length vibrations feel rewarding, while short ones feel neutral and long ones feel punishing.",
+            "source_title": "Behind the Design: (Not Boring) Habits (Apple Developer)",
+            "source_url": "https://developer.apple.com/news/?id=9ab1g4r3",
+            "strength": "weak",
+            "caveat": "The first source is a designer's account, not a test, and the vibration papers were seen only as search summaries. The W3C implementation report and the web-features tracker list Safari on iPhone as not supporting web vibration, so haptics cannot carry the moment in a web app.",
+            "design_rule": "Use press-and-hold for 0.8 seconds only on 'I finished the big task', with the sun climbing under the finger and a soft two-note sound at release. Small tasks stay a single instant tap that places a star. Give the hold a plain-tap or keyboard alternative. Sound is off until the person turns it on, and vibration is an Android extra."
+          },
+          {
+            "claim": "Beauty helps at the start and helps performance a little, but its effect on how easy an app feels fades within weeks.",
+            "evidence": "A 2026 preregistered meta-analysis (31 studies, 18,794 participants) found attractive design improved user performance by g = 0.29 with high unexplained variation, up from g = 0.12 in a 2019 analysis (25 studies, n=3,025). A two-week field experiment with 60 phone users (Sonderegger et al. 2012) found the boost to perceived usability waned with exposure. A later seven-week study reported no aesthetic effect.",
+            "source_title": "Attractive Things Do Work Better: meta-analysis summary (University of Wuppertal, 2026)",
+            "source_url": "https://www.uni-wuppertal.de/en/news/detail/aesthetik-als-leistungsbooster-neue-metaanalyse-zeigt-schoenes-design-kann-mehr-als-nur-gut-aussehen/",
+            "strength": "moderate",
+            "caveat": "I read the press release and search summaries, not the papers. Most studies cover single sessions, and none measured months of daily use of a planner.",
+            "design_rule": "Set a hard usability floor that the art cannot break: opening to a running session in 2 taps or fewer, time-to-tappable under 1.5 seconds on a mid-range phone, and the same button positions every day. Test this with the scene switched off; if the app is not good plain, fix that first."
+          },
+          {
+            "claim": "One screen with pop-ups works only if everything used daily is visible and pop-ups never stack or cover what they ask about.",
+            "evidence": "Nielsen Norman Group's guidance: more than two levels of hidden content usually hurts because people get lost, so frequent actions belong up front with clear labels. Modal windows interrupt, hide the context needed to answer, and train people to dismiss them when used for unimportant things. One of its test participants abandoned a task after several pop-ups in a row.",
+            "source_title": "Modal and Nonmodal Dialogs (NN/g), with NN/g's Progressive Disclosure article",
+            "source_url": "https://nngroup.com/articles/modal-nonmodal-dialog/",
+            "strength": "moderate",
+            "caveat": "This is expert guidance from usability testing, with no effect sizes. The abandoned-task example came from a search summary of a separate NN/g pop-ups article.",
+            "design_rule": "Always on screen: the one task, Start, small tasks, coach button, and close-the-day after a set hour. Use bottom sheets covering at most 60% of the height, with the task title still showing. Allow one sheet at a time, none automatically at launch, and never two in a row. The coach opens as a sheet with 3 tap-able 'stuck because' chips before any typing. The collection is one labelled button, one level deep."
+          },
+          {
+            "claim": "Moving, glassy, dark scenes become tiring and hard to read over time unless motion, blur and contrast are tightly limited.",
+            "evidence": "NN/g's critique of Apple's Liquid Glass says repeated animations become annoying somewhere around the tenth to hundredth time, and that translucent controls over busy backgrounds lose legibility. WCAG requires a pause, stop or hide control for motion that starts itself, lasts over 5 seconds and sits beside other content, and body text needs 4.5:1 contrast. Two lab studies found dark text on light reads better, most of all at small sizes (Piepenbrock 2013 and 2014, PubMed, https://doi.org/10.1080/00140139.2013.790485 and https://doi.org/10.1177/0018720813515509). Chrome engineers note animated blur often exceeds the 16 ms frame budget.",
+            "source_title": "Liquid Glass Is Cracked, and Usability Suffers in iOS 26 (NN/g)",
+            "source_url": "https://nngroup.com/articles/liquid-glass",
+            "strength": "moderate",
+            "caveat": "The NN/g piece is an expert review with no measurements. The reading studies used desktop proofreading, not a few large words on a phone. Related guidance came from W3C, NN/g on text over images, and developer.chrome.com.",
+            "design_rule": "Put all text on solid or at least 90% opaque cards, checked at 4.5:1 against every sky palette by an automated test. Animate only transform and opacity, with no live background blur. Let the scene settle to still within 5 seconds and freeze it during focus sessions. Add a visible 'Calm scene' switch and honour prefers-reduced-motion by cross-fading between still skies. Drop parallax."
+          }
+        ],
+        "avoid": [
+          "Making the screen stay dark until the person performs: it turns a rough or late day into a gloomy, harder-to-read screen, which punishes the stuck person the app is meant to help.",
+          "An opening animation before the task appears: it delights for a few days, then becomes a daily wait, and getting started is already the user's main bottleneck.",
+          "A companion that gets sad, a tree that dies or a sun that sinks when someone stops: it works by guilt, and guilt gives people a reason to avoid opening the app after a bad day.",
+          "'We missed you' messages: in one Slate writer's 2026 account of Finch, these pushed her away even though the app never punished missed days.",
+          "Coins, shops, outfits and decorating chores: the same Slate writer found the bird's upkeep more demanding than her actual goals and quit after about six weeks (one person's account, but a clear warning).",
+          "Rarity tiers, spins, near-misses or paid surprises: they copy the loot-box pattern that correlates with gambling problems and teach people to chase the draw instead of the work.",
+          "Showing which sunrises were missed, or empty slots in the collection: it turns a collection of wins into a record of failures.",
+          "The same big celebration for small tasks as for the main one: it flattens the peak and wears out the effect sooner.",
+          "Floating glass panels over a moving sky: text contrast changes with each day's sky, and live blur is costly on phones.",
+          "Text or a ticking sun that keeps moving during a focus session: the app would then compete with the task for attention.",
+          "Relying on vibration for key feedback: Safari on iPhone does not support web vibration, so many users would feel nothing.",
+          "Hiding the coach, the small tasks or the close-the-day button behind icons in the scenery: people cannot use what they do not recognise as a control.",
+          "Claiming the scene boosts focus or wellbeing in marketing: the evidence supports a small mood effect, not better productivity."
+        ],
+        "verdict_on_working_idea": "Keep the living sunrise, but change what it is for. The evidence supports it as a warm, distinctive wrapper and an instant reward. It does not support it as the thing that gets someone out of bed or keeps them using the app for months.\\n\\nWhat the evidence supports: sunrise is among the most admired scenes tested. Light that responds the moment you start fits the finding that immediate rewards track persistence. A different sky each day fits the research on surprise, provided it appears at once. A bright finish and a calm sunset fit the peak-end research, which is the strongest evidence here. Never erasing anything matches the tone award judges praise.\\n\\nWhat limits it: on-screen nature gives a small mood lift in biased and partly conflicting studies, and extra awe added little. The benefit of beauty on perceived ease fades, and game-like effects tend to drop after 4 to 6 weeks. No study I found tested a scene like this in a planner, so it remains a sensible bet, not a proven one.\\n\\nWhat contradicts it: starting in darkness that only lifts when the person performs. It is harder to read, it is dullest on the days people struggle most, and it looks wrong at 2 pm.\\n\\nChanges to make:\\n1. Opening the app is itself first light. The sky is already glowing and readable before any tap. This also gives a head start, which raised completion in Nunes and Dreze's 2006 endowed-progress research.\\n2. Separate brightness from progress. The real clock sets the overall light, and the sun's height shows progress. A late start gets a golden or clearing-storm sky, never a black one.\\n3. Give the largest jump in light to pressing Start and the first 2 minutes. Finishing gets the big bloom.\\n4. The sun never goes down for stopping early. Closing the day is a chosen sunset that ends on a glimpse of tomorrow's dawn with the one task written on it, so the reward carries into the morning.\\n5. Freeze the scene during focus, and put all text on solid cards.\\n6. Keep one collection: suns for won days, with tasks as small stars around that day's sun. Give showed-up days a softer sun, and show no gaps for missed days. Unlock places on total won days, never streaks, with extra variety planned for weeks 4 to 6.\\n7. No currency, shop or pet upkeep. Any companion should be a quiet presence, such as a small light in a cabin window that comes on when you start.\\n8. Test it honestly: offer a 'Calm scene' version and compare week 5 opens and sessions started, not first-day delight. If both do equally well, spend further effort on the start flow and the coach instead of more scenery.\\n\\nOn the comparison site, One Arrow: only its sign-in landing page was visible to me, so I could not compare features."
+      }
+    ],
+    "verdicts": [
+      {
+        "id": "starting-1",
+        "verdict": "holds_with_change",
+        "note": "Carrera figures check out in the full text (877 people, 7.04 planned vs 2.33 actual visits, 35% then 27%). The 'above 2%' bound is the estimate with controls; without controls it is 4.2%. The 2024 range of d = 0.27 to 0.66 over 642 tests is confirmed. The 2006 figure is 94 independent tests, not 94 studies. 'One cue and one first move' is a design inference: Carrera's plans already had a time cue and still did nothing.",
+        "corrected_claim": "If-then plans help on average (d = 0.65 across 94 independent tests in 2006; d = 0.27 to 0.66 by outcome across 642 tests in 2024), and the 2024 review found bigger effects for a true if-then format, motivated people and rehearsed plans. But simply picking days and times for a repeated activity did nothing in an 877-person gym trial. One cue plus one first move is a sensible design guess, not a tested result."
+      },
+      {
+        "id": "starting-2",
+        "verdict": "holds_with_change",
+        "note": "Numbers confirmed in the full paper: 125 points (US$0.09), +0.40 visits, 27% over control, 16% over the baseline package. But it is no longer the largest megastudy: later ones had about 690,000 and 3.66 million people. The bonus sat on top of planning, reminders and micro-payments, and beat only 55% of the other conditions in unadjusted tests.",
+        "corrected_claim": "In a 61,293-person gym megastudy, the top-ranked of 54 programmes added a tiny bonus (about US$0.09) for returning after a missed workout to a package of plans, reminders and small rewards. It gave 27% more visits than control and 16% more than the package alone. The authors say top-ranked effects are probably inflated."
+      },
+      {
+        "id": "starting-3",
+        "verdict": "holds_with_change",
+        "note": "34% vs 19% on 300 car-wash cards is confirmed through secondary summaries. I opened Kivetz: 15.6 vs 12.7 days is correct (t = 2.0, p < .05; medians 15 vs 10), and effort did reset after the reward. The coffee-card result is about speed, not finishing. 'The morning should never begin at zero' is a leap from loyalty cards. I found no replication, failed or successful.",
+        "corrected_claim": "In two 2006 loyalty-card studies, a visible head start raised completion (34% vs 19%) and sped it up (12.7 vs 15.6 days). It is a reasonable idea to borrow for a morning screen, but it has not been tested on work or study, and the head start needs a believable reason.",
+        "better_source_url": "https://business.columbia.edu/sites/default/files-efs/pubfiles/1200/goalgradient.pdf"
+      },
+      {
+        "id": "starting-4",
+        "verdict": "holds_with_change",
+        "note": "Scullin's numbers are confirmed (15.8 vs 25.1 min, d = .63, p = .02, r = -.39, about 16 items). With no neutral group, it cannot show that to-do lists speed sleep or that reviewing done tasks has no effect. Total sleep time and sleep efficiency did not differ. The 'nagging thoughts' part comes from a different study, about making specific plans rather than bedtime writing. I found no replication of either.",
+        "corrected_claim": "In one 57-person, one-night lab study, people who spent five minutes writing upcoming to-dos fell asleep about 9 minutes sooner than people who wrote about finished tasks. With no neutral group, we cannot say which list did the work. Separate lab studies found that making a specific plan reduced intrusive thoughts about unfinished goals."
+      },
+      {
+        "id": "starting-5",
+        "verdict": "holds_with_change",
+        "note": "PubMed confirms Rai et al.: preregistered, N = 9,108, +8% hours over 12 weeks, and more durable benefits for the 8-hours-per-2-weeks version. The 2026 pair is Seki and Kiyokawa in Cognitive Studies (Japan): submissions rose in Experiment 1 only, and self-reported procrastination did not change. Neither study tested shrinking the first step against boosting motivation.",
+        "corrected_claim": "Restating a yearly goal as weekly or two-weekly amounts raised volunteering hours by 8% in a 9,108-person field experiment. One small 2026 online experiment found a structured five-minute starter task raised submissions, but a looser version did not. Shrinking the first step fits this evidence but has not been tested against motivational approaches."
+      },
+      {
+        "id": "starting-6",
+        "verdict": "holds",
+        "note": "Full text confirms it: 1,035 adults, seven prompts, 5.38 vs 4.88 on a 0-9 scale (d = 0.20, p = .002), mood d = 0.14, no significant change in aversion, stress or motivation, and 14% students. The comparison is against two merged control groups. It measured intention only, so keep the wording at 'more willing', never 'more likely to do it'. Same study as coaching-3; count it once."
+      },
+      {
+        "id": "starting-7",
+        "verdict": "holds_with_change",
+        "note": "The abstract supports both halves: a general tendency to resume interrupted tasks and no memory advantage for unfinished ones. The full text would not load, and the 67% resumption rate appears only in secondary sources. No study here compared starting a task with reminding someone about it, so 'matters more than' is an inference.",
+        "corrected_claim": "A 2025 meta-analysis found that people generally tend to go back to tasks they have begun, while the famous memory advantage for unfinished tasks (the Zeigarnik effect) did not hold up. This makes getting a task physically started a sensible aim, though nobody has tested starting against reminding."
+      },
+      {
+        "id": "starting-8",
+        "verdict": "holds",
+        "note": "The Singh abstract confirms 20 studies, 2,601 people, medians 59-66 days, means 106-154, range 4-335, 11 studies at high risk of bias, and stronger morning and self-chosen habits. Fournier (106 vs 154 days, extrapolated) and Buyalskaya (months for the gym, weeks for handwashing) also check out. Press coverage says Fournier's morning gap vanished after adjusting for cortisol. I did not reopen Lally; the claim matches the known paper."
+      },
+      {
+        "id": "starting-9",
+        "verdict": "holds_with_change",
+        "note": "The review supports impairment on waking, rapid early recovery and full recovery taking an hour or more, worse after sleep loss and slower in late types. Its decision-making evidence is mostly sudden or night wakings. I did not re-check the choice-overload figures or the 104-person trial. No source tests a tap against a choice on a morning screen.",
+        "corrected_claim": "Thinking is measurably worse just after waking. Most of the fog lifts within about 15 to 30 minutes, though full recovery can take an hour or more, longer after short sleep. Asking for one tap first is a cautious design choice based on that, not a tested finding."
+      },
+      {
+        "id": "starting-10",
+        "verdict": "holds_with_change",
+        "note": "The cited studies are described correctly, but two things are missing. Hilditch's light-glasses trial woke people 45 minutes after bedtime, so it is night waking, not morning. Thompson et al. 2014 (8 people) found artificial dawn did improve reaction time and addition, so the performance evidence is mixed, not simply negative. The Brazilian sunlight survey (1,762 adults, 23 minutes) is confirmed.",
+        "corrected_claim": "Artificial dawn lamps made people who struggle to wake feel more awake in two small studies (16 and 8 people), but not in 23 older adults. Effects on performance are mixed: none in one study, small gains in another. I found no test of a sunrise drawn on a phone, so it should be treated as decoration, not a wake-up aid.",
+        "better_source_url": "https://doi.org/10.1007/s00421-014-2831-z"
+      },
+      {
+        "id": "starting-11",
+        "verdict": "holds_with_change",
+        "note": "The 2019 abstract is confirmed. The six-year follow-up (Brade et al., CESifo 11001) reports +15 points in five-year graduation and no GPA effect, but its commitment group also got reminders each semester. The middle-school study is a poor counter-example: its device imposed future costs for failing, so it was a penalty scheme, not a light promise.",
+        "corrected_claim": "University students offered a non-binding agreement, along with reminders, signed up for, sat and passed more exams, while reminders alone did little; procrastinators gained most. A follow-up working paper reports five-year graduation about 15 points higher. This was a promise to a university about a whole degree plan, not to an app about one day.",
+        "better_source_url": "https://econpapers.repec.org/RePEc:ces:ceswps:_11001"
+      },
+      {
+        "id": "starting-12",
+        "verdict": "holds_with_change",
+        "note": "I opened the paper: 11,912 students and all five gym percentages are correct, and visits fell as each period went on. The baseball direction is right (Dai 2018, 701 cross-league trades). UCLA's own summary gives .263 vs .241 for weak hitters and .271 vs .296 for strong hitters, compared with players traded within the same league. I could not find the 3.8% figure; 5% appears only in a news summary.",
+        "corrected_claim": "Gym visits by 11,912 students rose at the start of weeks, months, years and semesters, then faded; the data are observational. Later work found that an imposed reset helped people who had been doing poorly and hurt those doing well: traded baseball players whose average was reset hit .263 vs .241 if weak before, but .271 vs .296 if strong. Drop the 3.8% and 5% figures.",
+        "better_source_url": "https://www.anderson-review.ucla.edu/reset/"
+      },
+      {
+        "id": "returning-1",
+        "verdict": "holds_with_change",
+        "note": "The Duolingo post confirms every number: D14 +3.3%, daily actives +1%, learners on a streak +10.5% (19% for new learners), almost 40% on the 'intense' goal. It is a company blog with no sample size or error range, so 'strong' is too high. The streak rise is partly automatic, since the bar was lowered, and the post says fewer learners hit their daily goal.",
+        "corrected_claim": "Duolingo reports that tying the streak to one lesson instead of the full daily goal raised day-14 retention by 3.3% and daily active learners by 1% (relative, company-reported). Fewer learners then met their full daily goal, so that needs its own reward."
+      },
+      {
+        "id": "returning-2",
+        "verdict": "holds_with_change",
+        "note": "The abstract confirms seven studies, a stronger effect with self-blame and a weaker one when the streak can be repaired. Psychology Today does report about 66% vs 58% in one exercise experiment. But the studies compared displays of intact and broken streaks; they did not weigh the display against the miss itself, so 'matters more than the miss' is unsupported.",
+        "corrected_claim": "How an app shows a lapse matters: across seven studies, highlighting a broken streak lowered later engagement compared with highlighting an intact one, even with the same past behaviour. In one experiment about 58% rather than 66% chose to continue. The effect was weaker when people could repair the streak.",
+        "better_source_url": "https://www.psychologytoday.com/us/blog/ulterior-motives/202306/how-broken-streaks-sap-motivation"
+      },
+      {
+        "id": "returning-3",
+        "verdict": "holds_with_change",
+        "note": "All figures are in the papers. But the later paper's field study reports the same step averages as the earlier one, so it appears to be the same data, not a replication; only its four lab studies are new, and 73.2% vs 63.0% and 65.2% is a lab result. The bounce-back gap over the easier goal is smaller (55% vs 44%). A 28-person 2023 student thesis on diet found no benefit, but it was far too small to settle anything.",
+        "corrected_claim": "In one five-week step-tracking experiment (273 people, four groups), a daily goal with two emergency skips a week was met on 4.00 days, versus 2.83 for a strict daily goal and 3.11 for a five-day goal. The day after a miss, 55% hit the goal versus 37% (strict) and 44% (five-day). The same authors found similar persistence in lab studies; I found no solid independent replication.",
+        "better_source_url": "https://anderson-review.ucla.edu/wp-content/uploads/2021/03/Sharif-Shu_EmergencyReserveFailure_OBHDP2019.pdf"
+      },
+      {
+        "id": "returning-4",
+        "verdict": "holds_with_change",
+        "note": "Numbers confirmed; the 225-point version ranked fourth of the top five. But this is one experiment with two versions, not 'among the best-tested moves', and the bonus was added to planning, reminders and micro-payments. It is the same study as starting-2, so it should not count as separate evidence.",
+        "corrected_claim": "Rewarding the return after a missed day is promising: in one very large gym study, two versions of a small comeback bonus landed in the top five of 54 programmes. It was added to plans, reminders and small rewards, the winning effect is probably inflated, and it has not been shown for app use."
+      },
+      {
+        "id": "returning-5",
+        "verdict": "holds_with_change",
+        "note": "PubMed confirms Baumel (3.9% at day 15, 3.3% at day 30, trackers 6.1% at day 30) and the scoping review (18 studies, 525,824 people, median 70% stopped by day 100). The two disagree on speed: 70% by day 100 is slower than 'within weeks'. Phiture's 17/8/4 row is real but low; UXCam gives productivity about 30/15/8. Finch's 54%/37% is a Sensor Tower estimate.",
+        "corrected_claim": "Most people stop using health and habit apps, with the steepest loss soon after install: a median of 3.3% of users remained at day 30 across 93 mental health apps, while a wider review found a median 70% had stopped by day 100. Benchmarks for productivity apps vary too much by vendor (day 30 from about 4% to 8%) to use as a target."
+      },
+      {
+        "id": "returning-6",
+        "verdict": "holds_with_change",
+        "note": "I opened the paper: 193 surveyed, 12 interviewed, 45.6% (activity) and 57.1% (finance) are correct, as are 19 people who got behind and six who had learned enough. For location trackers the top reason was worry about sharing data (45.2%). The quote is that people could not find time to restart, not that it felt impossible.",
+        "corrected_claim": "The effort of logging was the top reason people gave for dropping activity tracking (45.6%) and money tracking (57.1%) in a 193-person survey, and 19 people described falling behind and not restarting. For location tracking the main reason was privacy. These are self-reports from ex-trackers, not planner users."
+      },
+      {
+        "id": "returning-7",
+        "verdict": "holds_with_change",
+        "note": "Slate confirms the alerts, the 'missed me' message, quitting after about six weeks, one user past a year and one drifting off around month four. But the writer says she did not feel bad about leaving her bird. The guilt came from another user and was about unticked tasks, not the companion. The six-hour adventure and evening chat are confirmed in the trade blog.",
+        "corrected_claim": "Anecdotes about Finch suggest a gentle companion can keep some people engaged for months, but heavy notifications, too much customising and daily logging can turn it into a chore. One user felt guilty about unticked tasks; the reviewer did not feel guilty about the bird itself."
+      },
+      {
+        "id": "returning-8",
+        "verdict": "holds_with_change",
+        "note": "Search summaries confirm the design (one interview case, then 45 users for two weeks), that all participants had some counterproductive effects, and the example of being punished in productive periods. The link between inappropriate-feeling rewards and motivation is a correlation. It studied Habitica's whole reward and punishment system, so it does not show that punishment in general misfires.",
+        "corrected_claim": "Punishment mechanics can misfire: in a two-week study of 45 Habitica users, everyone reported some counterproductive effect, including being punished in busy, productive stretches because tasks were not ticked off in time. The sample was small, and the study does not isolate the effect of punishment."
+      },
+      {
+        "id": "returning-9",
+        "verdict": "holds_with_change",
+        "note": "Mazeas is confirmed (16 trials, 2,407 people, g = 0.42, 0.23, 0.15), as is one author's Kiplin affiliation (one, not several). Those authors argue the effect is not just novelty. Rodrigues is confirmed (decline after four weeks for two to six weeks, then partial recovery), but it is a single study of programming students. I could not see Sailer's behavioural g = 0.25 directly.",
+        "corrected_claim": "Game elements give a small to moderate lift: g = 0.42 on physical activity overall, but 0.23 against a similar non-game version and 0.15 about 14 weeks after it ended. One 14-week study of programming students saw the benefit dip after four weeks and then partly recover."
+      },
+      {
+        "id": "returning-10",
+        "verdict": "holds",
+        "note": "PubMed confirms 128 studies and d = -0.40, -0.36, -0.28 and +0.33. The abstract also says tangible rewards hurt college students less than children. The Duolingo badge figure (+2.4% daily actives, first version) is in the 2017 First Round article and is company-reported. The 'contested' label is right, and the finding concerns tasks people already enjoy."
+      },
+      {
+        "id": "returning-11",
+        "verdict": "holds_with_change",
+        "note": "Bidargaddi is confirmed (risk ratio 1.039, CI 1.01-1.08; clearer at weekends, not significant on weekdays), but its fade over time was not significant (P = .84). The KDD paper confirms +0.5% daily actives and +2.0% new-user day-7 retention, and shows repeating the same template hurts. Sending few is company policy, not a tested result. The author, Jorge Mazal, was Head of Product and later CPO.",
+        "corrected_claim": "Reminders help a little: one tailored prompt made app use in the next day 3.9% more likely (relative), and Duolingo gained 0.5% daily actives by rotating its messages, since repeating the same wording worked worse. Keeping volume low is Duolingo's policy to avoid opt-outs, not a tested finding."
+      },
+      {
+        "id": "returning-12",
+        "verdict": "holds_with_change",
+        "note": "First Round (July 2017) confirms about +20% daily actives for later sign-up, +8.2% for its refinement, +6% for the red dot and +7.2% day-14 retention for the coach. All are company-reported. The widget post gives no numbers and is not a randomised result. The iPhone Home Screen rule for web push and badges still stands. The line about the sunrise in a browser tab is opinion.",
+        "corrected_claim": "Duolingo reported in 2017 that letting people try the app before sign-up raised daily actives by about 20%, and that a red dot on the app icon added 6%. It also says widget users stay longer, but gives no numbers. A cue outside the app probably helps; on iPhone, a web app must be added to the Home Screen before it can send notifications or show badges."
+      },
+      {
+        "id": "coaching-1",
+        "verdict": "holds_with_change",
+        "note": "I read the full text. d = 1.35 (CBT) and 1.33 (ACT) at 2 weeks are correct, with no difference between them. The 0.80 and 0.60 figures are for CBT and ACT respectively. The control group was only 32 people and got nothing, outcomes were self-reported, and the authors say actual task completion was not measured.",
+        "corrected_claim": "A single 60-minute face-to-face session, whether CBT or ACT, sharply lowered students' self-reported procrastination on a postponed task two weeks later compared with no help (d about 1.3; 151 students, 32 of them controls). Whether they finished the task was not measured, and effects this big are likely to shrink against an active comparison."
+      },
+      {
+        "id": "coaching-2",
+        "verdict": "holds_with_change",
+        "note": "PubMed confirms 2,209 students, no marked difference on any outcome, 45% and 55% follow-up, and the comments about needing more continuous support. But the advice was not generic: students got feedback based on their own score. With about half lost to follow-up and controls also seeing their score, 'strong' and 'does not reduce' are too firm.",
+        "corrected_claim": "In a 2,209-student Swedish trial, one web session of personalised feedback and tips made no marked difference to procrastination two months later compared with just seeing your score. About half the students did not give follow-up data. Those who felt unsupported said they needed ongoing help to act on the advice."
+      },
+      {
+        "id": "coaching-3",
+        "verdict": "holds",
+        "note": "Full text confirms the numbers: 5.38 vs 4.88 (d = 0.20, p = .002), mood d = 0.14, no significant change in aversion, stress or motivation, and an average 6.47 minutes. It is the same study as starting-6, so count it once. 'Weak' (starting-6) is the fairer strength rating, because only intention was measured."
+      },
+      {
+        "id": "coaching-4",
+        "verdict": "holds_with_change",
+        "note": "I opened the paper: 306.5, 203.2 and 229.9 seconds with n = 29, 30 and 27 (overall p < .05), p = .085 against self-esteem, and no difference in test scores. One small experiment cannot prove kindness 'does not make people slack off'. I found no direct replication, and a different self-compassion exercise (Williamson & Blackhart 2021) mostly failed its own repeat.",
+        "corrected_claim": "In one small lab experiment (86 students), a short 'you're not alone, don't be too hard on yourself' message after a hard test led to longer study than no message (307 vs 203 seconds), though scores did not improve. It suggests kindness after a lapse need not cause slacking, but it has not been directly replicated."
+      },
+      {
+        "id": "coaching-5",
+        "verdict": "holds_with_change",
+        "note": "PubMed confirms every number (36 studies, N = 3,025, r = .19, -.16, .55, .40). But the study does not test arguing as such. MI-inconsistent talk, which includes confronting, went with more talk against change only weakly (r = .16), and skilful MI talk also went with more of it (r = .40). All are correlations, mostly from alcohol and drug counselling.",
+        "corrected_claim": "In motivational interviewing studies, the more clients voiced reasons not to change, the worse the outcome tended to be (r = .19), and confrontational counselling went with slightly more of that talk (r = .16). This is weak, correlational support for not arguing with a stuck person, mostly from alcohol and drug counselling."
+      },
+      {
+        "id": "coaching-6",
+        "verdict": "holds_with_change",
+        "note": "The three-part model and the 151 health care workers study (2010) are confirmed from abstracts; the .352 correlation with job satisfaction is quoted second-hand. I found a 2025 systematic review but no pooled meta-analysis. I did not open the HBR article. 'A good pep talk has three parts' states a theory as fact.",
+        "corrected_claim": "One popular theory says motivating talk has three parts: exactly what to do, understanding of how hard it is, and why it matters. The support is mostly surveys of employees by the theory's own authors, with a correlation of about .35 with job satisfaction. Use it as a writing checklist, not a proven effect."
+      },
+      {
+        "id": "coaching-7",
+        "verdict": "holds",
+        "note": "PubMed confirms 44 effect sizes, d = 0.23 overall, 0.34 for public performance and 0.20 for written tasks. The 2025 replication's abstract says people reported nearly the same boost in excitement, but observers saw no difference on any performance rating. It compared 'I am excited' with 'I am calm', and I could not see the sample size. 'Contested' is the right label, and none of this is about starting a dreaded task."
+      },
+      {
+        "id": "coaching-8",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Using your own name in self-talk can take some heat out of stress, mainly when you are preparing for something. In everyday life it did not clearly help with self-criticism or simply trying to feel better. Offer it only as a small optional tool before a hard start.",
+        "note": "PubMed abstracts confirm Kross 2014 (seven studies, N = 585), the 2022 brain-marker replication (N = 67) and the 2025 diary study (208 people, https://doi.org/10.1038/s41598-025-22647-2). The claim leaves out the 2025 study's one positive result: distanced self-talk went with better mood when people were preparing what to say or do, which is the case closest to this app."
+      },
+      {
+        "id": "coaching-9",
+        "verdict": "holds_with_change",
+        "corrected_claim": "In one large experiment, the same request in a supportive tone gave teenagers better mood and stronger intention to act than a neutral tone, and a controlling tone did the reverse. Whether tone changes what people actually do was not tested.",
+        "note": "The Essex abstract confirms 1,000 pupils aged 14 to 15 and the direction of the results. Gillison (g = 0.84 and 0.41, 74 studies) and the 'free to say no' figures (g = 0.44 overall, 0.11 in the low-risk studies, interval including zero) also match. 'Works better' overstates a result about intentions."
+      },
+      {
+        "id": "coaching-10",
+        "verdict": "holds_with_change",
+        "corrected_claim": "In one two-week trial an AI coach beat no support on goal progress (d = 0.33) but was not measurably better than a written questionnaire. It raised felt accountability at first, and that edge over the questionnaire was gone at follow-up. Accountability as the reason it works is a hypothesis, not a finding.",
+        "note": "I opened the preprint and every number matches. The questionnaire itself did not significantly beat no support (d = 0.24, p = .076), so 'do nearly as well' reads a non-significant gap as equality. Accountability did not explain the gain over no support."
+      },
+      {
+        "id": "coaching-11",
+        "verdict": "holds_with_change",
+        "corrected_claim": "A flattering or answer-giving AI can feel good and still leave people worse off: less willing to repair a conflict in one set of studies, and weaker at solving problems alone after a short session in another.",
+        "note": "The numbers check out: 11 models, 49% and N = 2,405 in Science 2026; Liu recruited 354 + 667 + 201 = 1,222, with d = -0.42, -0.19 and -0.42, and skipping rose significantly in two of three experiments. The wording is too absolute, because these were short sessions in two narrow settings."
+      },
+      {
+        "id": "coaching-12",
+        "verdict": "holds",
+        "note": "The PMC paper confirms 29 agents, 0 adequate, 48.28% inadequate, 3 giving a correct emergency number unprompted and 17.24% blocking messages. The supporting studies also match: 13 studies on asking about suicide, r = .342 across 88 studies, 24 adults in the sleep study and 0.18 for naps. 'Must stop coaching' is a sensible safety rule rather than a tested result, and the chatbots were sampled in November 2024 with the location set to Poland."
+      },
+      {
+        "id": "coaching-13",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Speaking short phrases was about three times faster than typing them on a phone in a lab test. A four-week trial found no significant difference between voice and text on loneliness, socialising, dependence or problem use. Heavier use went with slightly worse scores on all four, but that link may not be causal.",
+        "note": "The figures 153 vs 52 words per minute, 32 people aged 19 to 32, 981 of 2,539 finishing, beta 0.06 and -0.05, and OpenAI funding all check out. The Stanford page linked in the caveat does not show the words-per-minute figures; the published paper does. The speed study had Baidu co-authors and used Baidu's own speech engine.",
+        "better_source_url": "https://faculty.washington.edu/wobbrock/pubs/ubicomp-17.pdf"
+      },
+      {
+        "id": "market-1",
+        "verdict": "holds",
+        "note": "I repeated the count with seven similar Apple searches and my own filter: 85 one-thing-a-day apps, 78 released since January 2025, 54 with no ratings and a top count of 28. Wonday is as described, with a $4.99 upgrade and 2 ratings. The top-rated app in my list, Eat The Frog Fitness, is a fitness app and probably a false match, so real matches are even smaller."
+      },
+      {
+        "id": "market-2",
+        "verdict": "holds_with_change",
+        "corrected_claim": "A strong feeling or world can lift a new app fast (Finch, FocusFlight, Focus Friend), but plain useful planners also reach huge audiences. Treat a theme as a way to get noticed, not as a replacement for usefulness.",
+        "note": "The rating counts and the Finch founders' story of six or seven earlier apps are correct. The claim's own list contradicts it: Structured (170K) and Todoist (132K) have over ten times the ratings of FocusFlight or Focus Friend. In the July 2026 AMA, Finch's co-founder also said fun has to come with being more helpful."
+      },
+      {
+        "id": "market-3",
+        "verdict": "holds_with_change",
+        "corrected_claim": "The sunrise theme is already in use: Daybreak and Sunrise use the words, and Wonday already has a one-goal home screen with 'living dawn-to-dusk scenes' that unlock as days add up. The difference must be in how the scene responds to what you do today.",
+        "note": "The listings confirm Daybreak (8 ratings, $4.99 Pro, sunrise share card) and Sunrise (700 ratings, AI coach). The caveat understates the overlap, because Wonday's listing combines a dawn-to-dusk scene with one goal a day and no streak guilt."
+      },
+      {
+        "id": "market-4",
+        "verdict": "holds_with_change",
+        "corrected_claim": "A famous creator pushed Focus Friend to No. 1, but it fell to about No. 48 within two weeks and then off the combined chart. Opal's founder credits a generous free version for steadier growth, by the company's own figures.",
+        "note": "NBC and TechCrunch confirm the July 2025 launch and the rise after the Green brothers posted. RevenueCat confirms 20% to 9%, $5M to over $10M, over 1M daily users and about two-thirds students. Appfigures' report of the quick fall is missing, and 'drives the big spikes' rests on one app.",
+        "better_source_url": "https://app.appfigures.com/resources/insights/20250905?f=1"
+      },
+      {
+        "id": "market-5",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Wordle suggests a small, slightly cryptic daily picture can spread when everyone shares the same puzzle. A personal 'won day' is not the same for everyone, so treat this as an idea to test, not a rule.",
+        "note": "The Game Developer article confirms the player-made emoji grid, the missing link, the club feeling and a revived family chat (one family, not chats in general). It does not say most players never posted, and I found no source for that line, so drop it. One hit does not support 'should'."
+      },
+      {
+        "id": "market-6",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Procrastination is far more common among US college students than ADHD: 72.3% reported it, and it hurt the academic performance of 45.4%, 3.5 times as often as ADHD did. That suggests speaking to ordinary students who cannot start; whether they are underserved is our guess.",
+        "note": "I read the full paper on PubMed Central and the numbers are exact. It used a single survey question, not a validated scale, and the authors say the sample is not nationally representative. The ADHD wording is confirmed for all five apps, in subtitles for Forest and Focus Friend, but 'most underserved' has no source."
+      },
+      {
+        "id": "market-7",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Do not position it as an app for morning people. On average, people sleep latest at around age 20, so a 'be up at dawn' app would put off many students.",
+        "note": "Search results for the Nature story confirm 25,000 people aged 8 to 90, and a University of Munich press release gives 19.5 for women and 20.9 for men; the Nature page itself would not load. This is an average with wide spread, so 'excludes most of its launch audience' goes beyond the data.",
+        "better_source_url": "https://idw-online.de/de/news95513"
+      },
+      {
+        "id": "market-8",
+        "verdict": "holds",
+        "note": "I pulled the same review feeds and got identical counts for the six apps named: Fabulous 121 low reviews of 150 with 108 mentioning price, Forest 95, Opal 63, Tiimo 59, Finch 10, Focus Friend 5. Sampled reviews support the pop-up, clutter and locked-feature complaints, including the 'discouraging' buttons one. These are recent, self-selected reviewers, so do not read the shares as satisfaction rates."
+      },
+      {
+        "id": "market-9",
+        "verdict": "holds_with_change",
+        "corrected_claim": "When unlocks or growth run out, some people leave. Finch's co-founder called the pet reaching adulthood 'by far one of the biggest' reasons people drop off, so new places should not be the main reason to return.",
+        "note": "I found the statement in the July 2026 transcript. The 37% figure is from the 2025 report and does not show that finished content causes cancelling. In RevenueCat's 2026 report 'not enough usage' is only the second-biggest reason, and cost drives about 44% of cancellations in productivity apps, so drop or update that line.",
+        "better_source_url": "https://befinch.notion.site/Finch-Founder-AMA-Recording-Transcript-July-17th-2026-3a0578a0b48e806c949eec5b1c90d544"
+      },
+      {
+        "id": "market-10",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Young people's feelings about AI have soured and AI apps keep fewer yearly subscribers, so it is safer to make the AI coach a quiet helper than the headline. This is a judgement: nobody tested the two pitches.",
+        "note": "Gallup confirms 1,572 people aged 14 to 29, excitement down from 36% to 22%, anger at 31%, anxiety at 42%, and 44% excitement among daily users. PPC Land confirms $30.16 vs $21.37 per payer and 21.1% vs 30.7% retention. The data are strong but the design conclusion is an inference, so rate it moderate."
+      },
+      {
+        "id": "market-11",
+        "verdict": "holds_with_change",
+        "corrected_claim": "A reasonable bet is to keep the whole daily loop free and charge a small price for extra scenery and heavy coach use. Industry data favour hard paywalls for early income, so this is a choice for word of mouth, not a proven best split.",
+        "note": "Store pages confirm the listed prices, Sunsama's site gives about $204 a year, and RevenueCat confirms 10.7% vs 2.1%, 27% vs 28% and $3.09 vs $0.38. Reviews do complain about Structured locking repeat tasks. No source tests this split, and 'fair' is a value judgement."
+      },
+      {
+        "id": "market-12",
+        "verdict": "holds_with_change",
+        "corrected_claim": "The name 'Day winner' is weak: it is generic, close to several live apps, and a US App Store search for it puts two real-money game apps first.",
+        "note": "I repeated the search and Solitaire Cube and Coinnect came first and second. The next results were a football squares app, H&M, Zara and day counters, so 'app stores read it as gambling' is too strong. DayWin did not come up in the US store by ID and its page returned 404, so do not list it as in use there. No trademark check was done."
+      },
+      {
+        "id": "delight-1",
+        "verdict": "holds_with_change",
+        "corrected_claim": "The lift from game-like features can fade within about 4 to 6 weeks. In one 14-week course study it partly came back between weeks 6 and 10, which the authors put down to familiarity.",
+        "note": "The abstract confirms 756 students, a drop after four weeks lasting two to six weeks, and partial recovery; the BMJ abstract confirms the Pokemon GO figures. Two studies do not support 'usually', and the paper itself concludes the overall effect stayed positive. I could not open the full Rodrigues paper."
+      },
+      {
+        "id": "delight-2",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Nature on a screen may give a small short-term mood lift, though reviews disagree and the studies are weak. We found no good evidence that it makes people start work, and one trial reported similar gains from awe-inspiring and ordinary nature clips.",
+        "note": "The PubMed abstracts match all the numbers. The 2020 review found no rise in positive mood from simulated nature, so 'real' is too firm, and the awe point rests on one trial whose abstract gives no direct comparison. Reviews find small, uneven attention gains from nature, weaker for virtual scenes."
+      },
+      {
+        "id": "delight-3",
+        "verdict": "holds",
+        "note": "The paper's abstract confirms 2,509 participants, six passing conditions, and sunrise and sunset as the most valued in both settings. The Exeter page confirms the roughly 10% premium and the idea that being temporary is part of the appeal. These are one-off ratings of images, so 'well-chosen' is a fair inference about first impressions only.",
+        "better_source_url": "https://doi.org/10.1016/j.jenvp.2023.101955"
+      },
+      {
+        "id": "delight-4",
+        "verdict": "holds_with_change",
+        "corrected_claim": "In one set of four experiments, uncertain rewards made people repeat a behaviour more than fixed ones, but only when the result was revealed straight away and only once people had already started repeating. It is not a way to get someone to start.",
+        "note": "The abstract and press coverage confirm four experiments, 14 vs 7.5 laps and the immediate-reveal limit. The claim omits the second limit, that the effect appears only after people have begun repeating, which matters for an app about starting. Garea (r = 0.26, 15 studies) is right, and I found no independent replication."
+      },
+      {
+        "id": "delight-5",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Enjoying the activity itself predicts sticking with a goal better than the far-off payoff does. That supports making the moment of doing pleasant, but it does not show that added decoration has the same effect.",
+        "note": "The PubMed abstract confirms five studies, the pooled analysis and the one-week and three-month results. 'Has to land' states a law; the authors report a stronger association, and by reward they mostly mean enjoyment of the task."
+      },
+      {
+        "id": "delight-6",
+        "verdict": "holds_with_change",
+        "corrected_claim": "How people remember an experience tracks its strongest moment and its ending, but the plain average predicts memory about as well. Polish the finish and the evening close, without neglecting the rest.",
+        "note": "The abstract confirms 174 effect sizes, r = 0.581 (0.487 to 0.661) and almost no effect of duration. It also says the peak-end effect is comparable to the overall average, so the data do not support giving those moments 'most of the polish'."
+      },
+      {
+        "id": "delight-7",
+        "verdict": "holds_with_change",
+        "corrected_claim": "In one small lab study, people who spent five minutes writing a to-do list for the next few days fell asleep about nine minutes faster than people who wrote about finished tasks. There was no group that wrote nothing, so we cannot say which list made the difference.",
+        "note": "I read the full paper on PubMed Central: 57 people, 15.8 vs 25.1 minutes, d = 0.63, p = .02. The authors say they cannot tell whether the to-do list helps or the completed list hurts, so 'does not have that benefit' is not shown. 'Specific' there meant writing more items, which does not support naming just one task."
+      },
+      {
+        "id": "delight-8",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Several recent award citations praise a simple idea, sensory feedback and a kind tone (grug, CapWords, Bears Gratitude, Gentler Streak). Others were praised for rich data, deep features or game mechanics, so this is a pattern we picked out, not a single winning recipe.",
+        "note": "Apple's pages confirm the awards and most of the wording, including Duolingo's 'tenacious mascot'. But Tide Guide and Flighty were praised for lots of data and deep system integration, and Duolingo for quests and leaderboards, so 'the same recipe' is cherry-picked. Focus Friend and Tiimo's 2025 awards are confirmed."
+      },
+      {
+        "id": "delight-9",
+        "verdict": "holds_with_change",
+        "corrected_claim": "One important action can carry a layered, physical response: Apple's write-up of (Not Boring) Habits celebrates a press-and-hold checkbox with sound, haptics and 3D effects. That is a design example, not evidence that it keeps people coming back.",
+        "note": "The Apple article confirms press-and-hold, six or seven layered things, custom sound and haptics, and 66 levels. It credits the award to the whole app's look, haptics, animation and delight, not 'largely' to the checkbox. The 2020 vibration abstract matches (short neutral, long punishing), and iPhone Safari still lacks web vibration in the versions I could see listed."
+      },
+      {
+        "id": "delight-10",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Attractive design helps performance a little on average, with big differences between studies. In one two-week study of 60 phone users, the boost beauty gave to how easy the phone felt wore off.",
+        "note": "The authors' Zenodo record confirms 31 studies, 18,794 participants, g = 0.29, preregistration and high unexplained variation, and the 2019 figures match. The fading result comes from one small phone study, so it should not be stated as a general rule. I could not confirm the result of the seven-week lab study.",
+        "better_source_url": "https://zenodo.org/records/18777943"
+      },
+      {
+        "id": "delight-11",
+        "verdict": "holds_with_change",
+        "corrected_claim": "One screen with pop-ups is most likely to work if everything used often is visible, and pop-ups never stack or cover what they ask about. This is expert usability advice, not a measured rule.",
+        "note": "NN/g's pages confirm the more-than-two-levels warning, showing frequent features up front, clear labels, and modals interrupting, hiding context and training people to dismiss them. A separate NN/g article confirms the tester who gave up after several pop-ups in a row. 'Works only if' is firmer than the sources."
+      },
+      {
+        "id": "delight-12",
+        "verdict": "holds_with_change",
+        "corrected_claim": "Moving, glassy, dark scenes risk becoming tiring and hard to read, so limit motion, blur and low contrast, give people a way to stop the motion, and keep small text high-contrast.",
+        "note": "NN/g's 'tenth, twentieth, or hundredth time' is a turn of phrase, not a measurement. The two Piepenbrock abstracts confirm that dark text on light reads better, most at small sizes, and Chrome's article confirms that animating blur blows the 16 ms budget. The accessibility rules are stated correctly from my own knowledge; I did not open them."
+      }
+    ],
+    "missing_angles": [],
+    "unverified_batches": 0
+  },
+  "workflowProgress": [
+    {
+      "type": "workflow_phase",
+      "index": 1,
+      "title": "Research"
+    },
+    {
+      "type": "workflow_phase",
+      "index": 2,
+      "title": "Verify"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 1,
+      "label": "research:starting",
+      "phaseIndex": 1,
+      "phaseTitle": "Research",
+      "agentId": "a99da5d10b1789ee9",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1798171509801,
+      "queuedAt": 1798171509625,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Keep the living sunrise, but change when the light comes. N…",
+      "promptPreview": "You are researching for the redesign of a small web app called \"Day winner\". What it does: you pick ONE big task for the day (decided the night before), start it with a short timed session, tick off a few small supporting tasks, close the day with a short pop-up review that also sets tomorrow's one task, and talk to an AI coach (text or voice) when you are stuck. Everything must live on ONE screen…",
+      "promptFramed": true,
+      "lastProgressAt": 1798171768789,
+      "tokens": 223862,
+      "toolCalls": 73,
+      "durationMs": 258972,
+      "resultPreview": "{\"findings\":[{\"claim\":\"A specific 'when X happens, I do Y' plan reliably helps people act, but simply scheduling a repeated activity can do nothing, so the plan needs one cue and one first move.\",\"evidence\":\"Gollwitzer & Sheeran 2006: 94 studies, 8,000+ people, d = 0.65 overall and d = 0.61 for failing to get started. The 2024 update covers 642 tests, with effects from d = 0.27 to 0.66 depending o…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 2,
+      "label": "research:returning",
+      "phaseIndex": 1,
+      "phaseTitle": "Research",
+      "agentId": "aad80802523cb68be",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1798171509806,
+      "queuedAt": 1798171509625,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "The evidence supports the idea in parts, but it needs four …",
+      "promptPreview": "You are researching for the redesign of a small web app called \"Day winner\". What it does: you pick ONE big task for the day (decided the night before), start it with a short timed session, tick off a few small supporting tasks, close the day with a short pop-up review that also sets tomorrow's one task, and talk to an AI coach (text or voice) when you are stuck. Everything must live on ONE screen…",
+      "promptFramed": true,
+      "lastProgressAt": 1798171733839,
+      "tokens": 172592,
+      "toolCalls": 69,
+      "durationMs": 222979,
+      "resultPreview": "{\"findings\":[{\"claim\":\"Tying the daily win to the smallest real action, not the full goal, keeps more people coming back.\",\"evidence\":\"Duolingo A/B test, published Nov 2020: the streak was changed from 'hit your daily goal' to 'finish one lesson'. Day-14 retention rose 3.3%, daily active learners rose 1%, and learners on a streak rose 10.5% within 20 days (19% for new learners). All are relative c…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 3,
+      "label": "research:coaching",
+      "phaseIndex": 1,
+      "phaseTitle": "Research",
+      "agentId": "af918bf0867f956ad",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1798171509810,
+      "queuedAt": 1798171509625,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "From the coaching angle, the living sunrise is a good fit w…",
+      "promptPreview": "You are researching for the redesign of a small web app called \"Day winner\". What it does: you pick ONE big task for the day (decided the night before), start it with a short timed session, tick off a few small supporting tasks, close the day with a short pop-up review that also sets tomorrow's one task, and talk to an AI coach (text or voice) when you are stuck. Everything must live on ONE screen…",
+      "promptFramed": true,
+      "lastProgressAt": 1798171832938,
+      "tokens": 197944,
+      "toolCalls": 75,
+      "durationMs": 322075,
+      "resultPreview": "{\"findings\":[{\"claim\":\"One conversation can cut a student's procrastination on a specific postponed task, whether it works by planning (CBT) or by making room for the bad feeling (ACT).\",\"evidence\":\"CONCRAS randomized trial, 2026. 151 students with a currently postponed task had about 60 minutes of face-to-face CBT, the same length of ACT, or nothing. At 2 weeks, state procrastination was lower th…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 4,
+      "label": "research:market",
+      "phaseIndex": 1,
+      "phaseTitle": "Research",
+      "agentId": "a32cd17b262bc97d3",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1798171509812,
+      "queuedAt": 1798171509626,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Verdict: the evidence supports the living sunrise as the le…",
+      "promptPreview": "You are researching for the redesign of a small web app called \"Day winner\". What it does: you pick ONE big task for the day (decided the night before), start it with a short timed session, tick off a few small supporting tasks, close the day with a short pop-up review that also sets tomorrow's one task, and talk to an AI coach (text or voice) when you are stuck. Everything must live on ONE screen…",
+      "promptFramed": true,
+      "lastProgressAt": 1798171987830,
+      "tokens": 174950,
+      "toolCalls": 85,
+      "durationMs": 476967,
+      "resultPreview": "{\"findings\":[{\"claim\":\"'One thing a day' is now a commodity idea, so it can be the rule of the app but not the pitch.\",\"evidence\":\"Own check of Apple's public search API, US store, 24 Dec 2026: seven queries ('one thing a day', 'one task a day', 'eat the frog', 'win the day' and similar) returned 510 apps. A text filter left about 76 built around one task, goal or good thing a day. 66 of those wer…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 5,
+      "label": "research:delight",
+      "phaseIndex": 1,
+      "phaseTitle": "Research",
+      "agentId": "a97674123d08fec98",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1798171509816,
+      "queuedAt": 1798171509626,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "lastToolSummary": "Keep the living sunrise, but change what it is for. The evi…",
+      "promptPreview": "You are researching for the redesign of a small web app called \"Day winner\". What it does: you pick ONE big task for the day (decided the night before), start it with a short timed session, tick off a few small supporting tasks, close the day with a short pop-up review that also sets tomorrow's one task, and talk to an AI coach (text or voice) when you are stuck. Everything must live on ONE screen…",
+      "promptFramed": true,
+      "lastProgressAt": 1798171729355,
+      "tokens": 163238,
+      "toolCalls": 72,
+      "durationMs": 218491,
+      "resultPreview": "{\"findings\":[{\"claim\":\"A living world gives a short-lived lift: game-like systems usually fade after about 4 to 6 weeks, and some of the effect returns only if the thing becomes a familiar part of the routine.\",\"evidence\":\"Rodrigues et al. 2022 ran a 14-week quasi-experiment with 756 programming students. The gamification effect began falling after 4 weeks, fell for 2 to 6 weeks, then partly recov…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 6,
+      "label": "verify:1",
+      "phaseIndex": 2,
+      "phaseTitle": "Verify",
+      "agentId": "a2847051ebdbab42e",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1798171987893,
+      "queuedAt": 1798171987869,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are a sceptical fact-checker. Another researcher produced the claims below for the design of a daily productivity app. Try to break each one: does the source exist, does it say this, are the numbers right, has it failed to replicate, is it a vendor's marketing number presented as fact? Use WebSearch, WebFetch and the PubMed tools (load them with ToolSearch if they are deferred). Open the sourc…",
+      "promptFramed": true,
+      "lastProgressAt": 1798172314983,
+      "tokens": 235580,
+      "toolCalls": 101,
+      "durationMs": 327085,
+      "resultPreview": "{\"verdicts\":[{\"id\":\"starting-1\",\"verdict\":\"holds_with_change\",\"note\":\"Carrera figures check out in the full text (877 people, 7.04 planned vs 2.33 actual visits, 35% then 27%). The 'above 2%' bound is the estimate with controls; without controls it is 4.2%. The 2024 range of d = 0.27 to 0.66 over 642 tests is confirmed. The 2006 figure is 94 independent tests, not 94 studies. 'One cue and one firs…"
+    },
+    {
+      "type": "workflow_agent",
+      "index": 7,
+      "label": "verify:2",
+      "phaseIndex": 2,
+      "phaseTitle": "Verify",
+      "agentId": "a7f6913cfae649ba5",
+      "model": "claude-opus-5-6",
+      "state": "done",
+      "startedAt": 1798171987897,
+      "queuedAt": 1798171987870,
+      "attempt": 1,
+      "lastToolName": "StructuredOutput",
+      "promptPreview": "You are a sceptical fact-checker. Another researcher produced the claims below for the design of a daily productivity app. Try to break each one: does the source exist, does it say this, are the numbers right, has it failed to replicate, is it a vendor's marketing number presented as fact? Use WebSearch, WebFetch and the PubMed tools (load them with ToolSearch if they are deferred). Open the sourc…",
+      "promptFramed": true,
+      "lastProgressAt": 1798172498140,
+      "tokens": 222350,
+      "toolCalls": 86,
+      "durationMs": 508530,
+      "resultPreview": "{\"verdicts\":[{\"id\":\"coaching-8\",\"verdict\":\"holds_with_change\",\"corrected_claim\":\"Using your own name in self-talk can take some heat out of stress, mainly when you are preparing for something. In everyday life it did not clearly help with self-criticism or simply trying to feel better. Offer it only as a small optional tool before a hard start.\",\"note\":\"PubMed abstracts confirm Kross 2014 (seven s…"
+    }
+  ],
+  "totalTokens": 1390516,
+  "totalToolCalls": 561
+}

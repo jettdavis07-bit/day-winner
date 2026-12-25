@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" data-light="night" data-sky="deep">
+<head>
+<meta charset="utf-8">
+<title>Day winner</title>
+<meta name="claude:search" content="A one-screen page for getting started on the one thing that matters today. The sun rises over a living landscape while you work, a coach helps when you are stuck, and the evening closes the day and sets up tomorrow. It keeps your days, tasks and focus time privately for each person who opens it.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Do one real thing and watch the sun come up.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=National+Park:wght@200..800&display=swap">
+<link rel="stylesheet" href="app.css">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
+</head>
+<body data-st="opening">
+<div class="stage" id="stage">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div class="veil"></div>
+  <div class="scrim"></div>
+  <div class="mist"></div>
+  <header class="bar">
+    <b class="mark">Day winner</b>
+    <span class="tools">
+      <claude-share></claude-share>
+      <button type="button" class="ib" data-a="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5h8.6M18.4 7.5H20M4 16.5h1.6M11.4 16.5H20"/><circle cx="15.5" cy="7.5" r="2.6"/><circle cx="8.5" cy="16.5" r="2.6"/></svg></button>
+    </span>
+  </header>
+  <main id="hero"></main>
+</div>
+<div class="ground" id="ground">
+  <div class="wrap">
+    <div class="card notice" id="notice" role="status" hidden></div>
+    <section class="card" id="today" aria-label="Today"></section>
+    <section class="card" id="ray" aria-label="Ray, your coach"></section>
+    <section class="card" id="suns" aria-label="Your suns"></section>
+    <section class="card" id="ahead" aria-label="Coming up"></section>
+    <section class="card" id="later" aria-label="Later"></section>
+  </div>
+</div>
+<canvas id="sparks" hidden aria-hidden="true"></canvas>
+<dialog id="sheet"><div id="pane"></div></dialog>
+<div id="toast" role="status"></div>
+<div id="live" class="vh" aria-live="polite"></div>
+<noscript><p class="nojs">Day winner needs scripts turned on.</p></noscript>
+<script src="scene.js"></script>
+<script src="core.js"></script>
+<script src="coach.js"></script>
+<script src="sound.js"></script>
+<script src="ui.js"></script>
+<script src="sheets.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

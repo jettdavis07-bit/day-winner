@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{margin:0;background:#111;color:#fff;font:12px system-ui}div{position:relative}i{position:absolute;top:0;font-style:normal;border-left:1px solid #fff8;padding-left:3px;height:100%}</style></head><body>
+<script>window.DAY_SCENE_SYNC=true</script><script src="../app/scene.js"></script><script>
+(async()=>{const src=document.createElement('canvas');src.width=src.height=8;const s=DayScene.create(src).at(3);
+for(const [p,pass] of [['lake',.61],['lake2',12.61],['pines',.20],['pines2',10.2],['above',.35],['above2',10.35]]){
+ const id=p.replace('2','');const P=DayScene._places.find(x=>x.id===id);for(const l of P.layers)if(l[0]==='mount')l[1].PASS=pass;
+ const c=await s.snap({date:'2026-12-27',place:id,T:.8,home:1,horizon:.34,sunAt:.5,cabin:.02,calm:0},2000+(p.endsWith('2')?1:0),200);const d=document.createElement('div');d.append(c);
+ for(let x=-4;x<=4;x++){const i=document.createElement('i');i.style.left=(1000+x*200)+'px';i.textContent=p+' '+(pass+x).toFixed(1);d.append(i)}document.body.append(d);}
+console.log('done')})();
+</script></body></html>

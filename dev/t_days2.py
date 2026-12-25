@@ -1,0 +1,13 @@
+from t_lib import *
+c = Check('copies and odd files')
+put = lambda text: 'const i=document.querySelector("#s-file"), d=new DataTransfer(); d.items.add(new File([%s],"copy.json",{type:"application/json"})); i.files=d.files; i.dispatchEvent(new Event("change",{bubbles:true}))' % json.dumps(text)
+with Browser() as b:
+    p = b.page(1024, 768); p.open('data=lived&now=2026-12-26T08:10', settle=1); p.click('.bar [data-a=settings]'); p.wait(1); p.click('#sheet [data-a=backup]'); p.wait(until='MOCK.files.length'); f = p.js('MOCK.files[0].data'); c.page(p, 'copy')
+    q = b.page(390, 844, mobile=True); q.open('data=none&now=2026-12-26T08:10', settle=1); q.js('ACT.settings()'); q.js(put(f)); q.wait(.5); c.ok('Bring these days back' in q.text('#sheet'), 'recognises the copy', q.text('#sheet')[:80]); q.click('[data-a=putback]'); q.wait(.5); q.wait(until='Core.dirty().length===0', timeout=6)
+    r = q.js(DEEP + 'inside(JSON.parse(%s).data.days, Core.S.days)' % json.dumps(f)); c.ok(not r, 'every day comes back whole', r); r = q.js(DEEP + 'Object.keys(Core.S.days).map(k=>inside(Core.S.days[k], MOCK.store["day-"+k], k)).find(Boolean)||""'); c.ok(not r, 'and is saved', r); c.ok(q.js('Core.S.main.set.place') == 'desert' and q.js('Core.S.main.parked.length') == 2, 'with its settings and later list')
+    q.click('#toast button'); q.wait(.8); c.ok(q.js('Object.values(Core.S.days).every(d=>!d.tasks.length) && !Core.S.main.parked.length'), 'and that can be undone'); q.js('ACT.settings()'); q.js(put('hello')); q.wait(.4); c.ok('isn’t a Day winner copy' in q.text('#toast'), 'says so when it is some other file', q.text('#toast')); c.page(q, 'bring back')
+    odd = 'store["day-2026-12-20"]=null;store["day-2026-12-21"]={tasks:"x",blocks:5,logs:null};store["day-2026-12-22"]={tasks:[null,5,"a",{title:123},{id:"k",title:"Odd one",mins:"abc",links:"zz",due:12}],blocks:[null,{}],off:"yes"};store.main={set:null,timer:{},parked:[null,"x",{text:"fine"}],projects:[null,{name:"P"}],run:3,loops:["a",{what:"Old loop"}]};store.coach={msgs:[{text:5},null,{who:"ray",text:"hi",t:1}],helped:[]};store.temp={a:1};store["day-nonsense"]={b:2}'
+    q.close(); q = b.page(390, 844, mobile=True); q.open('data=none&now=2026-12-23T12:10&patch=' + odd, settle=1.4); c.ok(q.js('MOCK.writes.length') == 0, 'damaged days: nothing is written on opening', q.js('MOCK.writes')); c.ok(len(q.text('#hero')) > 20 and 'Old loop' in q.text('#later'), 'the page still works', q.text('#hero')[:80])
+    for s in ('ACT.suns()', 'ACT.settings()', 'ACT.finish()', 'ACT.fnextstep()', 'UI.open("day",{k:"2026-12-22"})', 'UI.open("task",{id:"k"})', 'ACT.swap()', 'ACT.stuck()'): q.js(s); q.wait(.12)
+    c.page(q, 'damaged days')
+c.done()

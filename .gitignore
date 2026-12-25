@@ -1,0 +1,19 @@
+# Private: real saved days, and pictures that show them
+dev/fixture.js
+dev/shots/
+dev/scratch/
+
+# Made by the tools
+dev/harness.html
+dev/*.merge
+swarm/
+__pycache__/
+*.pyc
+
+# Never commit these
+.env
+.env.*
+*.pem
+*.key
+credentials*.json
+.claude/settings.local.json
