@@ -62,7 +62,6 @@ A day in the app:
 - On a first visit the picture takes about 2.5 seconds to appear, and up to 5 when the computer is busy. The words and buttons come first and work right away.
 - Chrome shows plain grey where the page goes until claude.ai has loaded it, usually for a second or two. Once the grey also came back for a few seconds in the middle, while the computer was almost out of memory. It hasn't happened since. The page itself never draws it.
 - A double click where one is enough can highlight a word, and claude.ai then shows its own "Comment" bubble next to it. The next click clears it.
-- The floor of "Above the Clouds" looks a bit like ice, and one or two shoreline visitors read as blobs.
 
 **Next, in this order:**
 

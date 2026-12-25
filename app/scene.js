@@ -120,19 +120,20 @@
   const holiday = date => /-12-(2[0-6])$/.test(date);
 
   /* Now and then something passes through. Drawn in a 100 by 100 box, feet at the bottom.
-     x: across the picture, y: height above the horizon, dep: how far away. */
+     x: across the picture, y: height above the horizon, dep: how far away.
+     Whoever is at the shore is nearly black, and keeps to the gap in the tall trees, on a phone and on a computer. */
   const shade = (c, v, g) => { c.fillStyle = c.strokeStyle = `rgb(${Math.round(v * 255)},${Math.round((g || 0) * 255)},0)`; };
   const disc = (c, x, y, rx, ry, a) => { c.beginPath(); c.ellipse(x, y, rx, ry || rx, a || 0, 0, 7); c.fill(); };
   const line = (c, w, pts) => { c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); };
   const shape = (c, d) => c.fill(new Path2D(d));
   const VISITORS = {
-    canoe: { name: 'A canoe is out', dep: 0.05, size: 0.085, y: -0.012, x: s => s.sunAt - 0.10, draw(c) { shade(c, 0.30); shape(c, 'M2 78 Q50 100 98 78 Q93 97 78 98 L22 98 Q7 97 2 78Z'); shape(c, 'M43 86 L46 60 Q52 54 58 60 L62 86Z'); disc(c, 52, 48, 7.5); line(c, 3.4, [[68, 50], [38, 95]]); } },
-    deer: { name: 'A deer is at the shore', dep: 0.03, size: 0.060, y: 0.002, x: s => Math.min(0.94, s.sunAt + 0.13), draw(c) { shade(c, 0.32); disc(c, 60, 56, 21, 10.5, -0.05); shape(c, 'M46 60 L34 34 L42 30 L56 50Z'); disc(c, 32, 31, 9.5, 5, 0.25); disc(c, 41, 26, 5, 2, -0.7); line(c, 2, [[36, 27], [36, 14], [28, 5]]); line(c, 2, [[36, 16], [42, 7]]); line(c, 2, [[39, 27], [45, 15], [54, 9]]); line(c, 3.6, [[46, 62], [45, 98]]); line(c, 3.6, [[53, 63], [53, 98]]); line(c, 3.6, [[72, 62], [71, 80], [74, 98]]); line(c, 3.6, [[78, 60], [79, 80], [82, 98]]); disc(c, 81, 52, 4, 3); } },
+    canoe: { name: 'A canoe is out', dep: 0.05, size: 0.100, y: -0.002, x: s => 0.32 + s.cabin * 0.35, draw(c) { shade(c, 0.06); shape(c, 'M39 87 L43 62 Q50 55 58 62 L62 87Z'); disc(c, 50.5, 48.5, 7.5); line(c, 4.4, [[46, 65], [59, 72], [70, 64]]); line(c, 4.4, [[56, 63], [66, 53]]); shade(c, 0.36, 0.32); shape(c, 'M2 72 Q9 84 24 85 H76 Q91 84 98 72 Q98 91 82 98 H18 Q2 91 2 72Z'); shade(c, 0.06); line(c, 3, [[65, 48], [77, 88]]); disc(c, 78, 90, 4.2, 9, -0.29); } },
+    deer: { name: 'A deer is at the shore', dep: 0.03, size: 0.078, y: 0.002, x: s => 0.32 + s.cabin * 0.35, draw(c) { shade(c, 0.06); shape(c, 'M52 46 Q68 48 80 46 Q87 49 86 59 L82 67 Q72 63 62 66 Q50 70 43 65 Q37 58 36 50 L30 33 L39 27 Q43 40 52 46Z'); shape(c, 'M40 27 Q35 20 28 23 L16 30 Q14 34 18 35 L30 36 Q38 36 40 27Z'); shape(c, 'M37 26 L50 19 L42 31Z'); shape(c, 'M84 48 L91 58 L85 61Z'); line(c, 2.4, [[33, 23], [35, 13], [28, 3]]); line(c, 2.4, [[35, 13], [41, 3]]); line(c, 2.4, [[37, 23], [47, 13], [49, 2]]); line(c, 2.4, [[47, 13], [58, 8]]); shape(c, 'M41 58 L50 62 L48 79 L48.5 98 H44.5 L44 79Z'); shape(c, 'M48 62 L56 62 L53.5 79 L55.5 98 H51.5 L49.5 79Z'); shape(c, 'M69 60 L84 55 L82 69 L77 79 L79 98 H75 L73 79Z'); shape(c, 'M76 58 L86 54 L87 70 L83.5 79 L86.5 98 H82.5 L79.5 79Z'); } },
     balloon: { name: 'A balloon is up', dep: 0.36, size: 0.125, y: 0.27, x: s => s.sunAt - 0.17, draw(c) { shade(c, 0.62); shape(c, 'M50 2 C84 2 94 30 86 50 C79 65 62 74 58 82 L42 82 C38 74 21 65 14 50 C6 30 16 2 50 2Z'); shade(c, 0.95); shape(c, 'M50 2 C64 2 68 30 64 50 C61 65 54 74 54 82 L46 82 C46 74 39 65 36 50 C32 30 36 2 50 2Z'); shade(c, 0.35); line(c, 1.4, [[44, 82], [45, 90]]); line(c, 1.4, [[56, 82], [55, 90]]); shape(c, 'M43 89 H57 L55.5 99 H44.5Z'); } },
     sail: { name: 'A sailboat is out', dep: 0.12, size: 0.110, y: -0.004, x: s => s.sunAt - 0.12, draw(c) { shade(c, 0.95); shape(c, 'M50 4 Q30 44 12 78 L50 78Z'); shade(c, 0.70); shape(c, 'M55 16 Q72 48 82 78 L55 78Z'); shade(c, 0.22); line(c, 2, [[52.5, 2], [52.5, 86]]); shape(c, 'M6 84 H94 L82 99 H20Z'); } },
     whale: { name: 'A whale is passing', dep: 0.22, size: 0.075, y: -0.004, x: s => s.sunAt - 0.17, draw(c) { shade(c, 0.34); shape(c, 'M42 99 Q47 70 44 56 Q28 56 6 32 Q30 26 50 42 Q70 26 94 32 Q72 56 56 56 Q53 70 58 99Z'); } },
-    heron: { name: 'A heron is fishing', dep: 0.03, size: 0.070, y: -0.006, x: s => Math.max(0.10, s.cabin - 0.16), draw(c) { shade(c, 0.40); disc(c, 56, 52, 20, 9.5, 0.35); line(c, 4.6, [[42, 46], [33, 34], [40, 22], [34, 12]]); disc(c, 34, 11, 5, 3.6); shape(c, 'M31 9 L10 15 L31 14Z'); line(c, 2.2, [[54, 60], [52, 99]]); line(c, 2.2, [[60, 60], [61, 99]]); } },
-    coyote: { name: 'A coyote is singing', dep: 0.02, size: 0.052, y: 0.006, x: s => Math.max(0.12, s.cabin - 0.14), draw(c) { shade(c, 0.36); disc(c, 46, 62, 21, 9, -0.12); shape(c, 'M56 62 L64 40 L76 36 L70 60Z'); shape(c, 'M62 44 L70 22 L78 6 L82 10 L78 30 L76 42Z'); shape(c, 'M66 30 L58 24 L68 24Z'); line(c, 4.2, [[60, 66], [62, 98]]); line(c, 4.2, [[54, 68], [54, 98]]); line(c, 4.2, [[34, 66], [30, 82], [33, 98]]); line(c, 4.2, [[28, 64], [23, 82], [25, 98]]); line(c, 5, [[27, 60], [14, 72], [10, 86]]); } },
+    heron: { name: 'A heron is fishing', dep: 0.03, size: 0.070, y: -0.006, x: s => 0.33 + s.cabin * 0.15, draw(c) { shade(c, 0.06); disc(c, 56, 52, 20, 9.5, 0.35); line(c, 4.6, [[42, 46], [33, 34], [40, 22], [34, 12]]); disc(c, 34, 11, 5, 3.6); shape(c, 'M31 9 L10 15 L31 14Z'); line(c, 2.2, [[54, 60], [52, 99]]); line(c, 2.2, [[60, 60], [61, 99]]); } },
+    coyote: { name: 'A coyote is singing', dep: 0.02, size: 0.062, y: 0.014, x: s => 0.32 + s.cabin * 0.35, draw(c) { shade(c, 0.06); shape(c, 'M25 98 Q17 84 25 70 Q33 55 47 45 Q44 33 53 25 L61 19 L77 2 L81 5 L73 16 L84 11 L85 15 L71 29 Q67 36 67 46 Q69 60 64 78 L65 93 L70 98 H57 L55 80 Q52 88 47 92 L51 98Z'); shape(c, 'M57 23 L42 17 L50 32Z'); shape(c, 'M28 86 Q13 86 3 98 H30Z'); } },
     glider: { name: 'A glider is up', dep: 0.30, size: 0.085, y: 0.36, x: s => s.sunAt - 0.19, draw(c) { shade(c, 0.9); shape(c, 'M2 46 L52 26 L98 52 L56 44Z'); shade(c, 0.3); line(c, 1.6, [[52, 34], [44, 60]]); line(c, 1.6, [[56, 38], [62, 60]]); line(c, 1.6, [[44, 60], [62, 60]]); line(c, 5, [[34, 58], [62, 55]]); disc(c, 67, 54, 4); } },
   };
   const WHO = { lake: ['canoe', 'deer', 'heron', 'balloon'], coast: ['sail', 'whale', 'heron'], desert: ['coyote', 'balloon'], pines: ['deer', 'canoe', 'heron'], city: ['sail', 'balloon'], above: ['glider', 'balloon'] };
@@ -556,15 +557,20 @@
     u+=cGlow*exp(-pow((p.x-SUN.x)*(6.-3.4*d),2.))*GLOW*(.10+.55*smoothstep(.56,.80,w+.5))*smoothstep(HZ-.06,HZ+.10,SUN.y)*.6;
     b=mix(b,u,pool);
     c=mix(c,mix(b,mix(warm(p.x),cLow,.25),exp(-d*7.)*.46*(.6+.4*n)),below);`,
-    // a sea of cloud
+    // a sea of cloud: rows of round tops, far to near, each lit from above and dark where it sinks behind the next
     cloud: `
-    c=world(vec2(p.x,max(p.y,HZ+.001)));
-    float z=1./(d+.05); vec2 q=vec2(p.x*z*1.05,z*2.3)+vec2(TIME*.012,TIME*.004)+SEED; q=(q+fbm3(q*.9)*.55)*1.1;
-    float n=1.-abs(2.*fbm(q)-1.),m=1.-abs(2.*fbm(q+vec2(clamp((SUN.x-p.x)*1.4,-1.,1.)*.10,.09))-1.);
-    vec3 u=mix(mix(cShade,cLow,.22),cLit,clamp(.44+(n-m)*2.4+.42*(n-.62),0.,1.));
-    u=mix(u,warm(p.x),exp(-d*6.)*.80);
-    u+=cGlow*exp(-pow((p.x-SUN.x)*2.2,2.))*GLOW*.16*(1.-d*.6);
-    c=mix(c,u*(1.-.18*d),below);`,
+    c=world(p);
+    if(p.y<HZ+.03)for(int i=0;i<7;i++){
+      float f=float(i)/6.,k=.026+.150*f*f+.03*f,top=HZ*(1.-.98*pow(f,1.45))-.004-k*.25;
+      vec2 q=vec2(p.x+TIME*.0011*(.3+f),(p.y-top)*1.25)/k*.42+vec2(f*47.+SEED,f*31.);
+      vec3 b=abs(2.*vec3(n2(q),n2(q*2.1+5.),n2(q*4.7+9.))-1.);
+      float puff=b.x*.95+b.y*.42+b.z*.18,h=(top+k*puff-p.y)/k;
+      float l=clamp(1.02-h*.62+(b.y-.4)*.30+(b.z-.4)*.16,0.,1.);
+      vec3 u=mix(mix(cShade,cLow,.30),cLit,l);
+      u+=cGlow*exp(-pow((p.x-SUN.x)*2.2,2.))*GLOW*.20*l;
+      u=mix(u,warm(p.x),.80*exp(-f*4.5));
+      c=mix(c,u,smoothstep(0.,.16+.10*f,h));
+    }`,
   };
 
   // Your own finished tasks, as brighter stars.
