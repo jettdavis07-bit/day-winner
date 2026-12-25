@@ -153,8 +153,11 @@ class Page(Link):
         self.errors.clear(); self.logs.clear(); url = file_url(os.path.join(ROOT, 'dev', page)) + ('?' + '&'.join(k + '=' + urllib.parse.quote(v, safe='') for k, _, v in (x.partition('=') for x in query.split('&'))) if query else '')
         self.do('Page.navigate', url=url); t = time.time()
         while time.time() - t < 15 and not self.js('document.readyState==="complete" && (!!window.App || !/harness/.test(location.pathname))'): time.sleep(0.05)
-        if settle: self.wait(settle)
+        if settle: self.calm(); self.wait(settle)
         return self
+    def calm(self, s=10):
+        """Wait until the page keeps up: eight frames in a row without a hitch. Instant with a graphics card. Without one, preparing the scene holds the page up for seconds."""
+        self.js('await new Promise(r => { const t0 = performance.now(); let was = t0, n = 0; requestAnimationFrame(function f() { const now = performance.now(); n = now - was < 90 && (!window.App || document.documentElement.classList.contains("seen")) ? n + 1 : 0; was = now; n >= 8 || now - t0 > %d ? r() : requestAnimationFrame(f); }); })' % (s * 1000)); return self
     def js(self, code):
         r = self.do('Runtime.evaluate', expression=code, awaitPromise=True, returnByValue=True, userGesture=True, replMode=True)
         if 'exceptionDetails' in r: raise RuntimeError((r['exceptionDetails'].get('exception', {}).get('description') or str(r['exceptionDetails']))[:500] + '\n  in: ' + code[:200])
@@ -172,7 +175,7 @@ class Page(Link):
         if not r: raise LookupError('not on the page: ' + sel)
         return r
     def click(self, sel, hold=0.02):
-        r = self.box(sel)
+        self.settle(f'!!document.querySelector({json.dumps(sel)})', 8); r = self.box(sel)      # a slow computer may not have drawn it yet
         if not r['hit']: self.js(f'document.querySelector({json.dumps(sel)}).scrollIntoView({{block:"center",behavior:"instant"}})'); r = self.box(sel)      # under a sticky footer, say: scroll to it as a person would
         if not r['hit']: raise AssertionError(f'{sel} is covered by {r["top"]}')
         self.at(r['x'], r['y'], hold); return self

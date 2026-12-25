@@ -2,8 +2,15 @@
 from t_lib import *
 w, h = map(int, sys.argv[1].split('x')); c = Check('picture fits ' + sys.argv[1])
 V = '(()=>{const g=k=>parseFloat(document.documentElement.style.getPropertyValue(k))||0;return [g("--hero"),g("--tilt"),g("--words"),+(App.view().state.lift||0).toFixed(3)]})()'
+def still(p):
+    """The sun may still be gliding to its place on a slow computer. Give it up to 8 more seconds."""
+    was = None
+    for _ in range(20):
+        now = p.js(V)
+        if now == was: return
+        was = now; p.wait(.4)
 def fit(p, where):
-    p.wait(1.6); a = p.js(V); p.js('App.fit()'); p.wait(1.6); b = p.js(V); c.ok(all(abs(x - y) <= (.02 if i == 3 else 3) for i, (x, y) in enumerate(zip(a, b))), where, [a, b])
+    p.wait(1.6); still(p); a = p.js(V); p.js('App.fit()'); p.wait(1.6); still(p); b = p.js(V); c.ok(all(abs(x - y) <= (.02 if i == 3 else 3) for i, (x, y) in enumerate(zip(a, b))), where, [a, b])
 with Browser() as b:
     p = b.page(w, h, mobile=w < 700)
     p.open('data=lived&now=2026-12-29T08:10', settle=1); fit(p, 'before starting'); p.click('.b.main'); p.wait(1); fit(p, 'working'); p.js('SKIP(120000)'); p.wait(.4)
