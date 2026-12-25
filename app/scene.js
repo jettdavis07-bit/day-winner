@@ -6,7 +6,8 @@
 
    Two stages. The land (peaks, hills, trees, cabin) never moves, so it is drawn once, layer by layer, into a
    texture whenever the size or place changes. The sky, light, mist and water are drawn every frame around it.
-   Every shader is small and compiled in the background, so the page is usable before the picture arrives. */
+   Every shader is small and compiled in the background, so the page is usable before the picture arrives.
+   On a computer's first visit the sky and water show as soon as they can, and the land fades in after them. */
 (function () {
   'use strict';
 
@@ -395,7 +396,7 @@
   uniform float HZ,TIME,SEED;
   uniform vec2 SUN; uniform float CABINX;
   uniform vec3 cZen,cUp,cLow,cHor,cGlow,cLit,cShade,cFar,cNear,cWater,cPage;
-  uniform float STARS,GLOW,MIST,LIGHT,CLOUD,STREAK,HOME,PULSE,MOON,MOONX,MOONY,FADE,RARE,CALM,SURF,RED,TOWN,WHITE,SNOWF,SMOKE,BOW,LEAF,RICH;
+  uniform float STARS,GLOW,MIST,LIGHT,CLOUD,STREAK,HOME,PULSE,MOON,MOONX,MOONY,FADE,RARE,CALM,UP,SURF,RED,TOWN,WHITE,SNOWF,SMOKE,BOW,LEAF,RICH;
   uniform sampler2D LANDTEX;
   float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n2(p);p=mat2(1.62,1.18,-1.18,1.62)*p+3.7;a*=.5;}return s;}
   float fbm3(vec2 p){float a=.5,s=0.;for(int i=0;i<3;i++){s+=a*n2(p);p=mat2(1.62,1.18,-1.18,1.62)*p+3.7;a*=.5;}return s;}
@@ -490,7 +491,7 @@
     b=mix(b,hz,clamp(haze,0.,.96));
     float win=mix(HOME*(1.-.55*smoothstep(.8,1.,LIGHT))*step(dep,.20)*smoothstep(0.,.2,A.b-dep*1.2),clamp(1.15-LIGHT,0.,1.)*(.35+.65*HOME),TOWN);
     b=mix(b,vec3(1.25,.72,.26),clamp(A.b*win,0.,1.));
-    return mix(c,b,L.a);
+    return mix(c,b,L.a*UP);
   }
 
   void main(){
@@ -583,6 +584,12 @@
   const placeOf = id => PLACES.find(p => p.id === id) || PLACES[0];
   const BASE = { T: 0, date: '2026-01-01', place: 'lake', home: 0, pulse: 0, page: [0.02, 0.09, 0.12], horizon: 0.34, sunAt: 0.72, moonAt: 0.86, cabin: 0.58, fade: 0.10, calm: 1, bow: 0, own: [], night: 0, lift: 1, moonY: 0.80, crop: null };
 
+  /* A computer that has shown the whole picture before keeps its shaders, so it can wait a moment and show everything at once.
+     This note in the browser only says that. No storage, no note: then we wait, as if it had been here. */
+  const SEEN = 'day-scene-seen';
+  const firstVisit = () => { try { return !localStorage.getItem(SEEN); } catch (e) { return false; } };
+  const visited = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) { /* only costs a little time */ } };
+
   function create(canvas, opts) {
     opts = opts || {};
     const sync = !!(opts.sync || window.DAY_SCENE_SYNC);
@@ -594,6 +601,7 @@
     let running = false, raf = 0, last = 0, painted = 0, clock = 0, dead = false, lost = false, shown = false;
     let anim = null, pulseTo = 0, homeTo = null, cost = 0, wait = null, pace = 1, paceTo = 1, soft = null;
     let rich = 1, asked = 0, liftTo = null;                                        // how far the clouds, stars, birds and snow have faded in
+    let bare = false, up = 1, looked = 0, landed = 0, noted = false;                    // bare: the sky is showing and the land isn't drawn yet. up: how far the land has faded in
     let markReady; const ready = new Promise(r => { markReady = r; });
 
     // ---- programs, compiled in the background where the browser allows it
@@ -621,9 +629,13 @@
       const now = performance.now(); if (now - asked < 120) return false; asked = now; return done(pr);
     }
     function needs(place, all) {
-      const full = mainFor(place), quick = !(all || full.u || !par || sync || performance.now() - full.t < 150);      // only computers that haven't seen this page before need the quick one
+      if (bare && !all) return [mainFor(place, true)].concat(landNeeds(place));      // the sky is asked for first, and the full picture only once the land is up
+      const full = mainFor(place), early = programs['quick:' + place.ground], quick = !(all || full.u || !par || sync || (!(early && early.u) && performance.now() - full.t < 150));      // only computers that haven't seen this page before need the quick one
       if (quick) whole(place);
-      return [quick && !full.u ? mainFor(place, true) : full, program('stars', STAR_VERT, STAR_FRAG), program('sprite', VERT, LAND.sprite)].concat(place.layers.some(l => l[0] === 'mount') ? program('relief', VERT, LAND.relief) : [], place.layers.map(l => program(l[0], VERT, LAND[l[0]])));
+      return [quick && !full.u ? mainFor(place, true) : full].concat(landNeeds(place));
+    }
+    function landNeeds(place) {
+      return [program('stars', STAR_VERT, STAR_FRAG), program('sprite', VERT, LAND.sprite)].concat(place.layers.some(l => l[0] === 'mount') ? program('relief', VERT, LAND.relief) : [], place.layers.map(l => program(l[0], VERT, LAND[l[0]])));
     }
     /** True once everything this place needs has compiled. Without background compiling, does one program per call. */
     function prepared(place, all) {
@@ -661,22 +673,23 @@
     function triangle() {
       gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-    function landFor(slot, s, w, h) {
+    /** The land as a texture. With `some`, draws one more layer each time it's asked, so the page never waits for all of them at once. */
+    function landFor(slot, s, w, h, some) {
       const place = placeOf(s.place), guest = visitorFor(s.date, s.place), who = s.night && guest && VISITORS[guest.id].y > 0.2 ? null : guest, tall = s.calm > 1.5, key = [w, h, s.place, s.horizon, s.cabin, s.sunAt, who && who.id, tall].join('|');
-      let L = lands[slot]; if (L && L.key === key) return L.tex;
+      let L = lands[slot]; if (L && L.key === key && L.whole) return L.tex;
       if (!L) L = lands[slot] = { tex: gl.createTexture() };
-      L.key = key;
-      const lh = Math.max(2, Math.round(h * (1 - s.horizon)));
+      const lh = Math.max(2, Math.round(h * (1 - s.horizon))), fresh = L.key !== key;
+      if (fresh) { L.key = key; L.next = 0; L.whole = false; }
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, L.tex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, lh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      if (fresh) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, lh, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
       for (const t of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, t, gl.CLAMP_TO_EDGE);
       for (const t of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, t, gl.LINEAR);
       gl.bindTexture(gl.TEXTURE_2D, null);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noise);
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, L.tex, 0);
-      gl.viewport(0, 0, w, lh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.viewport(0, 0, w, lh); if (fresh) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); }
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      for (const [name, u] of place.layers) {
+      for (const [name, u] of place.layers.slice(L.next, some ? L.next + 1 : undefined)) {
         let map = null, size = null;
         if (name === 'mount') {                                     // the ground first, as a map
           size = [Math.min(2048, Math.round(w * 1.15)), 512]; map = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, map);
@@ -690,9 +703,10 @@
         const pr = programs[name]; gl.useProgram(pr.p); if (map) { put(pr, 'RELIEF', 3); put(pr, 'SIZE', size); }
         put(pr, 'NOISE', 0); put(pr, 'R', [w, h]); put(pr, 'CABIN', s.cabin); put(pr, 'SUNX', (s.sunAt - 0.5) * w / h);
         for (const k in u) put(pr, k, u[k]);
-        triangle(); if (map) gl.deleteTexture(map);
+        triangle(); if (map) gl.deleteTexture(map); L.next++;
       }
-      if (who) {
+      L.whole = L.next >= place.layers.length;
+      if (who && L.whole) {
         const pr = programs.sprite, v = VISITORS[who.id], art = document.createElement('canvas'); art.width = art.height = 128;
         const c = art.getContext('2d'); c.scale(1.28, 1.28); v.draw(c);
         const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -707,12 +721,12 @@
       return L.tex;
     }
     function paint(slot, target, s, w, h) {
-      const place = placeOf(s.place), land = landFor(slot, s, w, h), sky = skyFor(s.date), kind = SKIES[sky.sky], pal = paletteAt(s.T, sky.mood);
-      const full = target ? done(mainFor(place)) : (rich > 0 || !anim) && whole(place), pr = mainFor(place, !full), asp = w / h, day = clamp(pal.light * 1.4, 0, 1), crop = !target && s.crop;
-      if (!target) rich = !full ? 0 : st.still ? 1 : rich; const extras = target ? 1 : rich;
+      const place = placeOf(s.place), land = !target && bare ? null : landFor(slot, s, w, h), sky = skyFor(s.date), kind = SKIES[sky.sky], pal = paletteAt(s.T, sky.mood);
+      const full = target ? done(mainFor(place)) : !bare && (rich > 0 || !anim) && whole(place), pr = mainFor(place, !full), asp = w / h, day = clamp(pal.light * 1.4, 0, 1), crop = !target && s.crop;
+      if (!target) rich = !full ? 0 : st.still ? 1 : rich; const extras = target ? 1 : rich, risen = target ? 1 : up; if (full && !target && !bare && !noted) { noted = true; visited(); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, w, h); gl.useProgram(pr.p);
       if (crop) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor(crop[0] * h), w, Math.ceil((crop[1] - crop[0]) * h)); }   // only the part that shows
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noise); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noise); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land || noise);
       put(pr, 'NOISE', 0); put(pr, 'LANDTEX', 1);
       put(pr, 'R', [w, h]); put(pr, 'HZ', s.horizon); put(pr, 'TIME', clock % 1800); put(pr, 'SEED', sky.seed % 97);
       put(pr, 'SUN', [(s.sunAt + pal.sunX - 0.5) * asp, s.horizon + pal.sunY * (1 - s.horizon) * s.lift]);
@@ -722,15 +736,15 @@
       put(pr, 'STARS', pal.stars); put(pr, 'GLOW', pal.glowAmt); put(pr, 'LIGHT', pal.light); put(pr, 'MIST', clamp(pal.mist * kind.mist, 0, 1.6));
       put(pr, 'RICH', extras); put(pr, 'CLOUD', kind.cloud * (0.62 + 0.38 * day) * (0.4 + 0.6 * extras)); put(pr, 'STREAK', kind.streak); put(pr, 'HOME', s.home); put(pr, 'PULSE', s.pulse);
       put(pr, 'MOON', moonPhase(s.date)); put(pr, 'MOONX', (s.moonAt - 0.5) * asp); put(pr, 'MOONY', s.moonY); put(pr, 'FADE', s.fade); put(pr, 'RARE', sky.rare ? 1 : 0);
-      put(pr, 'CALM', s.calm); put(pr, 'CABINX', (s.cabin - 0.5) * asp); put(pr, 'SMOKE', place.id === 'lake' ? s.home : 0); put(pr, 'BOW', s.bow || 0);
+      put(pr, 'CALM', s.calm); put(pr, 'CABINX', (s.cabin - 0.5) * asp); put(pr, 'SMOKE', place.id === 'lake' ? s.home * risen : 0); put(pr, 'UP', risen); put(pr, 'BOW', s.bow || 0);
       const sea = seasonFor(s.date, place.id); put(pr, 'WHITE', sea.white); put(pr, 'SNOWF', sea.falling * extras); put(pr, 'LEAF', sea.leaf);
       put(pr, 'SURF', place.surf ? 1 : 0); put(pr, 'RED', place.id === 'desert' ? 1 : 0); put(pr, 'TOWN', place.id === 'city' ? 1 : 0);
       triangle();
-      if (pal.stars > 0.02 && s.own.length) points(s.own.map(o => [o[0], o[1], o[2] == null ? 0.7 : o[2], 1, 0.95, 0.80]), Math.max(12, h * 0.062), pal.stars, 1, 0.16, [w, h, s.horizon]);
-      if (place.id === 'lake' && holiday(s.date) && s.home > 0.02) {
+      if (pal.stars > 0.02 && s.own.length && programs.stars && programs.stars.u) points(s.own.map(o => [o[0], o[1], o[2] == null ? 0.7 : o[2], 1, 0.95, 0.80]), Math.max(12, h * 0.062), pal.stars, 1, 0.16, [w, h, s.horizon]);
+      if (place.id === 'lake' && holiday(s.date) && s.home > 0.02 && risen > 0) {
         const cols = [[1, 0.30, 0.22], [0.35, 0.95, 0.45], [1, 0.78, 0.30], [0.40, 0.70, 1]], list = [], cx = s.cabin, per = h / w;
         for (let i = 0; i <= 12; i++) { const u = i / 6 - 1; list.push([cx + u * 0.040 * per, s.horizon + 0.004 + 0.0475 - Math.abs(u) * 0.0245, 0.75 * s.home].concat(cols[i % 4])); }
-        points(list, Math.max(5, h * 0.0135), 1, 0, 0.30, [w, h, s.horizon]);
+        points(list, Math.max(5, h * 0.0135), risen, 0, 0.30, [w, h, s.horizon]);
       }
       if (crop) gl.disable(gl.SCISSOR_TEST);
     }
@@ -747,10 +761,22 @@
       if (!gl) { drawFlat(flat, st, canvas.width, canvas.height); reveal(); return; }
       try {
         const place = placeOf(st.place);
-        if (!prepared(place)) { if (!wait) wait = setTimeout(() => { wait = null; draw(); }, par ? 60 : 16); return; }
+        if (bare && shown && landing(place)) return;
+        if (bare) needs(place);                                          // everything compiles side by side, the sky first in line
+        if (bare ? !done(mainFor(place, true)) : !prepared(place)) { if (!wait) wait = setTimeout(() => { wait = null; draw(); }, par ? 60 : 16); return; }
         paint('screen', null, st, canvas.width, canvas.height); reveal();
-        if (rich < 1 && !wait && (st.still || !running || pace <= 0.03)) wait = setTimeout(() => { wait = null; draw(); }, 200);      // nothing is moving, so come back for the full picture
+        if ((bare || rich < 1) && !wait && (st.still || !running || pace <= 0.03)) wait = setTimeout(() => { wait = null; draw(); }, bare ? 60 : 200);      // nothing is moving, so come back for the full picture
       } catch (e) { giveUp(e); }
+    }
+
+    /** Behind the first sky: draws the next layer of land if it's ready. The sky holds still for that one frame, so the land costs nothing extra. */
+    function landing(place) {
+      const now = performance.now();
+      if (now - looked < 50) return false;
+      if (!landNeeds(place).every(done)) { looked = now; return false; }
+      const w = canvas.width, h = canvas.height; landFor('screen', st, w, h, true);
+      if (!lands.screen.whole) { if (!wait && !running) wait = setTimeout(() => { wait = null; draw(); }, 16); return true; }
+      bare = false; if (st.still || !running) up = 1; return false;
     }
 
     // ---- motion
@@ -762,12 +788,14 @@
         if (k >= 1 && anim === a) { anim = null; a.done(); }
       }
       if (liftTo != null) { if (Math.abs(st.lift - liftTo) > 0.002) st.lift += (liftTo - st.lift) * Math.min(1, dt * 2.2); else { st.lift = liftTo; liftTo = null; } }
+      if (!bare && up < 1 && !landed) landed = now;
+      if (!bare && up < 1) up = st.still ? 1 : clamp((now - landed) / 900, 0.02, 1);      // by the clock, so a slow computer doesn't stretch it
       if (filling()) rich = Math.min(1, rich + dt / 1.8);
       st.pulse = Math.abs(st.pulse - pulseTo) > 0.004 ? st.pulse + (pulseTo - st.pulse) * Math.min(1, dt * 5) : pulseTo;
       if (homeTo != null) { if (Math.abs(st.home - homeTo) > 0.004) st.home += (homeTo - st.home) * Math.min(1, dt * 1.6); else { st.home = homeTo; homeTo = null; } }
     }
-    const filling = () => rich < 1 && (rich > 0 || !anim) && mainFor(placeOf(st.place)).u;      // the swap costs a short hitch, so it waits for a sunrise to finish
-    const busy = () => anim || filling() || liftTo != null || homeTo != null || Math.abs(st.pulse - pulseTo) > 0.004;
+    const filling = () => !bare && rich < 1 && (rich > 0 || !anim) && mainFor(placeOf(st.place)).u;      // the swap costs a short hitch, so it waits for a sunrise to finish
+    const busy = () => anim || bare || up < 1 || filling() || liftTo != null || homeTo != null || Math.abs(st.pulse - pulseTo) > 0.004;
     function loop() {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(function frame(now) {
@@ -784,7 +812,7 @@
     if (gl) {
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
       canvas.addEventListener('webglcontextrestored', () => { lost = false; init(); draw(); });
-      init();
+      init(); if (par && !sync && firstVisit()) { bare = true; up = 0; }      // only worth it where shaders compile side by side
     }
 
     const api = {
@@ -820,6 +848,8 @@
       draw,
       at(seconds) { clock = seconds; return api; },
       cost: () => cost,
+      /** True once the land is fully there. `ready` comes earlier on a first visit, with only sky and water. */
+      standing: () => up >= 1,
       palette: T => paletteAt(T == null ? st.T : T, skyFor(st.date).mood),
       /** Compile what a place needs ahead of time. */
       prepare(place) {
