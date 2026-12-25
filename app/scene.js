@@ -601,7 +601,7 @@
     let running = false, raf = 0, last = 0, painted = 0, clock = 0, dead = false, lost = false, shown = false;
     let anim = null, pulseTo = 0, homeTo = null, cost = 0, wait = null, pace = 1, paceTo = 1, soft = null;
     let rich = 1, asked = 0, liftTo = null;                                        // how far the clouds, stars, birds and snow have faded in
-    let bare = false, up = 1, looked = 0, landed = 0, noted = false;                    // bare: the sky is showing and the land isn't drawn yet. up: how far the land has faded in
+    let bare = false, up = 1, looked = 0, landed = 0, noted = false, staged = false, since = 0;                    // bare: the sky is showing and the land isn't drawn yet. up: how far the land has faded in
     let markReady; const ready = new Promise(r => { markReady = r; });
 
     // ---- programs, compiled in the background where the browser allows it
@@ -629,7 +629,7 @@
       const now = performance.now(); if (now - asked < 120) return false; asked = now; return done(pr);
     }
     function needs(place, all) {
-      if (bare && !all) return [mainFor(place, true)].concat(landNeeds(place));      // the sky is asked for first, and the full picture only once the land is up
+      if (bare && !all) { const l = [mainFor(place, true)].concat(landNeeds(place)); mainFor(place); return l; }      // the sky is asked for first and the full picture last
       const full = mainFor(place), early = programs['quick:' + place.ground], quick = !(all || full.u || !par || sync || (!(early && early.u) && performance.now() - full.t < 150));      // only computers that haven't seen this page before need the quick one
       if (quick) whole(place);
       return [quick && !full.u ? mainFor(place, true) : full].concat(landNeeds(place));
@@ -667,7 +667,8 @@
       console.warn('Day winner scene: ' + (e && e.message || e)); gl = null; api.gpu = false;
       const c = canvas.cloneNode(false); if (canvas.parentNode) canvas.parentNode.replaceChild(c, canvas); canvas = c; api.canvas = c; flat = c.getContext('2d'); draw(); reveal();
     }
-    function reveal() { if (!shown) { shown = true; markReady(api); } }
+    function reveal() { if (!shown) { shown = true; since = performance.now(); markReady(api); } }
+    const early = () => staged && performance.now() - since < 400;      // the page is still fading the picture in, so whatever arrives now needs no fade of its own
 
     // ---- drawing
     function triangle() {
@@ -722,8 +723,8 @@
     }
     function paint(slot, target, s, w, h) {
       const place = placeOf(s.place), land = !target && bare ? null : landFor(slot, s, w, h), sky = skyFor(s.date), kind = SKIES[sky.sky], pal = paletteAt(s.T, sky.mood);
-      const full = target ? done(mainFor(place)) : !bare && (rich > 0 || !anim) && whole(place), pr = mainFor(place, !full), asp = w / h, day = clamp(pal.light * 1.4, 0, 1), crop = !target && s.crop;
-      if (!target) rich = !full ? 0 : st.still ? 1 : rich; const extras = target ? 1 : rich, risen = target ? 1 : up; if (full && !target && !bare && !noted) { noted = true; visited(); }
+      const full = target ? done(mainFor(place)) : !bare && (rich > 0 || !anim || early()) && whole(place), pr = mainFor(place, !full), asp = w / h, day = clamp(pal.light * 1.4, 0, 1), crop = !target && s.crop;
+      if (!target) rich = !full ? 0 : st.still || (rich === 0 && early()) ? 1 : rich; const extras = target ? 1 : rich, risen = target ? 1 : up; if (full && !target && !bare && !noted) { noted = true; visited(); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, w, h); gl.useProgram(pr.p);
       if (crop) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor(crop[0] * h), w, Math.ceil((crop[1] - crop[0]) * h)); }   // only the part that shows
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, noise); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land || noise);
@@ -776,7 +777,7 @@
       if (!landNeeds(place).every(done)) { looked = now; return false; }
       const w = canvas.width, h = canvas.height; landFor('screen', st, w, h, true);
       if (!lands.screen.whole) { if (!wait && !running) wait = setTimeout(() => { wait = null; draw(); }, 16); return true; }
-      bare = false; if (st.still || !running) up = 1; return false;
+      bare = false; if (st.still || !running || early()) up = 1; return false;
     }
 
     // ---- motion
@@ -812,7 +813,7 @@
     if (gl) {
       canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
       canvas.addEventListener('webglcontextrestored', () => { lost = false; init(); draw(); });
-      init(); if (par && !sync && firstVisit()) { bare = true; up = 0; }      // only worth it where shaders compile side by side
+      init(); if (par && !sync && firstVisit()) { bare = staged = true; up = 0; }      // only worth it where shaders compile side by side
     }
 
     const api = {
@@ -848,8 +849,6 @@
       draw,
       at(seconds) { clock = seconds; return api; },
       cost: () => cost,
-      /** True once the land is fully there. `ready` comes earlier on a first visit, with only sky and water. */
-      standing: () => up >= 1,
       palette: T => paletteAt(T == null ? st.T : T, skyFor(st.date).mood),
       /** Compile what a place needs ahead of time. */
       prepare(place) {
