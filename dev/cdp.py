@@ -1,4 +1,4 @@
-"""Drives the real page in a real browser, in real time. Standard library only. Attaches to one shared headless Edge.
+"""Drives the real page in a real browser, in real time. Standard library only. Attaches to one shared headless browser (edge.py).
 
     import sys; sys.path.insert(0, 'dev'); from cdp import Browser
     with Browser() as b:                                    # waits for a free slot (4 scripts at a time on this computer)
@@ -14,16 +14,24 @@ Also: p.type('text'), p.key('Tab'|'Enter'|'Escape'|' '|'ArrowDown', shift=False)
       p.box(sel), p.later('2026-12-27T07:40') moves the page's clock, p.size(w, h), b.page(..., reduced=True, zoom=2, like=other_page)
 Keep each script under about a minute: it is stopped after 4 minutes so nobody hogs a slot. Close pages you're done with: p.close().
 Timing something? `with Browser(alone=True)` waits until nobody else is drawing and keeps the others out while it runs. Use it sparingly and briefly."""
-import base64, ctypes, json, os, socket, struct, sys, tempfile, threading, time, urllib.request, urllib.parse
+import base64, ctypes, json, os, pathlib, socket, struct, sys, tempfile, threading, time, urllib.request, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 9377; SLOTS = 4
 LOCKS = os.path.join(tempfile.gettempdir(), 'dw-slots'); os.makedirs(LOCKS, exist_ok=True)
 SHOTS = os.path.join(ROOT, 'dev', 'shots'); os.makedirs(SHOTS, exist_ok=True)
 
+def file_url(path): return pathlib.Path(path).as_uri()
 def alive(pid):
+    if sys.platform != 'win32':
+        try: os.kill(pid, 0); return True
+        except ProcessLookupError: return False
+        except PermissionError: return True      # somebody else's, but running
     h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
     if not h: return False
     code = ctypes.c_ulong(); ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code)); ctypes.windll.kernel32.CloseHandle(h); return code.value == 259
 def free_mb():
+    if sys.platform != 'win32':
+        try: return next(int(x.split()[1]) for x in open('/proc/meminfo') if x.startswith('MemAvailable')) / 1024
+        except (OSError, StopIteration): return float('inf')      # a Mac doesn't say, so don't hold anything back
     class M(ctypes.Structure): _fields_ = [('n', ctypes.c_ulong), ('load', ctypes.c_ulong)] + [(x, ctypes.c_ulonglong) for x in 'abcdefg']
     m = M(); m.n = ctypes.sizeof(M); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); return m.b / 1048576
 
@@ -103,9 +111,9 @@ class Browser:
         t = self.link.do('Target.createTarget', url='about:blank', browserContextId=c, newWindow=True, width=min(w, 1500), height=min(h, 1000))['targetId']
         p = Page(self, t, c, w, h, mobile, dpr, **o); self.pages.append(p); return p
     def montage(self, out, names, scale=1, gap=14, bg='#888'):
-        p = self.page(800, 600); src = ''.join(f'<img src="file:///{os.path.join(SHOTS, n + ".png").replace(chr(92), "/")}?{time.time()}">' for n in names)
+        p = self.page(800, 600); src = ''.join(f'<img src="{file_url(os.path.join(SHOTS, n + ".png"))}?{time.time()}">' for n in names)
         f = os.path.join(SHOTS, '_m.html'); open(f, 'w').write(f'<body style="margin:0;background:{bg};display:flex;gap:{gap}px;align-items:flex-start;width:max-content">{src}</body>')
-        p.do('Page.navigate', url='file:///' + f.replace('\\', '/')); p.wait(until='document.images.length && [...document.images].every(i=>i.complete)')
+        p.do('Page.navigate', url=file_url(f)); p.wait(until='document.images.length && [...document.images].every(i=>i.complete)')
         w, h = p.js(f'[...document.images].forEach(i=>i.width=i.naturalWidth*{scale}),[document.body.scrollWidth, document.body.scrollHeight]'); p.size(int(w), int(h)); r = p.shot(out); p.close(); return r
     def _free(self):
         for f in self.slots:
@@ -142,7 +150,7 @@ class Page(Link):
         elif k == 'Runtime.consoleAPICalled': t = ' '.join(str(a.get('value', a.get('description', ''))) for a in d['args'])[:600]; self.logs.append(t); (self.errors.append(t) if d['type'] == 'error' else None)
         elif k == 'Log.entryAdded' and d['entry']['level'] == 'error': self.errors.append(d['entry']['text'][:300] + ' ' + d['entry'].get('url', '')[-60:])
     def open(self, query='', page='harness.html', settle=0.0):
-        self.errors.clear(); self.logs.clear(); url = 'file:///' + os.path.join(ROOT, 'dev', page).replace('\\', '/') + ('?' + '&'.join(k + '=' + urllib.parse.quote(v, safe='') for k, _, v in (x.partition('=') for x in query.split('&'))) if query else '')
+        self.errors.clear(); self.logs.clear(); url = file_url(os.path.join(ROOT, 'dev', page)) + ('?' + '&'.join(k + '=' + urllib.parse.quote(v, safe='') for k, _, v in (x.partition('=') for x in query.split('&'))) if query else '')
         self.do('Page.navigate', url=url); t = time.time()
         while time.time() - t < 15 and not self.js('document.readyState==="complete" && (!!window.App || !/harness/.test(location.pathname))'): time.sleep(0.05)
         if settle: self.wait(settle)
