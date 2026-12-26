@@ -55,7 +55,7 @@ A day in the app:
 - [ ] Ray's voice, and talking to Ray with the microphone.
 - [ ] A real phone. Phone sizes are tested, a phone in a hand isn't.
 - [ ] Notifications after "Keep it as an app".
-- [ ] The calendar reminder file, opened on your phone.
+- [ ] The daily reminder on your phone. It goes straight in through Google Calendar: connect Google Calendar in claude.ai, add that Google account on the phone (Settings, Apps, Calendar, Calendar Accounts, Add Account), press "Put it in my calendar", and see that Apple’s Calendar app shows it and alerts.
 
 **Known weak spots:**
 
@@ -82,7 +82,7 @@ A day in the app:
 | Ray says 45 words at most and ends in a button | Advice you can't act on is another way to put things off. |
 | Ray never writes homework and says it's an AI | Trust, and it keeps the work yours. |
 | Danger words open a safe screen, not a pep talk | It offers 988 and 911 at once, before any AI answer. |
-| A calendar file for reminders | A page can't wake a phone. Your calendar can. |
+| The reminder goes straight into the calendar | A page can't wake a phone. Your calendar can. A page can't write to iCloud, but it can write to Google Calendar, which Apple's Calendar app shows. The calendar file is still there for when that can't be reached. |
 | Draw the landscape in code | No image files, it changes every day, and it stays sharp on any screen. |
 | Plain files, no libraries, no build step | Anyone can open a file, change it and see it. |
 | From One Arrow | It has the same bones as the old Day winner (11 tabs, cream paper). Kept: one thing at a time, and walking you through being stuck. Dropped: the tabs. |
@@ -131,6 +131,7 @@ GitHub runs all of them on Linux for every pull request ([`tests.yml`](.github/w
 
 1. Edit files in `app/`, run `python dev/harness.py`, look at it, run the tests.
 2. Ask Claude: "Update my Day winner artifact from the app folder." It needs the artifact's id, `3bf5104c-3c3a-4765-88e5-d67469117c5a`, and the version that's live at that moment.
+   The page's capabilities must include `mcp: {servers: [{server: "Google Calendar", tools: ["create_event", "delete_event"]}]}` next to the ones it has. Declare that first, then publish.
 3. Reload the page.
 4. Save it to GitHub: `git add -A`, then `git commit -m "What changed"`, then `git push`.
 
