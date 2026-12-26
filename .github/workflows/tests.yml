@@ -23,4 +23,4 @@ jobs:
           python dev/harness.py --example
           python dev/edge.py &
           curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:9377/json/version
-          sh dev/all.sh
+          JOBS=2 sh dev/all.sh      # its small machine falls behind with three

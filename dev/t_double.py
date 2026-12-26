@@ -21,6 +21,7 @@ class Slow(Exception): """The computer was too busy to send two taps close toget
 
 def twice(p, sel, gap, then=.9):
     p.js('window.DOWNS || (window.DOWNS = [], addEventListener("pointerdown", e => DOWNS.push(e.timeStamp), true)); DOWNS.length = 0')
+    if p.js('!!window.NOGPU'): p.calm().wait(.5)      # the press before this one has to be over and done with
     r = p.box(sel); tap(p, r['x'], r['y']); time.sleep(max(0, gap - .04)); tap(p, r['x'], r['y']); p.wait(then)
     d = p.js('DOWNS'); s = p.js(ST)
     if len(d) != 2 or d[1] - d[0] > 440: raise Slow(d)
@@ -42,7 +43,7 @@ def two(p, gap, fresh, put):
 
 def three(p, gap, fresh, put):
     fresh(); p.js('ACT.stuck()'); p.wait(.6); p.js('UI.$("#say").focus()'); p.type('Where do I start?'); p.wait(.2); was = p.js('Core.S.coach.msgs.length'); twice(p, '#sheet .send', gap, .3)
-    p.settle('document.querySelectorAll("#talk .msg.ray:not(.live)").length >= 1', 5); p.wait(.3)
+    p.settle('document.querySelectorAll("#talk .msg.ray:not(.live)").length >= 1', 10); p.wait(.3)
     put('chapter 3' in p.text('#talk') and p.js('Core.S.coach.msgs.length') == was + 2, 'Send, one message and one answer', p.js('Core.S.coach.msgs.map(m => m.who + ": " + m.text.slice(0, 60))'))
 
 
@@ -73,7 +74,9 @@ with Browser() as b:
     p = b.page(w, h, mobile=w < 700); n = 0
 
     def fresh(now='2026-12-26T08:10'):
-        global n; n += 1; p.open('data=lived&now=%s&n=%d' % (now, n), settle=1)
+        global n; n += 1
+        if n > 1: p.settle('Core.dirty().length === 0', 8)      # what wasn't saved yet would rightly turn up on the next page
+        p.open('data=lived&now=%s&n=%d' % (now, n), settle=1)
 
     for gap in ([float(sys.argv[2])] if len(sys.argv) > 2 else (.08, .22, .36)):
         for part in (one, two, three, four) + ((five, six) if gap == .22 else ()):

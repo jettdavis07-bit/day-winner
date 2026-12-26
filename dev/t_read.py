@@ -17,8 +17,8 @@ with Browser() as b:
     p = b.page(w, h, mobile=w < 700, reduced=True)
     if part in ('day', 'late'):
         for t in {'day': '06:20 07:30 08:20 09:20 10:20', 'late': '12:30 16:30 18:30 20:00 20:50 22:30'}[part].split(): p.open(f'data=user&now=2026-12-25T{t}', settle=1.1); rate(p, 'day off ' + t)
-    if part == 'skies':
-        for d in '2026-12-28 2026-12-30 2027-01-03 2027-01-05 2027-01-09 2027-07-14'.split():
+    if part in ('skies', 'skies2'):
+        for d in {'skies': '2026-12-28 2026-12-30 2027-01-03', 'skies2': '2027-01-05 2027-01-09 2027-07-14'}[part].split():
             for t in ('09:20', '18:30'): p.open(f'data=none&now={d}T{t}', settle=.7); p.js('UI.close(true)'); p.click('.links .link:last-child'); p.wait(.5); rate(p, f'{d} {t}')
     if part == 'work':
         p.open('data=lived&now=2026-12-29T08:10', settle=1.1); rate(p, 'before starting'); p.click('.b.main'); p.wait(1.2); rate(p, 'just started'); p.js('SKIP(120000)'); p.wait(1.2); rate(p, 'two minutes in'); p.js('SKIP(200000)'); p.wait(until='UI.sheet==="time"'); p.calm().wait(.6); p.click('#sheet .go'); p.wait(.8); c.ok(p.js('!UI.sheet'), 'pop-up answered', p.js('UI.sheet')); rate(p, 'five minutes in'); p.js('SKIP(540000)'); p.wait(1.2); c.ok(p.js('!UI.sheet'), 'no pop-up', p.js('UI.sheet')); rate(p, 'fifteen minutes in')

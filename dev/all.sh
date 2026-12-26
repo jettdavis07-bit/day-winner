@@ -3,6 +3,7 @@
 #   sh dev/all.sh                 everything, 10 to 15 minutes
 #   sh dev/all.sh t_pop t_ext     only these
 # One line per script, plus a line for each failure, and the failed scripts again at the end. Exits with 1 if anything failed.
+#   JOBS=2 sh dev/all.sh          two at a time, for a small computer
 # A timing check can fail on a busy computer: run it again alone before believing it.
 export PYTHONIOENCODING=utf-8
 PY=$(command -v python || command -v python3) || { echo 'Python 3 is not installed'; exit 1; }; export PY
@@ -51,10 +52,11 @@ t_read.py 1280x800 day
 t_read.py 1280x800 late
 t_read.py 1280x800 work
 t_read.py 1280x800 skies
+t_read.py 1280x800 skies2
 t_monkey.py 101
 t_monkey.py 102
 LIST
-fi; } | xargs -P 3 -I{} sh -c '
+fi; } | xargs -P "${JOBS:-3}" -I{} sh -c '
   # the script goes in as $1, because a Mac only fills in short arguments
   f=$(mktemp "$OUT/run.XXXXXX"); "$PY" dev/$1 >"$f" 2>&1; code=$?
   grep -v "waiting for a free" "$f" | cut -c1-560

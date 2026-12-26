@@ -174,13 +174,17 @@ class Page(Link):
         r = self.js(f'''(()=>{{const l=[...document.querySelectorAll({json.dumps(sel)})].filter(e=>{{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&r.height&&s.visibility!=="hidden"}});const e=l[0];if(!e)return null;const v=e.getBoundingClientRect();if(v.top<0||v.bottom>innerHeight)e.scrollIntoView({{block:"center",behavior:"instant"}});const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,t=document.elementFromPoint(x,y);return {{x,y,w:r.width,h:r.height,hit:!!t&&(e.contains(t)||t.contains(e)),top:t?(t.id||String(t.className)||t.tagName):""}}}})()''')
         if not r: raise LookupError('not on the page: ' + sel)
         return r
-    def click(self, sel, hold=0.02):
+    def click(self, sel, hold=0.02, ready=True):
         self.settle(f'!!document.querySelector({json.dumps(sel)})', 8); r = self.box(sel)      # a slow computer may not have drawn it yet
         if not r['hit']: self.js(f'document.querySelector({json.dumps(sel)}).scrollIntoView({{block:"center",behavior:"instant"}})'); r = self.box(sel)      # under a sticky footer, say: scroll to it as a person would
         if not r['hit']: raise AssertionError(f'{sel} is covered by {r["top"]}')
         # The app ignores a press for 0.45 s after a new button is seen where the last press was, or in a pop-up. A page that is held up shows it late, so there the fixed waits in the tests aren't enough.
         near = self.last and abs(r['x'] - self.last[0]) + abs(r['y'] - self.last[1]) < 24
-        if self.js('!!window.NOGPU') and (near or self.js(f'!!document.querySelector({json.dumps(sel)}).closest("#sheet")')): self.calm(); self.wait(.5); r = self.box(sel)
+        slow = ready and self.js('!!window.NOGPU')      # ready=False presses at once, whatever the page is doing
+        if slow and (near or self.js(f'!!document.querySelector({json.dumps(sel)}).closest("#sheet")')): self.calm(); self.wait(.5); r = self.box(sel)
+        for _ in range(30 if slow else 0):      # and a button can still be gliding into place: a person would let it land
+            was = r; self.js('await new Promise(r => { let n = 0; requestAnimationFrame(function f() { ++n < 8 ? requestAnimationFrame(f) : r(); }); })'); r = self.box(sel)      # eight drawn frames apart, because between two frames everything looks still
+            if abs(r['x'] - was['x']) + abs(r['y'] - was['y']) < 1: break
         self.last = (r['x'], r['y']); self.at(r['x'], r['y'], hold); return self
     def at(self, x, y, hold=0.02):
         if self.touch: self.do('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x, 'y': y}]); time.sleep(hold); self.do('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
@@ -192,6 +196,7 @@ class Page(Link):
         try: self.wait(until=until, timeout=s)
         except TimeoutError: pass
         return self
+    def saved(self): return self.settle('Core.dirty().length === 0', 8)      # everything has reached the store, or 8 seconds have gone and the check after it decides
     def type(self, text): self.do('Input.insertText', text=text); return self
     def key(self, k, shift=False):
         c = {'Enter': 13, 'Escape': 27, 'Tab': 9, ' ': 32, 'ArrowDown': 40, 'ArrowUp': 38, 'Backspace': 8}.get(k, 0); e = dict(key=k, code='Space' if k == ' ' else k, windowsVirtualKeyCode=c, modifiers=8 if shift else 0)
