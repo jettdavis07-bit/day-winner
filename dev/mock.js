@@ -11,7 +11,7 @@
   // Without a graphics card the processor paints every pixel, and one frame holds the page up for 0.1 to 0.2 s, so nothing timed can pass. There the moving scene is painted with a sixteenth of the pixels.
   // Everything else on the page stays as it is, and so does the scene when it holds still, which is how the contrast checks look at it. scenery=1 keeps every pixel, scenery=.25 forces fewer.
   const software = () => { const g = document.createElement('canvas').getContext('webgl'), e = g && g.getExtension('WEBGL_debug_renderer_info'), n = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; if (g) g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|softpipe|basic render/i.test(n); };
-  const SCENERY = P('scenery') ? +P('scenery') : !matchMedia('(prefers-reduced-motion: reduce)').matches && software() ? .25 : 1; window.SCENERY = SCENERY;
+  window.NOGPU = software(); const SCENERY = P('scenery') ? +P('scenery') : !matchMedia('(prefers-reduced-motion: reduce)').matches && window.NOGPU ? .25 : 1; window.SCENERY = SCENERY;
   // keep a handle on the scene, and note every stall while opening
   let made = null; Object.defineProperty(window, 'DayScene', { configurable: true, get: () => made, set(v) { made = v; const mk = v.create; v.create = (...a) => { mark('scene create'); const x = mk(...a), size = x.size; if (SCENERY !== 1) x.size = (w, h, r) => size(w, h, r * SCENERY); mark('scene created'); window.SCENE = x; x.ready.then(() => mark('scene ready')); return x; }; } });
   const mark = window.MARK = n => (window.MARKS = window.MARKS || []).push([n, Math.round(performance.now())]);

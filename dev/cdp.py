@@ -129,7 +129,7 @@ class Browser:
 
 class Page(Link):
     def __init__(self, b, t, ctx, w, h, mobile, dpr, reduced=False, dark=None, zoom=1):
-        self.b, self.id, self.ctx, self.errors, self.logs, self.touch, self.zoom = b, t, ctx, [], [], mobile, zoom
+        self.b, self.id, self.ctx, self.errors, self.logs, self.touch, self.zoom, self.last = b, t, ctx, [], [], mobile, zoom, None
         super().__init__(f'ws://127.0.0.1:{PORT}/devtools/page/{t}')
         for m in ('Page.enable', 'Runtime.enable', 'Log.enable'): self.do(m)
         self.do('Emulation.setFocusEmulationEnabled', enabled=True); self.size(w, h, mobile, dpr); f = []
@@ -150,7 +150,7 @@ class Page(Link):
         elif k == 'Runtime.consoleAPICalled': t = ' '.join(str(a.get('value', a.get('description', ''))) for a in d['args'])[:600]; self.logs.append(t); (self.errors.append(t) if d['type'] == 'error' else None)
         elif k == 'Log.entryAdded' and d['entry']['level'] == 'error': self.errors.append(d['entry']['text'][:300] + ' ' + d['entry'].get('url', '')[-60:])
     def open(self, query='', page='harness.html', settle=0.0):
-        self.errors.clear(); self.logs.clear(); url = file_url(os.path.join(ROOT, 'dev', page)) + ('?' + '&'.join(k + '=' + urllib.parse.quote(v, safe='') for k, _, v in (x.partition('=') for x in query.split('&'))) if query else '')
+        self.errors.clear(); self.logs.clear(); self.last = None; url = file_url(os.path.join(ROOT, 'dev', page)) + ('?' + '&'.join(k + '=' + urllib.parse.quote(v, safe='') for k, _, v in (x.partition('=') for x in query.split('&'))) if query else '')
         self.do('Page.navigate', url=url); t = time.time()
         while time.time() - t < 15 and not self.js('document.readyState==="complete" && (!!window.App || !/harness/.test(location.pathname))'): time.sleep(0.05)
         if settle: self.calm(); self.wait(settle)
@@ -178,7 +178,10 @@ class Page(Link):
         self.settle(f'!!document.querySelector({json.dumps(sel)})', 8); r = self.box(sel)      # a slow computer may not have drawn it yet
         if not r['hit']: self.js(f'document.querySelector({json.dumps(sel)}).scrollIntoView({{block:"center",behavior:"instant"}})'); r = self.box(sel)      # under a sticky footer, say: scroll to it as a person would
         if not r['hit']: raise AssertionError(f'{sel} is covered by {r["top"]}')
-        self.at(r['x'], r['y'], hold); return self
+        # The app ignores a press for 0.45 s after a new button is seen where the last press was, or in a pop-up. A page that is held up shows it late, so there the fixed waits in the tests aren't enough.
+        near = self.last and abs(r['x'] - self.last[0]) + abs(r['y'] - self.last[1]) < 24
+        if self.js('!!window.NOGPU') and (near or self.js(f'!!document.querySelector({json.dumps(sel)}).closest("#sheet")')): self.calm(); self.wait(.5); r = self.box(sel)
+        self.last = (r['x'], r['y']); self.at(r['x'], r['y'], hold); return self
     def at(self, x, y, hold=0.02):
         if self.touch: self.do('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x, 'y': y}]); time.sleep(hold); self.do('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
         else:
