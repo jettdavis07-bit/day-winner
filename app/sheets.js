@@ -373,18 +373,31 @@
   ACT.copyall = () => App.copy(App.backup(), 'Everything’s copied. Keep it somewhere safe.');
   ACT.backup = () => App.saveFile('day-winner-' + C.today() + '.json', App.backup());
 
+  let remBusy = false;
   SHEETS.remind = a => {
-    const eve = a.when === 'eve', at = a.at || (eve ? S.main.set.wind : S.main.set.wake);
+    const eve = a.when === 'eve', on = App.inCal(eve ? 'eve' : 'morn'), busy = remBusy, at = a.at || (on && on.at) || (eve ? S.main.set.wind : S.main.set.wake), file = App.canSave ? b('remfile', 'Make a calendar file', { cls: App.canCal ? 'link' : 'go', icon: App.canCal ? '' : 'cal' }) : '';
+    const how = App.canCal ? 'It goes in through Google Calendar and repeats every day. To see it in Apple’s Calendar app, add your Google account on your iPhone once: Settings, Apps, Calendar, Calendar Accounts, Add Account. Leave Calendars switched on.'
+      : App.canSave ? 'This makes a small calendar file. Open it on your phone or computer, say yes to the event, and it repeats every day. Delete the event any time.' : 'Files can’t be saved from here, so copy the link and make a daily event or alarm with it.';
     return {
       cls: 'mid', title: 'A daily reminder', body: `<div role="group" aria-label="When">${chips('remwhen', [['morn', 'In the morning'], ['eve', 'In the evening']], eve ? 'eve' : 'morn')}</div><p class="dim">${eve ? 'To close the day and set the next one. Tomorrow gets easier from tonight.' : 'One tap from your calendar and the day’s one thing is already on the screen.'}</p><div class="fld"><label class="lab" for="rat">At</label><input id="rat" type="time" data-m="at" value="${esc(at)}"></div>
-        <p class="fine">${App.canSave ? 'This makes a small calendar file. Open it on your phone or computer, say yes to the event, and it repeats every day. Delete the event any time.' : 'Files can’t be saved from here, so copy the link and make a daily event or alarm with it.'}</p>`,
-      foot: App.canSave ? b('remfile', 'Make the calendar file', { cls: 'go', icon: 'cal' }) + b('copylink', 'Copy the link', { cls: 'soft' }) : b('copylink', 'Copy the link', { cls: 'go' }),
+        ${App.canCal && on ? `<p>It’s in your calendar, every day at ${esc(C.hmText(on.at))}.</p>` : ''}${a.oops ? `<div class="then">${esc(a.oops)}${App.canCal && !on ? ' ' + file : ''}</div>` : ''}<p class="fine">${how}</p>`,
+      foot: App.canCal ? b('remcal', busy ? 'One moment' : on ? 'Change the time' : 'Put it in my calendar', { cls: 'go', icon: 'cal' }) + (on ? b('remoff', 'Take it off', { cls: 'soft' }) : '')
+        : App.canSave ? file + b('copylink', 'Copy the link', { cls: 'soft' }) : b('copylink', 'Copy the link', { cls: 'go' }),
     };
   };
   ACT.remind = () => UI.open('remind', { when: 'morn' });
-  ACT.remwhen = el => { UI.args.when = el.dataset.x; UI.args.at = ''; UI.draw(); };
+  ACT.remwhen = el => { if (remBusy) return; UI.args.when = el.dataset.x; UI.args.at = ''; UI.args.oops = ''; UI.draw(); };
+  const remAt = a => a.at || (App.inCal(a.when) || {}).at || (a.when === 'eve' ? S.main.set.wind : S.main.set.wake);
+  /** One press, one event: nothing else goes out until the calendar has answered, even if this is closed and opened again. The buttons stay live so the keyboard keeps its place. */
+  const remAsk = async (job, said) => {
+    if (remBusy) return; const a = UI.args; if (!C.saver.sure) { a.oops = 'Your saved days are still loading. Give it a few seconds.'; UI.announce(a.oops); return UI.draw(); }
+    remBusy = true; a.oops = ''; UI.draw(); let r; try { r = await job(a); } catch (e) { r = { ok: false, say: 'That didn’t work. Look in your calendar before you try again.' }; }
+    remBusy = false; a.oops = r.say; if (r.ok) a.at = ''; if (UI.sheet === 'remind') UI.draw(); if (UI.args === a) UI.announce(r.say || said); else UI.toast(r.say || said);      // on the pop-up itself the words are already there, and a toast would sit on the buttons
+  };
+  ACT.remcal = () => remAsk(a => App.calendar(a.when === 'eve', remAt(a)), 'It’s in your calendar.');
+  ACT.remoff = () => remAsk(a => App.uncalendar(a.when === 'eve'), 'Taken off your calendar.');
   ACT.copylink = () => App.copy(App.LINK, 'Link copied.');
-  ACT.remfile = () => App.reminder(UI.args.when === 'eve', UI.args.at || (UI.args.when === 'eve' ? S.main.set.wind : S.main.set.wake));
+  ACT.remfile = () => App.reminder(UI.args.when === 'eve', remAt(UI.args));
 
   window.Sheets = { talk, openCoach, b, chips, mic, wallGrid, facts, BECAUSE };
 })();

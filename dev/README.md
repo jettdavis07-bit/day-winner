@@ -39,7 +39,7 @@ Hard floors: works at 360 px wide with no sideways scroll, text contrast 4.5:1 (
 - `app.css` one stylesheet. Phone up to 640 px, tablet up to 1040, then desktop.
 - `index.html` the skeleton. Class names that already mean something: .in .top .act .do .one .next .spot .big .note .lead1 .inl .is-*. Don't reuse them for new things.
 
-It runs inside claude.ai. Its extras come from `await claude.use(name)`, which may take a minute and may give null: `db` and `user` (private saving), `sample` (ask Claude, on the viewer's account), `tts`, `dictation`, `downloads`, `desktop` (installed app). Every one must be optional: the page has to be good without it. No requests to other sites except Google Fonts. No alert, confirm, prompt, print, service worker, `<a download>`.
+It runs inside claude.ai. Its extras come from `await claude.use(name)`, which may take a minute and may give null: `db` and `user` (private saving), `sample` (ask Claude, on the viewer's account), `tts`, `dictation`, `downloads`, `desktop` (installed app), `mcp` (their Google Calendar, only for the daily reminder). Every one must be optional: the page has to be good without it. No requests to other sites except Google Fonts. No alert, confirm, prompt, print, service worker, `<a download>`.
 Data saved by the earlier version loads as is. Never rename or drop a field, never save anything just because the page was opened, never treat a cached copy as proof something is missing.
 
 ## Testing in a real browser
@@ -50,7 +50,7 @@ Query for `p.open(...)`:
 - `data=none` a brand new person, `data=lived` 18 days of made-up use, `data=user` days saved by the earlier version of the app: made up (`dev/example.js`), or real ones if someone has made `dev/fixture.js` (private: fine to test with, never commit it or copy its contents into app code, reports or pictures you point to), `data=kept` whatever the page last saved in this browser context (use it to test closing and reopening).
 - `claude=full` (default) everything available, `claude=off` a plain web page, `claude=db` only saving, or a list like `claude=db,user,tts`.
 - `sync=1` freezes all motion for still pictures. Leave it off to test the real thing in real time. `nogl=1` no WebGL. `cached=1`, `dbwait=ms`, `dbfail=code`, `slow=ms`, `reply=text`, `samplefail=code`, `capwait=ms` bend the pretend services. `patch=` runs JS on the starting data (`store, dk, at, task, block` in scope).
-- In the page: `MOCK.store` what's saved, `MOCK.writes`, `MOCK.fail='unavailable'` makes saving fail, `MOCK.said` what was sent to Claude, `MOCK.files` downloads, `MOCK.fire()` pretends another device changed the store, `SCENE` the live scene, `MARKS` load timings, `DAY_CLOCK()` the page's time.
+- In the page: `MOCK.store` what's saved, `MOCK.writes`, `MOCK.fail='unavailable'` makes saving fail, `MOCK.said` what was sent to Claude, `MOCK.files` downloads, `MOCK.cal` what's in the calendar (`calfail=code` and `calslow=ms` bend it), `MOCK.fire()` pretends another device changed the store, `SCENE` the live scene, `MARKS` load timings, `DAY_CLOCK()` the page's time.
 - Still pictures of only the scenery: `p.open('place=lake&T=.24,.46,1,1.55&date=2026-12-26&w=640&h=300&cols=2', page='scene.html')`, wait for `document.querySelectorAll('figure').length === 4`.
 Look at your pictures with the Read tool. Numbers and DOM checks miss ugliness, and pictures miss dead buttons, so use both. Put several shots in one picture with `b.montage` and view that.
 

@@ -5,7 +5,7 @@
   const LINK = 'https://claude.ai/artifact/8QRKRqrhQStJPEJHvqTdCV';
   const root = document.documentElement, body = document.body, clamp = (v, a, z) => Math.min(z, Math.max(a, v));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let scene = null, showing = false, st = '', heroKey = '', lastDay = '', lastMin = -1, lensOpen = false, drift = null, noting = false, rest = null, files = null, desk = null, wokeAt = C.now(), opened = false, settled = false;
+  let scene = null, showing = false, st = '', heroKey = '', lastDay = '', lastMin = -1, lensOpen = false, drift = null, noting = false, rest = null, files = null, cal = null, desk = null, wokeAt = C.now(), opened = false, settled = false;
 
   // ================================================================ where we are in the day
   const minute = () => C.minuteOf(C.now(), C.today());
@@ -283,7 +283,7 @@
   function opens() { const n = C.suns().length; if (had != null && n > had) { const p = DayScene.PLACES.find(q => q.need && q.need > had && q.need <= n); if (p) setTimeout(() => UI.toast(`${p.name} is open.`, { label: 'Go there', run: () => { S.main.set.place = p.id; C.save(); App.travel(); } }), 1200); } had = n; }
 
   const App = window.App = {
-    LINK, back, install: '', get canSave() { return !!files; }, get still() { return !!S.main.set.calm || reduced.matches; }, row, marble, refresh, sunset,
+    LINK, back, install: '', get canSave() { return !!files; }, get canCal() { return !!cal; }, get still() { return !!S.main.set.calm || reduced.matches; }, row, marble, refresh, sunset,
     act(name, el, e) { const f = ACT[name]; if (f) f(el, e); },
     fit: layout, view: () => scene,
     sheet(name) { if (name) stir(); else setTimeout(tick, 60); },          // after the button that closed it has done its work, or the bell would ring again
@@ -317,9 +317,35 @@
     backup: () => JSON.stringify({ app: 'day-winner', exported: new Date(C.now()).toISOString(), data: C.whole() }, null, 1),
     async copy(text, said) { try { await navigator.clipboard.writeText(text); UI.toast(said || 'Copied.'); } catch (e) { UI.open('copy', { text }); } },
     async saveFile(name, data) { if (!files) return; try { await files.save({ filename: name, data }); UI.toast('Saved.'); } catch (e) { if (!e || !/declin|cancel|dismiss|denied/i.test(e.code || '')) UI.toast('That didn’t save. Try once more.'); } },
+    /** A repeating event, put straight into their calendar. Google Calendar is the one a page can write to, and Apple's Calendar app shows it once that account is on the phone.
+        Resolves to { ok, say }: whether it's in, and anything they'd want to know. The saved id is looked up again after the wait, because another device may have changed it. */
+    async calendar(eve, at) {
+      const k = eve ? 'eve' : 'morn', was = App.inCal(k), m = C.hm(at) == null ? 450 : C.hm(at), d = new Date(C.now()); d.setHours(0, m, 0, 0); if (d <= C.now()) { d.setDate(d.getDate() + 1); d.setHours(0, m, 0, 0); }
+      const p = n => String(n).padStart(2, '0'), local = x => `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}:00`, e = new Date(d); e.setHours(d.getHours(), d.getMinutes() + 10);
+      const [what, why] = REMIND[k]; let made;
+      try {
+        const r = await cal.callTool(CAL, 'create_event', { summary: what, description: `${why}\n${LINK}`, startTime: local(d), endTime: local(e), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, recurrenceData: ['RRULE:FREQ=DAILY'], overrideReminders: [{ method: 'popup', minutes: 0 }], availability: 'AVAILABILITY_FREE' });
+        made = (r && r.payload) || {}; if (!made.id && made.event) made = made.event;
+      } catch (x) { return { ok: false, say: calWords(x) }; }
+      const old = [was, App.inCal(k)].filter((x, i, l) => x && (!i || !l[0] || x.id !== l[0].id));
+      S.main.set.cal = Object.assign({}, S.main.set.cal, { [k]: { id: String(made.id || ''), at: `${p(d.getHours())}:${p(d.getMinutes())}` } }); C.save(true);
+      // the new one is in before the old one goes, so a bad connection never leaves them with none
+      let left = ''; for (const o of old) try { if (!o.id) throw 0; await cal.callTool(CAL, 'delete_event', { eventId: o.id }); } catch (x) { if (!gone(x)) left = o.at; }
+      return { ok: true, say: left && `The new time is in. The old one at ${C.hmText(left)} might still be there, so delete it in your calendar if you see two.` };
+    },
+    async uncalendar(eve) {
+      const k = eve ? 'eve' : 'morn', was = App.inCal(k); if (!was) return { ok: true, say: '' };
+      // blank, not missing: bringing back an old copy of your days then can't claim it's still on
+      const forget = () => { const c = App.inCal(k); if (c && c.id === was.id) { S.main.set.cal = Object.assign({}, S.main.set.cal, { [k]: { id: '', at: '' } }); C.save(true); } };
+      if (!was.id) { forget(); return { ok: true, say: 'Delete the event in your calendar to finish taking it off.' }; }
+      try { await cal.callTool(CAL, 'delete_event', { eventId: was.id }); } catch (x) { if (!gone(x)) return { ok: false, say: calWords(x, true) }; }
+      forget(); return { ok: true, say: '' };
+    },
+    /** The reminder that's in their calendar for 'morn' or 'eve', or null. */
+    inCal(k) { const c = (S.main.set.cal || {})[k]; return c && c.at ? c : null; },
     reminder(eve, at) {
       const p = n => String(n).padStart(2, '0'), t = C.hm(at) == null ? 450 : C.hm(at), day = C.plus(C.today(), 1).replace(/-/g, ''), u = new Date(C.now()).toISOString().replace(/[-:]|\.\d+/g, ''), z = s => s.replace(/[\\;,]/g, '\\$&');
-      const what = eve ? 'Finish the day' : 'Bring the sun up', body_ = eve ? 'One minute, then tomorrow is decided.' : 'Your one thing is already on the screen. Five minutes counts.';
+      const [what, body_] = REMIND[eve ? 'eve' : 'morn'];
       App.saveFile('day-winner-reminder.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Day winner//EN', 'BEGIN:VEVENT', `UID:${C.uid()}@daywinner`, `DTSTAMP:${u}`, `DTSTART:${day}T${p(Math.floor(t / 60) % 24)}${p(t % 60)}00`, 'DURATION:PT10M', 'RRULE:FREQ=DAILY', `SUMMARY:${z(what)}`, `DESCRIPTION:${z(body_)}\\n${LINK}`, `URL:${LINK}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${z(what)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n'));
     },
     /** Little pictures of the places. Ones that aren't open yet are still in the dark. */
@@ -342,7 +368,19 @@
       } catch (e) { UI.toast('The picture didn’t come out. Try once more.'); return null; }
     },
   };
-  const pics = {};
+  const pics = {}, CAL = 'Google Calendar', REMIND = { morn: ['Bring the sun up', 'Your one thing is already on the screen. Five minutes counts.'], eve: ['Finish the day', 'One minute, then tomorrow is decided.'] };
+  /** Each way a calendar can refuse has its own fix. Anything unclear may have gone through, so it says to look before trying again. */
+  const gone = x => !!x && x.code === 'tool_error' && /not.?found|deleted|gone|\b4(04|10)\b/i.test(x.message || '');
+  const calWords = (x, off) => {
+    const c = (x && x.code) || '';
+    if (/^(server_not_connected|server_not_found|needs_reauth|selection_required)$/.test(c)) return 'Google Calendar isn’t connected to Claude yet. Connect it in claude.ai under Settings, Connectors, then press this again.';
+    if (/^(not_in_manifest|approval_required|consent_required|not_granted)$/.test(c)) return 'Claude needs your okay to use your calendar here. Press it again and choose Allow. If nothing asks, reload the page first.';
+    if (/^(blocked_by_policy|capability_disabled|capability_removed|held_export)$/.test(c)) return 'Your calendar can’t be reached from here.';
+    if (c === 'rate_limited') return 'Too many tries at once. Give it a minute.';
+    if (c === 'tool_error') return 'Google Calendar said no to that. Try once more in a minute.';
+    if (off) return 'No clear answer came back. Press it again, or delete the event in your calendar.';
+    return 'No clear answer came back. Look in your calendar before you try again, it might be there already.';
+  };
 
   // ================================================================ what presses do
   Object.assign(ACT, {
@@ -457,6 +495,7 @@
     Ray.connect().then(ok => { if (ok) { hero.html = ''; refresh(); UI.draw(); } }); Voice.connect();
     const use = window.claude && window.claude.use; if (use) {
       Promise.resolve(use.call(window.claude, 'downloads')).then(d => { files = d; if (d) UI.draw(); }).catch(() => {});
+      Promise.resolve(use.call(window.claude, 'mcp')).then(m => { cal = m; if (m) UI.draw(); }).catch(() => {});
       Promise.resolve(use.call(window.claude, 'desktop')).then(async d => { desk = d; if (d && d.install) { App.install = await d.install.state(); UI.draw(); } }).catch(() => {});
     }
     await C.open(); joinUp(); Sound.set(S.main.set.sound); had = C.suns().length; refresh(); if (data && data.y) scrollTo(0, data.y); setTimeout(() => { settled = true; }, 600);
