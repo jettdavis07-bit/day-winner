@@ -30,7 +30,7 @@
     const first = end && !live && (end.acts || []).map(x => x.first || x.title).find(Boolean);
     return {
       cls: 'side coach' + (list.length ? ' full' : ''), title: Ray.NAME, lead: '<span class="orb" aria-hidden="true"></span>',
-      tools: Voice.can ? `<button type="button" class="ib" data-a="aloud" aria-pressed="${!!S.main.set.speak}" aria-label="Read every answer out loud">${icon('sound')}</button>` : '',
+      tools: `<button type="button" class="ib" data-a="voice" aria-label="How ${Ray.NAME} sounds">${icon('tune')}</button>` + (Voice.can ? `<button type="button" class="ib" data-a="aloud" aria-pressed="${!!S.main.set.speak}" aria-label="Read every answer out loud">${icon('sound')}</button>` : ''),
       body: `<div class="talk" id="talk">${list.length ? list.map(say).join('') : `<p class="ask">What’s in the way${t ? ` of “${esc(short(t.title))}”` : ''}?</p>`}
         ${live ? `<div class="msg ray live" id="livemsg" aria-busy="true">${live.text ? esc(live.text) : '<span class="dots">Thinking about yours</span>'}</div>` : ''}
         ${end && end.acts && end.acts.length ? `<div class="acts">${first ? `<p class="fm">First move: ${esc(low(first))}</p>` : ''}${end.acts.map((x, i) => b('ract', actLabel(x, t), { x: i, cls: i ? 'soft' : 'go', icon: actIcon[x.do] })).join('')}</div>` : ''}
@@ -64,7 +64,7 @@
       const r = await Ray.ask(S.coach.msgs, t, { wall: o.wall, signal: mine.signal, onText: s => { if (ctl === mine) { live.text = s; paintLive(); } } });
       if (ctl !== mine) return; ctl = null; live = null; App.thinking(false);
       if (r.safe) return UI.open('safe');
-      Ray.say('ray', r.say, { acts: r.acts, wall: o.wall || '' }); UI.announce(r.say); loud(r.say);
+      Ray.say('ray', r.say, { acts: r.acts, wall: o.wall || '' }); const kept = r.told && Ray.keep(r.told); if (kept) setTimeout(() => UI.toast(`I’ll remember that: ${low(kept.text)}`, { label: 'Don’t', run: () => { Ray.unkeep(kept.id); C.save(); UI.draw(); } }), 700); UI.announce(r.say); loud(r.say);
     } catch (e) {
       if (ctl !== mine) return; const part = live && live.text; ctl = null; live = null; App.thinking(false);
       if (e.code === 'cancelled') { if (part) Ray.say('ray', part, { acts: [{ do: 'start', mins: 5 }], quick: true }); }
@@ -103,6 +103,40 @@
     foot: `<a class="b go" href="tel:988">Call 988</a><a class="b soft" href="sms:988">Text 988</a>${b('unsafe', a.back ? 'I’m safe. Keep what I wrote' : 'I’m safe. I was venting', { cls: 'link' })}`,
   });
   ACT.unsafe = () => { const f = UI.args && UI.args.back; if (f) { UI.close(); return f(); } Ray.say('ray', 'Okay. Thanks for telling me straight. Vent as much as you like. The task can wait, or we can do two quiet minutes of it. Your call.', { quick: true, acts: [{ do: 'start', mins: 2 }, { do: 'rest', mins: 20 }] }); C.save(); UI.open('coach'); };
+
+  // ================================================================ the first thing they see each day
+  const said = (q, cls) => `<figure class="quote ${cls || ''}"><blockquote>${esc(q.text)}</blockquote><figcaption>${q.url ? `<a href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">${esc(q.by)}</a>` : esc(q.by)}</figcaption></figure>`;
+  const greeting = () => { const m = C.minuteOf(C.now(), C.today()), n = Ray.me(); return `${m < 720 ? 'Good morning' : m < 1020 ? 'Good afternoon' : 'Good evening'}${n ? ', ' + esc(n) : ''}`; };
+  /** Their own line, big, then what Ray saw them do, then the day's quote. One press and they're working. */
+  SHEETS.morning = a => {
+    const t = C.pick(), own = Ray.line(0), n = (t && C.bigOf(C.day()) === t && (C.day().plan || {}).len) || S.main.set.len;
+    return {
+      cls: 'mid morning', title: greeting(), lead: '<span class="orb" aria-hidden="true"></span>',
+      tools: Voice.can ? `<button type="button" class="ib" data-a="hearday" aria-label="Hear it">${icon('sound')}</button>` : '',
+      body: `${own ? `<p class="mine">${esc(own)}</p>` : ''}<p class="big">${esc(Ray.morning())}</p>${said(Ray.quoteFor())}
+        ${a.ask ? `<form class="mix" data-f="callme"><label class="vh" for="callme">What should I call you?</label><input id="callme" maxlength="40" placeholder="What should I call you?" autocomplete="given-name"><button class="ib" aria-label="That’s me">${icon('check')}</button></form>` : ''}
+        ${t ? `<p class="dim">Today: ${esc(cut(t.title, 90))}</p>` : ''}`,
+      foot: (t ? b('startthis', `Start ${n} minutes`, { x: t.id, cls: 'go', icon: 'play', focus: true }) : b('swap', 'Pick today’s one thing', { cls: 'go', focus: true })) + b('close', 'Look around first', { cls: 'soft' }),
+      gone: () => { if (Voice.talking) Voice.hush(); const i = UI.$('#callme'); if (i && i.value.trim()) S.main.set.me = i.value.trim().slice(0, 40); C.edit().greeted = C.now(); C.save(); },
+    };
+  };
+  ACT.hearday = () => { if (Voice.talking) return Voice.hush(); const n = Ray.me(), q = Ray.quoteFor(); Voice.say([greetingPlain(n), Ray.line(0), Ray.morning(), q.by === 'Your playbook' ? `From your playbook. ${q.text}` : `${q.by} said: ${q.text}`].filter(Boolean).join(' ')); };
+  const greetingPlain = n => (n ? `Hey ${n}.` : 'Hey.');
+  FORM.callme = f => { const v = f.querySelector('input').value.trim(); if (!v) return; S.main.set.me = v.slice(0, 40); UI.args.ask = false; C.save(); UI.draw(); App.refresh(); };
+
+  // ================================================================ how Ray sounds
+  const HELLO = { warm: 'One thing today, and I’ll keep the time. I like your chances.', straight: 'One thing today. Start it, then we’ll talk.', hype: 'This is your day. One thing, five minutes, let’s go get it!', hard: 'You know what today’s thing is. So do I. Start it.' };
+  const sample = () => Voice.say(`Hey${Ray.me() ? ' ' + Ray.me() : ''}. ${HELLO[S.main.set.tone] || HELLO.warm}`);
+  const rayVoice = () => {
+    const s = S.main.set;
+    return `<div class="fld"><span class="lab" id="stone">Style</span><div role="group" aria-labelledby="stone">${chips('settone', [['warm', 'Warm'], ['straight', 'Straight'], ['hype', 'Loud'], ['hard', 'Tough love']], s.tone)}</div></div>
+      ${Voice.can ? `<div class="fld"><span class="lab" id="svo">Voice. Tap one to hear it</span><div role="group" aria-labelledby="svo">${chips('setvoice', [['', 'My Claude voice'], ['buttery', 'Buttery'], ['airy', 'Airy'], ['glassy', 'Glassy'], ['rounded', 'Rounded']], s.voice)}</div></div>
+      <div class="fld"><span class="lab" id="spa">Pace</span><div role="group" aria-labelledby="spa">${chips('setpace', [[0.85, 'Slow'], [1, 'Normal'], [1.15, 'Quick'], [1.3, 'Fast']], s.pace)}</div></div>
+      <label class="sw"><span><b>Read answers out loud</b></span><input type="checkbox" role="switch" data-s="speak"${s.speak ? ' checked' : ''}><i></i></label>` : Voice.none ? `<p class="dim">${Ray.NAME} can’t talk out loud here. Open this page in Chrome or Edge on a computer to pick a voice.</p>` : ''}`;
+  };
+  SHEETS.voice = () => ({ cls: 'mid', title: `How ${Ray.NAME} sounds`, body: rayVoice(), foot: b('stuck', `Back to ${Ray.NAME}`, { cls: 'go' }), gone: () => { if (Voice.talking) Voice.hush(); } });
+  ACT.voice = () => UI.open('voice');
+  ACT.setpace = el => { S.main.set.pace = +el.dataset.x; C.save(); UI.draw(); sample(); };
 
   // ================================================================ the bell
   SHEETS.time = a => {
@@ -351,10 +385,11 @@
           <div class="row">${b('remind', 'Set a daily reminder', { cls: 'soft', icon: 'cal' })}${inst === 'available' ? b('install', 'Keep it as an app', { cls: 'soft' }) : inst === 'installed' ? b('install', 'Open the app', { cls: 'soft' }) : ''}</div></section>
         <section><h3>Your hours</h3><div class="three">${time('wake', 'Up around')}${time('wind', 'Winding down')}${time('bed', 'In bed by')}</div></section>
         <section><h3>Sessions</h3><span class="lab" id="slen">Start with</span><div role="group" aria-labelledby="slen">${mins('setlen', lens, s.len)}</div>${sw('sound', 'Bells', 'When you start, when time’s up, when you win', s.sound)}</section>
-        <section><h3>${Ray.NAME}</h3><span class="lab" id="stone">Talks to you</span><div role="group" aria-labelledby="stone">${chips('settone', [['warm', 'Warm'], ['straight', 'Straight'], ['hype', 'Loud']], s.tone)}</div>
+        <section><h3>${Ray.NAME}</h3><div class="fld"><label class="lab" for="s-me">What ${Ray.NAME} calls you</label><input id="s-me" data-s="me" maxlength="40" value="${esc(s.me)}" autocomplete="given-name"></div>${rayVoice()}
           <div class="fld"><label class="lab" for="s-why">Why this matters to you. ${Ray.NAME} will remind you.</label><textarea id="s-why" data-s="why" rows="2" maxlength="300">${esc(s.why || s.line)}</textarea></div>
-          ${Voice.can ? sw('speak', 'Read answers out loud', '', s.speak) + `<span class="lab" id="svo">Voice</span><div role="group" aria-labelledby="svo">${chips('setvoice', [['', 'Mine'], ['buttery', 'Buttery'], ['airy', 'Airy'], ['glassy', 'Glassy'], ['rounded', 'Rounded']], s.voice)}</div>` : ''}
+          ${S.coach.about.length ? `<div class="fld"><span class="lab">What ${Ray.NAME} remembers about you</span><ul class="lines own">${S.coach.about.map(x => `<li><span>${esc(x.text)}</span><button type="button" class="ib tiny" data-a="unkeep" data-x="${esc(x.id)}" aria-label="Forget: ${esc(cut(x.text, 60))}">${icon('x')}</button></li>`).join('')}</ul></div>` : ''}
           ${S.coach.msgs.length ? b('forget', 'Clear our conversations', { cls: 'link' }) : ''}</section>
+        <section><h3>Your lines</h3><p class="dim">Who you are, in your words. The first one greets you every day, and they come back when you finish something.</p><ul class="lines own">${s.lines.map((x, i) => `<li><span>${esc(x)}</span>${i ? b('topline', 'Make it first', { x: i, cls: 'link' }) : ''}<button type="button" class="ib tiny" data-a="noline" data-x="${i}" aria-label="Remove: ${esc(cut(x, 60))}">${icon('x')}</button></li>`).join('')}</ul><form class="mix" data-f="line"><label class="vh" for="s-line">Add a line</label><input id="s-line" maxlength="140" placeholder="I’m the type of person who…" autocomplete="off"><button class="ib" aria-label="Add it">${icon('plus')}</button></form></section>
         <section><h3>The view</h3>${sw('calm', 'Calm scene', 'A still picture, no movement', s.calm)}${sw('dark', 'Keep the page dark', 'Otherwise it brightens with the sun', s.theme === 'dark')}</section>
         <section><h3>What pulls you away</h3><p class="dim">For the drift button, and for the Day winner blocker if you use it.</p><ul class="tags">${s.sites.map(x => `<li>${esc(x)}<button type="button" class="ib tiny" data-a="nosite" data-x="${esc(x)}" aria-label="Remove ${esc(x)}">${icon('x')}</button></li>`).join('')}</ul><form class="mix" data-f="site"><label class="vh" for="s-site">Add a site</label><input id="s-site" maxlength="80" placeholder="example.com" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ib" aria-label="Add it">${icon('plus')}</button></form>${s.sites.length ? b('copysites', 'Copy the list', { cls: 'link' }) : ''}</section>
         <section><h3>Someone to tell</h3><p class="dim">Nothing is ever sent for you. This writes the message, you send it.</p><div class="fld"><label class="lab" for="s-pName">Who</label><input id="s-pName" data-s="pName" maxlength="60" value="${esc(s.pName)}" autocomplete="off"></div>${b('report', 'Copy today for them', { cls: 'soft' })}</section>
@@ -363,8 +398,13 @@
   };
   ACT.settings = () => UI.open('settings');
   ACT.setlen = el => { S.main.set.len = +el.dataset.x; C.save(); UI.draw(); App.refresh(); };
-  ACT.settone = el => { S.main.set.tone = el.dataset.x; C.save(); UI.draw(); };
-  ACT.setvoice = el => { S.main.set.voice = el.dataset.x; C.save(); UI.draw(); Voice.say('Morning. One thing today, and I’ll keep the time.'); };
+  ACT.settone = el => { S.main.set.tone = el.dataset.x; C.save(); UI.draw(); sample(); };
+  ACT.setvoice = el => { S.main.set.voice = el.dataset.x; C.save(); UI.draw(); sample(); };
+  const relines = l => { const old = S.main.set.lines; S.main.set.lines = l; C.save(); UI.draw(); App.refresh(); return { run: () => { S.main.set.lines = old; C.save(); UI.draw(); App.refresh(); } }; };
+  ACT.noline = el => { const n = +el.dataset.x; UI.toast('Taken out.', relines(S.main.set.lines.filter((x, i) => i !== n))); };
+  ACT.topline = el => { const l = S.main.set.lines, n = +el.dataset.x; relines([l[n], ...l.filter((x, i) => i !== n)]); };
+  FORM.line = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v || Ray.danger(v)) return v && UI.open('safe'); i.value = ''; if (!S.main.set.lines.includes(v)) relines([...S.main.set.lines, v].slice(-20)); };
+  ACT.unkeep = el => { const old = S.coach.about; Ray.unkeep(el.dataset.x); C.save(); UI.draw(); UI.toast('Forgotten.', { run: () => { S.coach.about = old; C.save(); UI.draw(); } }); };
   ACT.forget = () => { const old = C.clone(S.coach.msgs); S.coach.msgs = []; C.save(); UI.draw(); UI.toast('Cleared.', { run: () => { S.coach.msgs = old; C.save(); UI.draw(); } }); };
   ACT.nosite = el => { S.main.set.sites = S.main.set.sites.filter(x => x !== el.dataset.x); C.save(); UI.draw(); };
   FORM.site = f => { const i = f.querySelector('input'), v = i.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0]; if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) return UI.toast('That doesn’t look like a site, like example.com.'); i.value = ''; if (!S.main.set.sites.includes(v)) S.main.set.sites.push(v); C.save(); UI.draw(); };
