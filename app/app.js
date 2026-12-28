@@ -127,7 +127,7 @@
       top = dateLine() + title('Day off') + lead(d.fun || 'Nothing to do here today. The sky’s only for looking at.'); act = `<div class="do">${b('swap', 'I want to do something anyway', { cls: 'ghost' })}${C.ahead().length ? b('day', 'See what’s next', { cls: 'ghost', x: C.nextOpen() }) : ''}</div>`;
     } else if (st === 'won') {
       const big = C.bigOf(d), w = C.worked(d), more = C.openOf(d).sort(C.byTime)[0]; key += more ? more.id : '';
-      top = dateLine() + title('You won today') + lead([big ? `“${short(big.title)}” is done.` : 'Everything on today is done.', w >= 1 ? `${C.dur(w)} of focus.` : '', more ? 'Anything else is extra.' : ''].filter(Boolean).join(' '));
+      top = dateLine() + title('You won today') + (Ray.lineNow() ? `<p class="lead own">${esc(Ray.lineNow())}</p>` : '') + lead([big ? `“${short(big.title)}” is done.` : 'Everything on today is done.', w >= 1 ? `${C.dur(w)} of focus.` : '', more ? 'Anything else is extra.' : ''].filter(Boolean).join(' '));
       const fin = b('finish', 'Finish the day', { cls: more && !evening() ? 'ghost' : 'go main', icon: 'moon' }), ex = more ? b('startthis', `Next: ${esc(cut(short(more.title), 34))}`, { x: more.id, cls: evening() ? 'ghost' : 'go main', icon: 'play' }) : ''; act = `<div class="do">${evening() ? fin + ex : ex + fin}</div>` + links([['share', 'Share this sunrise'], ['swap', 'Pick another one thing']]);
       if (big && big.whole && !big.sorted) act = `<div class="do">${b('restof', `Put the rest on ${esc(C.near(C.nextOpen()))}`, { x: big.id + '|next', cls: 'go main' })}${ghost('restof', 'Later', '', big.id + '|later')}${ghost('restof', 'That was all of it', '', big.id + '|done')}</div>`;
     } else if (st === 'welcome' || st === 'empty') {
@@ -178,10 +178,13 @@
     if (st === 'welcome' || st === 'empty') return 'Not sure what today’s about? Tell me everything on your mind and I’ll find the one thing in it.';
     if (st === 'back') return 'No catching up to do. One small piece today and you’re back in it.';
     if (late()) return `It’s late. ${s} will go better after sleep, and I can help you put it down.`;
-    if (w >= 1) return `${C.dur(w)} in. Stuck, or do you want a push?`;
-    return `${s} not moving? Tap what’s in the way, or just tell me.`;
+    const n = Ray.me();
+    if (w >= 1) return `${C.dur(w)} in${n ? ', ' + n : ''}. Stuck, or do you want a push?`;
+    return `${n ? n + ', is ' : ''}${s} not moving? Tap what’s in the way, or just tell me.`;
   }
-  const rayCard = () => `<header><span class="orb" aria-hidden="true"></span><h2>${Ray.NAME}</h2></header><p class="hello">${esc(hello())}</p>${st === 'won' ? `<div class="row">${b('pickfor', C.pick(C.nextOpen()) ? 'Change it' : 'Pick it now', { x: C.nextOpen(), cls: 'soft' })}</div>` : st === 'closed' || st === 'off' || !C.pick() ? `<div class="row">${b(st === 'closed' ? 'dumplater' : 'dump', st === 'closed' ? 'Clear my head' : 'Tell Ray everything', { cls: 'soft', icon: 'talk' })}</div>` : Sheets.wallGrid()}
+  /** The day's quote stays put after the pop-up that brought it is gone. */
+  const saying = () => { const q = Ray.quoteFor(); return `<p class="saying">“${esc(q.text)}” <span>${esc(q.by)}</span></p>`; };
+  const rayCard = () => `<header><span class="orb" aria-hidden="true"></span><h2>${Ray.NAME}</h2></header><p class="hello">${esc(hello())}</p>${/^(opening|welcome|closed)$/.test(st) ? '' : saying()}${st === 'won' ? `<div class="row">${b('pickfor', C.pick(C.nextOpen()) ? 'Change it' : 'Pick it now', { x: C.nextOpen(), cls: 'soft' })}</div>` : st === 'closed' || st === 'off' || !C.pick() ? `<div class="row">${b(st === 'closed' ? 'dumplater' : 'dump', st === 'closed' ? 'Clear my head' : 'Tell Ray everything', { cls: 'soft', icon: 'talk' })}</div>` : Sheets.wallGrid()}
       <form class="mix" data-f="talk"><label class="vh" for="ask">Tell ${Ray.NAME} what’s going on</label><input id="ask" maxlength="2000" placeholder="${Voice.mic ? 'Or say it' : 'Or type it'}" autocomplete="off">${mic('ask', true)}<button class="ib send" aria-label="Send">${icon('send')}</button></form>`;
 
   function marble(k, type) {
@@ -234,7 +237,7 @@
     if (k !== lastDay) { lastDay = k; night = ''; heroKey = ''; refresh(2000); }
     if (scene && !showing) paint(scene.state.T);
     if (T && !C.stale(T)) { clockFace(); if (T.run) { light(); if (T.target && C.elapsed(T) >= T.target && !UI.sheet) ring(T); } }
-    if (m !== lastMin) { lastMin = m; refresh(); nudge(); }
+    hail(); if (m !== lastMin) { lastMin = m; refresh(); nudge(); }
   }
   /** When a press really happened, even if a busy computer only gets round to it later. */
   const pressed = e => { const n = performance.now(), t = e.timeStamp; return t > 0 && t <= n && n - t < 5000 ? t : n; };
@@ -255,6 +258,15 @@
     const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) return;
     UI.open('nudge'); cover();
   }
+  /** The first time they open the page each day, their own line comes to meet them. Once, and never over something they're in the middle of. */
+  let hailed = '';
+  function hail() {
+    const k = C.today(), d = C.day(); if (hailed === k || !opened || !C.saver.sure || window.DAY_HUSH) return;
+    if (st === 'welcome' || d.greeted || d.closed || d.off || S.main.timer || C.level(d) || evening()) { hailed = k; return; }      // new here, or the day is already under way
+    if (showing || UI.sheet || document.hidden || minute() < 300 || C.now() - wokeAt < 1200) return;
+    const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) return;
+    hailed = k; UI.open('morning', { ask: !Ray.me() }); cover();
+  }
   function notify(text) { try { if (desk && desk.notification) Promise.resolve(desk.notification.show({ body: text })).catch(() => {}); } catch (e) { /* only when installed */ } }
 
   // ================================================================ the moments
@@ -268,13 +280,13 @@
   }
   const back = (before, ms) => { const f = C.undo(before); return { run: () => { f(); App.refresh(ms); } }; };
   async function win(before) {
-    const undo = before && back(before, 1200); st = 'won'; Sound.win(); const to = evening() ? 1.36 : 1;
+    const undo = before && back(before, 1200); st = 'won'; Sound.win(); $('#shout').textContent = Ray.lineNow(); const to = evening() ? 1.36 : 1;
     await moment(async () => { if (!scene) return; scene.pulse(1); setTimeout(() => { if (scene) UI.sparks(...sunSpot(to)); }, 2100); await scene.go(to, App.still ? 0 : 3400, paint); await pause(App.still ? 0 : 1100); });
-    if (scene) { scene.pulse(0); scene.set({ T: to }); } heroKey = ''; refresh(); UI.announce('You won today.'); if (undo) UI.toast('Done.', undo); opens();
+    if (scene) { scene.pulse(0); scene.set({ T: to }); } heroKey = ''; refresh(); UI.announce('You won today. ' + Ray.lineNow()); if (undo) UI.toast('Done.', undo); opens();
   }
   async function sunset(before) {
     const undo = before && back(before, 1800);
-    Sound.hum(''); Sound.night(); night = '';
+    Sound.hum(''); Sound.night(); night = ''; $('#shout').textContent = '';
     await moment(async () => { if (!scene) return; const T = scene.state.T; scene.set({ own: stars(), home: 1, night: 1 }); if (T < 1) scene.set({ T: clamp(2 - T, 1.36, 1.78) }); await scene.go(1.95, App.still ? 0 : 5200, paint); });
     if (scene) scene.set({ T: 1.95 }); heroKey = ''; refresh(); UI.announce('Day finished.'); if (undo) UI.toast('Day finished.', undo);
   }
@@ -306,7 +318,7 @@
       if (f.k !== k) { C.move(id, k, { big: f.t.big && !C.bigOf(C.day(k)) }); f = C.find(id); }
       f.t.done = C.now(); const d = C.edit(k); if (d.now === id) d.now = ''; C.save(true);
       if (!had2 && C.level(d) === 2) return win(before);                          // the big moment once a day, not for every small thing after it
-      Sound.done(); refresh(1400); UI.draw(); UI.toast('Done.', back(before)); opens();
+      Sound.done(); refresh(1400); UI.draw(); UI.toast(['Done.', Ray.lineNow()].filter(Boolean).join(' '), back(before)); opens();
     },
     rest(mins) { C.aside(); if (S.main.timer) { App.moved(S.main.timer, false); C.end(); } Sound.hum(''); C.begin(null, mins, 'rest'); C.save(true); refresh(1500); },
     postpone(t) { const before = C.snapshot(), to = C.nextOpen(); C.aside(); if (S.main.timer) C.end(); C.move(t.id, to, { big: t.big && !C.bigOf(C.day(to)) }); C.save(true); refresh(); UI.toast(`Moved to ${C.near(to)}.`, back(before)); },

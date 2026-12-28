@@ -38,6 +38,8 @@ A day in the app:
 - **One screen, no tabs.** The one thing on top, then Today, Ray, Your suns, Coming up and Later. Everything else is a pop-up.
 - **A landscape drawn live**, with real light, weather, seasons, moon phase and visitors (a canoe, a deer, a whale). Every date has its own named sky. Six places open up as suns add up: Cabin Lake (0), The Coast (3), Red Mesa (7), High Pines (14), City Water (25), Above the Clouds (40).
 - **Ray the coach.** Instant answers for the common walls, then a real answer from Claude that knows today's task, the hour and the due date. Warm, straight or loud. Can listen and read answers out loud.
+- **A Ray who knows you.** The first open each day shows your own line (“I’m the type of person who destroys my tasks.”), something you really did, and a quote from Grant Lannin, who taught the productivity course, or from your playbook. Your line fills the sky when you win the day and comes back with every finished task. Ray uses your name and remembers what you tell him. Change your lines, and forget anything he remembers, in Settings.
+- **How Ray sounds**: four styles (warm, straight, loud, tough love), five voices and four speeds. Tap one to hear it. Out loud works in Chrome and Edge on a computer, not in Safari, Firefox or the phone apps.
 - **Pop-ups that find you**: time's up, break's over, ready to finish the day.
 - **Extras**: tell Ray everything on your mind and it sorts it, make a task smaller, park a thought while working, "I drifted", share today's sunrise as a picture, a daily calendar reminder, a copy of all your days you can save and bring back.
 - **Works without its extras.** No Claude, no 3D graphics, no connection, no motion: the page still does its job.

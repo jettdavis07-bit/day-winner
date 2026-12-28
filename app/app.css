@@ -288,6 +288,16 @@ dialog.sheet::backdrop { background: rgba(3, 15, 20, .6); }
 @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 .lines li { padding: 13px 0; border-top: 1px solid var(--line); } .lines b, .lines span { display: block; } .lines b { font-size: 1.12rem; } .lines span { color: var(--soft); }
 
+/* their own lines, and the day's quote */
+.mine { font-size: clamp(1.75rem, 1.3rem + 1.9vw, 2.5rem); font-weight: 750; line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.quote, .bd > .quote { margin: 16px 0 0; padding: 14px 18px; border-radius: 18px; background: var(--card2); } .quote blockquote { margin: 0; font-size: 1.12rem; font-weight: 600; line-height: 1.4; } .quote figcaption { margin-top: 4px; color: var(--soft); font-size: 15px; } .quote a { color: inherit; text-underline-offset: 4px; }
+.saying { margin: 0 0 14px; line-height: 1.42; color: var(--soft); } .saying span { white-space: nowrap; font-weight: 600; }
+.saying span::before { content: "· "; }
+.lead.own { font-weight: 700; }
+.lines.own li { display: flex; align-items: center; gap: 10px; padding: 4px 0; } .lines.own li:first-child { border-top: 0; } .lines.own span { color: inherit; } .lines.own li > span { flex: 1; min-width: 0; } .lines.own .b { flex: none; white-space: nowrap; }
+.shout { position: absolute; z-index: 3; left: max(32px, calc(50% - 620px)); top: 16vh; max-width: min(640px, calc(100% - 64px)); padding: 18px 28px 20px; border-radius: 30px; background: var(--pill); color: #fff; font-size: clamp(1.9rem, 1.3rem + 2.6vw, 3.3rem); font-weight: 750; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .5s; }
+.moment .shout:not(:empty) { opacity: 1; visibility: visible; transition-delay: .5s; }
+
 /* suns, sharing, settings */
 .marbles { display: flex; flex-wrap: wrap; gap: 14px 12px; } .marbles li { display: grid; justify-items: center; gap: 6px; width: 62px; font-size: 14px; color: var(--soft); text-align: center; } .marbles .marble { width: 52px; max-width: none; }
 .places { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
@@ -339,6 +349,7 @@ label.file { position: relative; overflow: hidden; cursor: pointer; } label.file
   .do .split { flex: 1 1 100%; } .do .split .main { flex: 1; } .do > .main { flex: 1 1 100%; }
   .do > .ghost { flex: 1 1 auto; min-height: 52px; padding-inline: 14px; }
   .links { gap: 0 20px; }
+  .shout { left: 20px; max-width: calc(100% - 40px); top: 12vh; padding: 14px 20px 16px; }
   .lens { padding-right: 4px; } .lens .b { min-width: 44px; padding: 4px 6px; } .lens > span { margin: 0 10px 0 4px; }
   .one { flex-wrap: wrap; border-radius: 30px; } .one > input { flex: 1 1 60%; } .one > .go { flex: 1 1 100%; }
   .wrap { grid-template-columns: 1fr; grid-template-areas: "note" "today" "ray" "suns" "ahead" "later"; grid-template-rows: none; padding: 0 12px; }

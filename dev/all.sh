@@ -21,6 +21,7 @@ t_even2.py
 t_coach1.py
 t_coach2.py
 t_coach3.py
+t_ray.py
 t_days1.py
 t_days2.py
 t_days3.py

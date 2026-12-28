@@ -19,8 +19,11 @@ So the bar is a polished app you'd pay for, and the test for every change is: do
 - One pop-up at a time. The evening pop-up asks once, takes no for an answer, and can be finished without typing a word.
 - Nothing is ever lost or reset. No streaks that break, no red, no "missed", no debt. Suns only add up. Two cloudy days a week are free. Coming back after a gap is the warmest screen in the app.
 - "Showed up" (a sun) and "won the day" (the big task got done, a full sun) are separate.
+- Ray gets personal, because the owner asked for it (December 27, 2026): the first open of the day shows their own line about who they are, something true they did, and a quote. Their line comes back when they finish something. It’s one press to start from there, it never shows twice in a day, and it never saves anything until it’s closed.
+- A quote with a person’s name on it is word for word from something they published, with its link beside it in `coach.js`. Notes from the owner’s course playbook are marked “Your playbook”. Ray himself never quotes anyone.
+- Ray remembers only what they told him about themselves, never anything heavy, says so when he does, and every note can be deleted in Settings.
 - No coins, badges, levels, confetti cannons, leaderboards, fake urgency or fake numbers.
-- Words: plain, warm, short, specific, a little dry. Sentence case. Never "should", "must", "have to", "need to", "just do it", "no excuses", "you've got this". No guilt, no health claims, no slogans, no emoji. No em dashes and no semicolons in anything people read. Curly quotes and apostrophes (’ “ ”) in the interface.
+- Words: plain, warm, short, specific, a little dry. Sentence case. Never "should", "must", "have to", "need to", "just do it", "no excuses", "you've got this". No guilt, no health claims, no emoji. No slogans either, except their own lines and the day’s quote. No em dashes and no semicolons in anything people read. Curly quotes and apostrophes (’ “ ”) in the interface.
 - Ray says at most 45 words, always ends in something to tap, never writes anyone's homework, says it's an AI, and never gives a pep talk to someone in danger.
 
 ## Look
@@ -31,10 +34,10 @@ Hard floors: works at 360 px wide with no sideways scroll, text contrast 4.5:1 (
 ## Files in `app/` (this is what ships, plain readable code, no build step)
 - `scene.js` the landscape in WebGL. `DayScene.create(canvas,{fps})` gives `{ready,set({...}),go(T,ms,onframe),toward(T),pulse,rest,size,snap(state,w,h),prepare(place),start,stop,cost(),state}`. T is the time of day: 0 night, .22 first light, .42 sunrise, .65 golden morning, 1 full day, 1.35 golden evening, 1.55 sunset, 1.78 dusk, 2 night. Also `skyFor(date)` (every date has its own named sky, the same for everyone), `PLACES` (lake 0 suns, coast 3, desert 7, pines 14, city 25, above 40), `paletteAt(T,mood)`, seasons, visitors, moon phase. Falls back to a plain 2D drawing without WebGL.
 - `core.js` `window.Core`: the saved state `S = {main, days:{'2026-12-26':{tasks,blocks,...}}, coach}`, saving with a three-way merge, dates (a day runs until 4 am), the timer, picking the one task, suns and weeks, undo snapshots. The top of the file explains the documents.
-- `coach.js` `window.Ray`: the instant answers for each "wall", the real Claude answers (`ask`), parsing `[[go 5 | first move]]` buttons, sorting a brain dump, goodnight, danger words.
+- `coach.js` `window.Ray`: the instant answers for each "wall", the real Claude answers (`ask`), parsing `[[go 5 | first move]]` buttons, sorting a brain dump, goodnight, danger words, the daily quotes (`QUOTES`), their lines, the morning words, what Ray remembers (`[[remember | ...]]`).
 - `sound.js` `window.Sound`: everything you hear, made in the browser.
 - `ui.js` `window.UI`: safe drawing (`put`, always `esc` anything a person or Claude wrote), pop-ups (`UI.open(name,args)`, one `<dialog>`), toast with undo, `Voice` (speaking and dictation), press-and-hold, sparks. `ACT[name]` handles a press on `data-a="name"`, `FORM[name]` a submit on `data-f="name"`.
-- `sheets.js` every pop-up: coach, safe, time, rested, nudge, finish, pick, shrink, task, day, dump, suns, share, settings, remind.
+- `sheets.js` every pop-up: coach, morning, voice, safe, time, rested, nudge, finish, pick, shrink, task, day, dump, suns, share, settings, remind.
 - `app.js` the page: `where()` decides the state (opening, welcome, empty, ready, back, run, rest, won, closed, off), `hero()` draws the top, the cards sit under the horizon, `aim()` turns today's focus time into sunlight, `win()` and `sunset()` are the two big moments.
 - `app.css` one stylesheet. Phone up to 640 px, tablet up to 1040, then desktop.
 - `index.html` the skeleton. Class names that already mean something: .in .top .act .do .one .next .spot .big .note .lead1 .inl .is-*. Don't reuse them for new things.
@@ -49,6 +52,7 @@ Query for `p.open(...)`:
 - `now=2026-12-26T08:10` sets the page's clock (it keeps running). `p.later('2026-12-26T22:30')` jumps ahead, or run `SKIP(ms)` in the page.
 - `data=none` a brand new person, `data=lived` 18 days of made-up use, `data=user` days saved by the earlier version of the app: made up (`dev/example.js`), or real ones if someone has made `dev/fixture.js` (private: fine to test with, never commit it or copy its contents into app code, reports or pictures you point to), `data=kept` whatever the page last saved in this browser context (use it to test closing and reopening).
 - `claude=full` (default) everything available, `claude=off` a plain web page, `claude=db` only saving, or a list like `claude=db,user,tts`.
+- `greet=1` lets the morning pop-up come. Without it, it stays away so it can’t cover what a test is pressing.
 - `sync=1` freezes all motion for still pictures. Leave it off to test the real thing in real time. `nogl=1` no WebGL. `cached=1`, `dbwait=ms`, `dbfail=code`, `slow=ms`, `reply=text`, `samplefail=code`, `capwait=ms` bend the pretend services. `patch=` runs JS on the starting data (`store, dk, at, task, block` in scope).
 - In the page: `MOCK.store` what's saved, `MOCK.writes`, `MOCK.fail='unavailable'` makes saving fail, `MOCK.said` what was sent to Claude, `MOCK.files` downloads, `MOCK.cal` what's in the calendar (`calfail=code` and `calslow=ms` bend it), `MOCK.fire()` pretends another device changed the store, `SCENE` the live scene, `MARKS` load timings, `DAY_CLOCK()` the page's time.
 - Still pictures of only the scenery: `p.open('place=lake&T=.24,.46,1,1.55&date=2026-12-26&w=640&h=300&cols=2', page='scene.html')`, wait for `document.querySelectorAll('figure').length === 4`.

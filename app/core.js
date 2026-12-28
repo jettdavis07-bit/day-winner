@@ -53,12 +53,14 @@
     sites: ['instagram.com', 'tiktok.com', 'youtube.com', 'x.com', 'reddit.com', 'netflix.com', 'twitch.tv'],
     // new in this version
     len: 5, tone: 'warm', speak: false, voice: '', calm: false, hum: '', why: '', place: 'lake', cue: '',
+    // who they are to Ray: what to call them, the lines they live by (the first one greets them every day), how fast Ray talks
+    me: '', pace: 1, lines: ['I’m the type of person who destroys my tasks.', 'I’m the type of person who starts before I feel ready.', 'I do what I said I’d do.', 'I finish what I pick.'],
   };
   const TASK = { title: '', finish: '', first: '', place: '', at: '', mins: 30, kind: 'make', type: 'mover', big: false, done: null, due: '', note: '', setup: [], links: [], proj: '', clar: null, slips: 0 };
   const newTask = (title, o) => Object.assign({ id: uid() }, clone(TASK), { title }, o);
   const blankDay = () => ({ tasks: [], logs: [], blocks: [], energy: [], rests: [], drills: [], setup: {}, checks: {}, review: null, closed: null, result: '', ready: null, off: false, fun: '', fix: null, skipped: false });
   const blankMain = () => ({ v: 1, loops: [], parked: [], timer: null, stray: null, run: { start: '', len: 7 }, starter: '', tool: {}, projects: [], reports: [], once: [], set: clone(SET) });
-  const blankCoach = () => ({ v: 1, msgs: [], helped: {} });
+  const blankCoach = () => ({ v: 1, msgs: [], helped: {}, about: [] });      // about: what they've told Ray that's worth remembering
   const blank = id => id === 'main' ? blankMain() : id === 'coach' ? blankCoach() : blankDay();
   const known = id => id === 'main' || id === 'coach' || (id.startsWith('day-') && isDate(id.slice(4)));
 
@@ -68,7 +70,8 @@
     for (const k in base) if (Array.isArray(base[k]) && !Array.isArray(out[k])) out[k] = base[k];
     if (id === 'main') {
       out.set = Object.assign(clone(SET), isObj(out.set) ? out.set : {});
-      for (const k of ['spots', 'sites']) if (!Array.isArray(out.set[k])) out.set[k] = clone(SET[k]);
+      for (const k of ['spots', 'sites', 'lines']) if (!Array.isArray(out.set[k])) out.set[k] = clone(SET[k]);
+      out.set.lines = out.set.lines.filter(x => typeof x === 'string' && x.trim()); out.set.pace = Math.min(1.5, Math.max(0.7, +out.set.pace || 1));
       out.set.roll = Math.min(12, Math.max(0, +out.set.roll || 0));
       out.set.len = Math.min(180, Math.max(1, +out.set.len || 5));
       if (!isObj(out.run)) out.run = base.run;
@@ -78,7 +81,7 @@
     } else if (id !== 'coach') {
       out.tasks = out.tasks.filter(isObj).map(fillTask);
       out.blocks = out.blocks.filter(isObj);
-    } else { out.msgs = out.msgs.filter(m => isObj(m) && typeof m.text === 'string'); if (!isObj(out.helped)) out.helped = {}; }
+    } else { out.msgs = out.msgs.filter(m => isObj(m) && typeof m.text === 'string'); out.about = out.about.filter(m => isObj(m) && m.id && typeof m.text === 'string'); if (!isObj(out.helped)) out.helped = {}; }
     return out;
   }
   const text = v => (typeof v === 'string' ? v : v == null || typeof v === 'object' ? '' : String(v));
