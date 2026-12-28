@@ -97,12 +97,12 @@
   const announce = text => { const n = $('#live'); n.textContent = ''; setTimeout(() => { n.textContent = text; }, 60); };
 
   // ---------------------------------------------------------------- voice, both ways
-  let tts = null, ears = null, hear = null, quiet = 0;
+  let asked = false, tts = null, ears = null, hear = null, quiet = 0;
   const Voice = {
-    talking: false, get can() { return !!tts; }, get mic() { return !!ears; }, get hearing() { return hear ? hear.el.id : ''; },
+    talking: false, get can() { return !!tts; }, get none() { return asked && !tts; }, get mic() { return !!ears; }, get hearing() { return hear ? hear.el.id : ''; },
     async connect() {
       const use = window.claude && window.claude.use; if (!use) return;
-      Promise.resolve(use.call(window.claude, 'tts')).then(t => { tts = t; if (!t) return; t.onState(({ state }) => { Voice.talking = state === 'speaking'; App.voice(); }); App.voice(true); }).catch(() => {});
+      Promise.resolve(use.call(window.claude, 'tts')).then(t => { tts = t; asked = true; if (!t) return App.voice(true); t.onState(({ state }) => { Voice.talking = state === 'speaking'; App.voice(); }); App.voice(true); }).catch(() => {});
       Promise.resolve(use.call(window.claude, 'dictation')).then(d => {
         ears = d; if (!d) return;
         d.onPartial(({ text }) => { if (hear) { hear.el.value = hear.got + text; clearTimeout(quiet); } });
@@ -112,7 +112,7 @@
       }).catch(() => {});
     },
     say(text) {
-      if (!tts) return false; const o = { language: 'en' }; const v = Core.S.main.set.voice; if (v) o.voice = v;
+      if (!tts) return false; const o = { language: 'en', rate: Core.S.main.set.pace || 1 }; const v = Core.S.main.set.voice; if (v) o.voice = v;
       tts.speak(String(text).slice(0, 1900), o).catch(e => { Voice.talking = false; if (e && e.code === 'not_granted') { tts = null; App.voice(true); } else App.voice(); }); return true;
     },
     hush() { if (tts) try { tts.stop(); } catch (e) { /* already quiet */ } Voice.talking = false; App.voice(); },

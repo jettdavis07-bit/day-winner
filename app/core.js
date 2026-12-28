@@ -53,12 +53,14 @@
     sites: ['instagram.com', 'tiktok.com', 'youtube.com', 'x.com', 'reddit.com', 'netflix.com', 'twitch.tv'],
     // new in this version
     len: 5, tone: 'warm', speak: false, voice: '', calm: false, hum: '', why: '', place: 'lake', cue: '',
+    // who they are to Ray: what to call them, the lines they live by (the first one greets them every day), how fast Ray talks. lock: '', 'soft' or 'hard', for every session
+    me: '', pace: 1, lock: '', lines: ['I’m the type of person who destroys my tasks.', 'I’m the type of person who starts before I feel ready.', 'I do what I said I’d do.', 'I finish what I pick.'],
   };
-  const TASK = { title: '', finish: '', first: '', place: '', at: '', mins: 30, kind: 'make', type: 'mover', big: false, done: null, due: '', note: '', setup: [], links: [], proj: '', clar: null, slips: 0 };
+  const TASK = { title: '', finish: '', first: '', place: '', at: '', mins: 30, kind: 'make', type: 'mover', big: false, done: null, due: '', note: '', setup: [], links: [], subs: [], proj: '', clar: null, slips: 0 };      // subs: its steps, { id, text, done }. proj: the id of its project
   const newTask = (title, o) => Object.assign({ id: uid() }, clone(TASK), { title }, o);
   const blankDay = () => ({ tasks: [], logs: [], blocks: [], energy: [], rests: [], drills: [], setup: {}, checks: {}, review: null, closed: null, result: '', ready: null, off: false, fun: '', fix: null, skipped: false });
   const blankMain = () => ({ v: 1, loops: [], parked: [], timer: null, stray: null, run: { start: '', len: 7 }, starter: '', tool: {}, projects: [], reports: [], once: [], set: clone(SET) });
-  const blankCoach = () => ({ v: 1, msgs: [], helped: {} });
+  const blankCoach = () => ({ v: 1, msgs: [], helped: {}, about: [] });      // about: what they've told Ray that's worth remembering
   const blank = id => id === 'main' ? blankMain() : id === 'coach' ? blankCoach() : blankDay();
   const known = id => id === 'main' || id === 'coach' || (id.startsWith('day-') && isDate(id.slice(4)));
 
@@ -68,7 +70,8 @@
     for (const k in base) if (Array.isArray(base[k]) && !Array.isArray(out[k])) out[k] = base[k];
     if (id === 'main') {
       out.set = Object.assign(clone(SET), isObj(out.set) ? out.set : {});
-      for (const k of ['spots', 'sites']) if (!Array.isArray(out.set[k])) out.set[k] = clone(SET[k]);
+      for (const k of ['spots', 'sites', 'lines']) if (!Array.isArray(out.set[k])) out.set[k] = clone(SET[k]);
+      out.set.lines = out.set.lines.filter(x => typeof x === 'string' && x.trim()); out.set.pace = Math.min(1.5, Math.max(0.7, +out.set.pace || 1));
       out.set.roll = Math.min(12, Math.max(0, +out.set.roll || 0));
       out.set.len = Math.min(180, Math.max(1, +out.set.len || 5));
       if (!isObj(out.run)) out.run = base.run;
@@ -78,13 +81,14 @@
     } else if (id !== 'coach') {
       out.tasks = out.tasks.filter(isObj).map(fillTask);
       out.blocks = out.blocks.filter(isObj);
-    } else { out.msgs = out.msgs.filter(m => isObj(m) && typeof m.text === 'string'); if (!isObj(out.helped)) out.helped = {}; }
+    } else { out.msgs = out.msgs.filter(m => isObj(m) && typeof m.text === 'string'); out.about = out.about.filter(m => isObj(m) && m.id && typeof m.text === 'string'); if (!isObj(out.helped)) out.helped = {}; }
     return out;
   }
   const text = v => (typeof v === 'string' ? v : v == null || typeof v === 'object' ? '' : String(v));
   /** One odd field never stops the page from opening. Ids made up here are the same every time, so nothing looks changed. */
   const fillTask = (t, i) => {
     const o = Object.assign(clone(TASK), t); for (const k in TASK) if (typeof TASK[k] === 'string') o[k] = text(o[k]); else if (Array.isArray(TASK[k]) && !Array.isArray(o[k])) o[k] = [];
+    o.subs = o.subs.filter(x => isObj(x) && x.id && typeof x.text === 'string');
     if (!o.id) o.id = 'x' + (+i || 0) + o.title.slice(0, 24); o.mins = Math.max(1, +o.mins || 30); return o;
   };
 
@@ -309,7 +313,15 @@
     for (const q of Object.keys(S.days).sort().reverse()) if (q < k && q >= from) for (const t of openOf(S.days[q])) out.push({ t, k: q });
     return out;
   }
-  const projectTasks = () => S.main.projects.filter(p => !p.archived).flatMap(p => p.tasks.filter(t => !t.done).map(t => ({ t, p })));
+  const projectTasks = () => S.main.projects.filter(p => !p.archived).flatMap(p => p.tasks.filter(t => !t.done && !t.gone).map(t => ({ t, p })));
+  /** The project a task belongs to, or null. Older days may have saved its name instead of its id. */
+  const projOf = t => (t && t.proj && S.main.projects.find(p => p.id === t.proj || p.name === t.proj)) || null;
+  /** Everything in a project: what's waiting in it, what's on a day, and what's parked in Later. */
+  function inProject(p) {
+    const mine = t => projOf(t) === p, out = p.tasks.filter(t => !t.gone).map(t => ({ t, k: '' }));
+    for (const k of Object.keys(S.days).sort()) live(S.days[k]).filter(mine).forEach(t => out.push({ t, k }));
+    S.main.parked.filter(x => isObj(x.task) && mine(x.task)).forEach(x => out.push({ t: x.task, k: 'later' })); return out;
+  }
   const ahead = () => Object.keys(S.days).filter(k => k > today() && (live(S.days[k]).length || S.days[k].off)).sort();
   const nextOpen = k => { let q = plus(k || today(), 1); for (let i = 0; i < 60 && S.days[q] && S.days[q].off; i++) q = plus(q, 1); return q; };
 
@@ -337,7 +349,7 @@
   /** Lift a task out of wherever it lives. Parked thoughts turn into tasks on the way. */
   function lift(id) {
     const f = find(id);
-    if (f) { f.list.splice(f.list.indexOf(f.t), 1); return { t: f.t, k: f.k || '' }; }
+    if (f) { f.list.splice(f.list.indexOf(f.t), 1); if (f.p) f.t.proj = f.p.id; return { t: f.t, k: f.k || '' }; }
     const i = S.main.parked.findIndex(p => p.id === id); if (i < 0) return null;
     const p = S.main.parked.splice(i, 1)[0]; return { t: isObj(p.task) ? Object.assign(fillTask(p.task), { title: p.text, done: null }) : newTask(p.text, { id: p.id }), k: '' };
   }
@@ -356,6 +368,15 @@
     d.tasks.forEach(t => { t.big = t === here; }); d.now = ''; return here;
   }
   function add(title, k, o) { const t = newTask(title.trim().slice(0, 300), o), d = edit(k); if (t.big) d.tasks.forEach(q => { q.big = false; }); if (d.off) d.off = false; d.tasks[t.big ? 'unshift' : 'push'](t); return t; }
+  /** A step just got done, so the note about where to pick up is out of date. The next step takes over. */
+  function stepped(t) { const b = lastBlock(t.id); if (b && b.next) b.next = ''; }
+  function addProject(name) { const p = { id: uid(), name: name.trim().slice(0, 80), archived: false, tasks: [] }; S.main.projects.push(p); return p; }
+  /** Put a task in a project, or take it out with ''. One that was only waiting in a project waits in the new one, or in Later. */
+  function assign(id, pid) {
+    const f = find(id), to = S.main.projects.find(p => p.id === pid); if (!f) return; f.t.proj = to ? to.id : '';
+    if (!f.p || f.p === to) return; f.list.splice(f.list.indexOf(f.t), 1);
+    if (to) to.tasks.push(f.t); else S.main.parked.push({ id: f.t.id, text: f.t.title, t: now(), until: '', task: f.t });
+  }
   /** Let go of something. It stays in the record, out of sight, and can come back with undo. */
   function drop(id) { const f = find(id); if (f) { f.t.gone = now(); return true; } const i = S.main.parked.findIndex(p => p.id === id); if (i >= 0) { S.main.parked.splice(i, 1); return true; } return false; }
   const park = text => { const p = { id: uid(), text: text.trim().slice(0, 500), t: now(), until: '' }; S.main.parked.push(p); return p; };
@@ -363,7 +384,7 @@
   // ---------------------------------------------------------------- the timer
   const elapsed = t => t.segs.reduce((n, s) => n + s[1] - s[0], 0) + (t.run ? Math.max(0, now() - t.run) : 0);
   function begin(task, mins, kind) {
-    const t = { kind: kind || 'work', taskId: task ? task.id : '', title: task ? task.title : '', day: today(), target: mins * MIN, lock: '', place: '', t0: now(), segs: [], run: now(), rung: false };
+    const t = { kind: kind || 'work', taskId: task ? task.id : '', title: task ? task.title : '', day: today(), target: mins * MIN, lock: kind ? '' : S.main.set.lock, place: '', t0: now(), segs: [], run: now(), rung: false };
     S.main.timer = t; if (!S.main.run.start) S.main.run.start = today(); return t;
   }
   function hold(t) { t = t || S.main.timer; if (t && t.run) { t.segs.push([t.run, now()]); t.run = null; } }
@@ -378,7 +399,7 @@
     const raw = segs.reduce((n, s) => n + s[1] - s[0], 0), last = segs.length ? segs[segs.length - 1][1] : now();
     if (t.kind === 'rest') { if (raw >= MIN) edit(t.day).rests.push({ id: uid(), s: t.t0, e: last }); return null; }
     if (raw < 20000) return null;                                   // a mis-tap, not a session
-    const b = { id: uid(), taskId: t.taskId, title: t.title, s: t.t0, e: last, segs, mins: Math.max(1, Math.round(raw / MIN)), raw, planned: Math.round((t.target || 0) / MIN), place: t.place || '', status: o.status || 'partly', got: '', stands: '', thinking: '', next: o.next || '', other: '', proj: '', type: '', broke: !!t.broke, logged: true, wall: t.wall || '' };
+    const b = { id: uid(), taskId: t.taskId, title: t.title, s: t.t0, e: last, segs, mins: Math.max(1, Math.round(raw / MIN)), raw, planned: Math.round((t.target || 0) / MIN), place: t.place || '', status: o.status || 'partly', got: '', stands: '', thinking: '', next: o.next || '', other: '', proj: ((find(t.taskId) || {}).t || {}).proj || '', type: '', broke: !!t.broke, logged: true, wall: t.wall || '' };
     edit(t.day).blocks.push(b); return b;
   }
   /** Set an old unanswered timer aside, so starting something new doesn't answer for it. */
@@ -392,7 +413,23 @@
   /** The timer they're in now. An old one still waiting for "did you do it?" isn't it. */
   function current() { const t = S.main.timer; return t && !stale(t) ? t : null; }
 
+  /** 'soft' or 'hard' while this session is holding them to it. Once the bell goes, nothing does. */
+  function locked() { const t = current(); return t && t.kind !== 'rest' && /^(soft|hard)$/.test(t.lock) && t.target && elapsed(t) < t.target ? t.lock : ''; }
+
   // ---------------------------------------------------------------- what it all adds up to
+  /** Where the time went since a day: minutes by task and by project, and what pulled them away, most first. */
+  function spent(from) {
+    const tasks = new Map(), projects = new Map(), pulls = new Map(), more = (m, key, name, n, x) => { const o = m.get(key) || Object.assign({ name, n: 0 }, x); o.n += n; m.set(key, o); }, at = new Map(); let mins = 0;
+    for (const k in S.days) S.days[k].tasks.forEach(t => at.set(t.id, t)); S.main.projects.forEach(p => p.tasks.forEach(t => at.set(t.id, t))); S.main.parked.forEach(x => { if (isObj(x.task)) at.set(x.id, x.task); });
+    for (const k in S.days) if (k >= from && k <= today()) {
+      for (const b of S.days[k].blocks) {
+        const m = +b.mins || 0; if (!m) continue; const t = at.get(b.taskId), p = projOf(t || b); mins += m;
+        more(tasks, b.taskId || b.title, (t && t.title) || b.title || 'One real thing', m, { proj: p ? p.name : '' }); more(projects, p ? p.id : '', p ? p.name : 'No project', m, { id: p ? p.id : '' });
+      }
+      for (const l of S.days[k].logs) if (/^(drift|block)$/.test(l.type)) { const site = l.type === 'block', src = text(l.src); more(pulls, l.type + src, src || 'Didn’t say', 1, { site }); }
+    }
+    const list = m => [...m.values()].sort((a, b) => b.n - a.n); return { mins, tasks: list(tasks), projects: list(projects), pulls: list(pulls) };
+  }
   function totals() {
     const ks = Object.keys(S.days), all = ks.map(k => S.days[k]);
     return { suns: suns().length, won: ks.filter(k => k <= today() && level(S.days[k]) === 2).length, mins: all.reduce((n, d) => n + worked(d), 0), done: all.reduce((n, d) => n + d.tasks.filter(t => t.done).length, 0) };
@@ -408,7 +445,7 @@
     }
     const est = Object.values(S.days).flatMap(d => d.tasks.filter(t => t.done).map(t => [+t.mins, worked(d, t.id)])).filter(x => x[1] >= 3);
     if (est.length >= 4) { const r = est.reduce((s, x) => s + x[1], 0) / est.reduce((s, x) => s + x[0], 0); if (r > 1.25) out.push('Things take you about ' + (Math.round(r * 10) / 10) + ' times what you plan for them.'); else if (r < 0.75) out.push('You usually finish faster than you plan for.'); }
-    const pulls = {}; wk.forEach(d => d.logs.forEach(l => { if (l.type === 'drift' && l.src) pulls[l.src] = (pulls[l.src] || 0) + 1; }));
+    const pulls = {}; wk.forEach(d => d.logs.forEach(l => { if (/^(drift|block)$/.test(l.type) && l.src) pulls[l.src] = (pulls[l.src] || 0) + 1; }));
     const top = Object.entries(pulls).sort((a, b) => b[1] - a[1])[0]; if (top && top[1] >= 2) out.push(top[0] + ' pulled you away ' + top[1] + ' times this week.');
     return out;
   }
@@ -445,7 +482,7 @@
   window.Core = {
     S, saver, SET, MIN, HOUR, DAY, now, clone, uid, isDate, ymd, noon, plus, between, today, minuteOf, hm, clock, hmText, setting, fmt, longDay, near, dur, many,
     open, save, flush, onChange: f => ears.add(f), whole, load, merge, fill, dirty,
-    day, edit, live, bigOf, openOf, worked, byTime, level, suns, week, away, pick, find, lastBlock, leftovers, projectTasks, ahead, nextOpen, dueText, dueIn, ideas,
+    day, edit, live, bigOf, openOf, worked, byTime, level, suns, week, away, pick, find, lastBlock, leftovers, projectTasks, ahead, nextOpen, dueText, dueIn, ideas, projOf, inProject, addProject, assign, stepped, locked, spent,
     move, lift, drop, setBig, add, park, newTask, elapsed, begin, hold, resume, end, aside, stale, current, totals, notes, snapshot, undo, bringBack,
   };
 })();

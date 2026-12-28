@@ -38,8 +38,16 @@ A day in the app:
 - **One screen, no tabs.** The one thing on top, then Today, Ray, Your suns, Coming up and Later. Everything else is a pop-up.
 - **A landscape drawn live**, with real light, weather, seasons, moon phase and visitors (a canoe, a deer, a whale). Every date has its own named sky. Six places open up as suns add up: Cabin Lake (0), The Coast (3), Red Mesa (7), High Pines (14), City Water (25), Above the Clouds (40).
 - **Ray the coach.** Instant answers for the common walls, then a real answer from Claude that knows today's task, the hour and the due date. Warm, straight or loud. Can listen and read answers out loud.
+- **A Ray who knows you.** The first open each day shows your own line (“I’m the type of person who destroys my tasks.”), something you really did, and a quote from Grant Lannin, who taught the productivity course, or from your playbook. Your line fills the sky when you win the day and comes back with every finished task. Ray uses your name and remembers what you tell him. Change your lines, and forget anything he remembers, in Settings.
+- **How Ray sounds**: four styles (warm, straight, loud, tough love), five voices and four speeds. Tap one to hear it. Out loud works in Chrome and Edge on a computer, not in Safari, Firefox or the phone apps.
 - **Pop-ups that find you**: time's up, break's over, ready to finish the day.
 - **Extras**: tell Ray everything on your mind and it sorts it, make a task smaller, park a thought while working, "I drifted", share today's sunrise as a picture, a daily calendar reminder, a copy of all your days you can save and bring back.
+- **Projects, steps and links.** Later has a Projects button. A task can belong to a project, have steps to tick off, and carry links.
+- **Locks.** Next to the session length, and in Settings. Soft: stopping early takes a two-minute wait. Hard: no pause and no stop until the bell, and finishing early hands the time that's left to the next task. Off unless you choose one. The safe screen always takes it off.
+- **A blocker for Chrome and Edge** in [`blocker/`](blocker/). It shuts the sites on your list while a session runs and counts each time you try one. A page can't do that alone, so it has to be put in the browser once: [how](blocker/README.md).
+- **Where your time went.** Minutes by project and by task, sites you tried and times you drifted. Open it from Your suns.
+- **Walk me through it.** Under "I'm stuck": three short questions, then you start.
+- **Today's report.** After you finish the day, or from Settings. It writes the email, you read it, change it and send it from Gmail. The page never sends anything.
 - **Works without its extras.** No Claude, no 3D graphics, no connection, no motion: the page still does its job.
 
 **Tested** in a real browser with a pretend claude.ai around it, on phone, tablet and computer sizes: saving and two devices at once, bad connections, evenings and days off, keyboard only, very long titles, words readable against every sky, double taps, a held-down Enter key, random-tapping robots, and a rude browser extension. All of it passes. On a very busy computer a timing check can fail; run it again alone before believing it.
@@ -54,6 +62,8 @@ A day in the app:
 
 - [ ] Ray's voice, and talking to Ray with the microphone.
 - [ ] A real phone. Phone sizes are tested, a phone in a hand isn't.
+- [ ] The blocker against the live page. It was tested in a real Chromium with the test copy of the page. The live page's address (`*.claudeusercontent.com`) comes from Claude's documentation, not from trying it.
+- [ ] "Open it in Gmail" from the live page.
 - [ ] Notifications after "Keep it as an app".
 - [ ] The daily reminder on your phone. It goes straight in through Google Calendar: connect Google Calendar in claude.ai, add that Google account on the phone (Settings, Apps, Calendar, Calendar Accounts, Add Account), press "Put it in my calendar", and see that Apple’s Calendar app shows it and alerts.
 

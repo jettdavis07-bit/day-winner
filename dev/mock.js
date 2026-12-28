@@ -5,6 +5,7 @@
   addEventListener('unhandledrejection', e => console.error('PAGE REJECTION ' + ((e.reason && (e.reason.stack || e.reason.message || e.reason.code)) || e.reason)));
   let skew = 0; const p0 = performance.now(), t0 = P('now') ? new Date(P('now')).getTime() : 0;
   if (t0) window.DAY_CLOCK = () => t0 + skew + (performance.now() - p0); window.SKIP = ms => { if (!window.DAY_CLOCK) window.DAY_CLOCK = () => Date.now() + skew; skew += ms; };
+  if (!P('greet')) window.DAY_HUSH = true;      // the morning pop-up stays away unless a test asks for it with greet=1
   if (P('sync')) { window.DAY_SCENE_SYNC = true; if (!P('moving')) document.write('<style>html,*,*::before,*::after{animation:none!important;transition:none!important}</style>'); }
   if (P('nogl')) { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return /webgl/.test(k) ? null : g.call(this, k, ...a); }; }
   if (P('cold')) { const o = WebGLRenderingContext.prototype.shaderSource, r = Math.random(); WebGLRenderingContext.prototype.shaderSource = function (s, t) { return o.call(this, s, t + '\n// ' + r); }; }   // nothing cached, like a first visit
@@ -40,7 +41,7 @@
   const sample = async (input, o = {}) => { const text = typeof input === 'string' ? 'Open the course page and find the first question' : REPLY; M.said.push(input); await sleep(+P('slow', 700)); if (P('samplefail')) throw { code: P('samplefail'), message: 'x' }; let s = ''; for (const w of text.split(/(?<= )/)) { if (o.signal && o.signal.aborted) throw { code: 'cancelled' }; s += w; if (o.onText) o.onText({ text: s, delta: w }); await sleep(12); } return { text: s, truncated: false }; };
   sample.json = async () => { await sleep(600); if (P('samplefail')) throw { code: P('samplefail') }; return { say: 'The aid form has the only date you can’t move.', one: { title: 'Finish the scholarship form', first: 'Open the form and fill in your name', mins: 40, due: dk(2) }, small: [{ title: 'Text Mom back', mins: 5 }, { title: 'Pick up the prescription', mins: 20 }], later: ['New tires', 'Learn to cook something'] }; };
   let ttsState = null, dict = {};
-  const tts = { onState: f => { ttsState = f; }, async speak(t) { M.spoken = t; ttsState({ state: 'speaking' }); await sleep(2500); ttsState({ state: 'idle' }); }, stop() { ttsState({ state: 'idle' }); } };
+  const tts = { onState: f => { ttsState = f; }, async speak(t, o) { M.spoken = t; M.how = o; ttsState({ state: 'speaking' }); await sleep(2500); ttsState({ state: 'idle' }); }, stop() { ttsState({ state: 'idle' }); } };
   const dictation = { onPartial: f => { dict.p = f; }, onFinal: f => { dict.f = f; }, onState: f => { dict.s = f; }, async start() { await sleep(80); dict.s({ state: 'listening' }); await sleep(300); dict.p({ text: 'I keep ' }); await sleep(300); dict.p({ text: 'I keep opening it and closing' }); await sleep(300); dict.f({ text: 'I keep opening it and closing it again' }); }, async stop() { await sleep(20); dict.s({ state: 'idle' }); } };
   const downloads = { async save(f) { M.files.push(f); return {}; } }, desktop = { install: { state: async () => 'available', request: async () => {}, open: async () => {} } };
   // a calendar that takes a moment. calfail=code makes it refuse, MOCK.cal is what's in it
