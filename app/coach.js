@@ -27,10 +27,11 @@
     [/\b(code|build|app|website|project|script|bug|design)\b/i, 'Open the project and look at where you stopped'],
   ];
   const guess = title => (GUESS.find(g => g[0].test(title || '')) || [0, 'Open what you need for it and look at it for one minute'])[1];
-  /** Where to pick up: the note they left, else the first move they wrote, else a sensible guess. */
+  /** Where to pick up: the note they left, else the step they're on, else the first move they wrote, else a sensible guess. */
   function firstMove(t) {
     if (!t) return ''; const b = C.lastBlock(t.id);
-    return (b && b.next) || t.first || guess(t.title);
+    const l = t.subs || [], step = l.find(x => !x.done), next = step ? step.text : '';
+    return (b && b.next) || (l.some(x => x.done) && next) || t.first || next || guess(t.title);
   }
 
   // ---------------------------------------------------------------- the lines that greet them, and come back when they finish

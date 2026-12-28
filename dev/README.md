@@ -37,10 +37,13 @@ Hard floors: works at 360 px wide with no sideways scroll, text contrast 4.5:1 (
 - `coach.js` `window.Ray`: the instant answers for each "wall", the real Claude answers (`ask`), parsing `[[go 5 | first move]]` buttons, sorting a brain dump, goodnight, danger words, the daily quotes (`QUOTES`), their lines, the morning words, what Ray remembers (`[[remember | ...]]`).
 - `sound.js` `window.Sound`: everything you hear, made in the browser.
 - `ui.js` `window.UI`: safe drawing (`put`, always `esc` anything a person or Claude wrote), pop-ups (`UI.open(name,args)`, one `<dialog>`), toast with undo, `Voice` (speaking and dictation), press-and-hold, sparks. `ACT[name]` handles a press on `data-a="name"`, `FORM[name]` a submit on `data-f="name"`.
-- `sheets.js` every pop-up: coach, morning, voice, safe, time, rested, nudge, finish, pick, shrink, task, day, dump, suns, share, settings, remind.
+- `sheets.js` every pop-up: coach, walk (three questions, then start), morning, voice, safe, time, wait (the soft lock), rested, nudge, finish, pick, shrink, task, projects, project, day, dump, suns, hours, share, settings, report, remind.
 - `app.js` the page: `where()` decides the state (opening, welcome, empty, ready, back, run, rest, won, closed, off), `hero()` draws the top, the cards sit under the horizon, `aim()` turns today's focus time into sunlight, `win()` and `sunset()` are the two big moments.
 - `app.css` one stylesheet. Phone up to 640 px, tablet up to 1040, then desktop.
+- Locks: a session copies `set.lock` when it starts, `Core.locked()` says whether it still holds, and everything that could end a session early asks `App.held()` first. A new way out of a session has to ask too. `App.release()` takes the lock off, and the safe screen always calls it.
 - `index.html` the skeleton. Class names that already mean something: .in .top .act .do .one .next .spot .big .note .lead1 .inl .is-*. Don't reuse them for new things.
+
+`blocker/`, next to `app/`, is a browser add-on people install themselves. It isn't part of the published page. The two pass short notes as events on the page's document, described in `app.js` under "the blocker". It trusts nothing it hears: sites and times are checked in `blocker/rules.js`, and tries are checked again in `app.js`.
 
 It runs inside claude.ai. Its extras come from `await claude.use(name)`, which may take a minute and may give null: `db` and `user` (private saving), `sample` (ask Claude, on the viewer's account), `tts`, `dictation`, `downloads`, `desktop` (installed app), `mcp` (their Google Calendar, only for the daily reminder). Every one must be optional: the page has to be good without it. No requests to other sites except Google Fonts. No alert, confirm, prompt, print, service worker, `<a download>`.
 Data saved by the earlier version loads as is. Never rename or drop a field, never save anything just because the page was opened, never treat a cached copy as proof something is missing.
