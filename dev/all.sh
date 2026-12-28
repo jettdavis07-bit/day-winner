@@ -27,6 +27,8 @@ t_days2.py
 t_days3.py
 t_pop.py
 t_cal.py
+t_plan.py
+t_lock.py
 t_scroll.py 1280x631
 t_jump.py 1280x631
 t_ext.py

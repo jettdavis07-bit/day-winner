@@ -34,7 +34,8 @@
       body: `<div class="talk" id="talk">${list.length ? list.map(say).join('') : `<p class="ask">What’s in the way${t ? ` of “${esc(short(t.title))}”` : ''}?</p>`}
         ${live ? `<div class="msg ray live" id="livemsg" aria-busy="true">${live.text ? esc(live.text) : '<span class="dots">Thinking about yours</span>'}</div>` : ''}
         ${end && end.acts && end.acts.length ? `<div class="acts">${first ? `<p class="fm">First move: ${esc(low(first))}</p>` : ''}${end.acts.map((x, i) => b('ract', actLabel(x, t), { x: i, cls: i ? 'soft' : 'go', icon: actIcon[x.do] })).join('')}</div>` : ''}
-        ${show ? wallGrid() : b('walls', 'Something else is in the way', { cls: 'link' })}</div>`,
+        ${show ? wallGrid() : b('walls', 'Something else is in the way', { cls: 'link' })}
+        ${live ? '' : b('walk', 'Walk me through it, one question at a time', { cls: 'link' })}</div>`,
       foot: `<form class="say-row" data-f="talk"><label class="vh" for="say">Tell ${Ray.NAME} what’s going on</label><textarea id="say" rows="1" maxlength="2000" placeholder="${Voice.mic ? 'Say it or type it' : 'Tell me what’s going on'}" autocomplete="off"></textarea>${mic('say', true)}${live ? `<button type="button" class="ib send" data-a="hush" aria-label="Stop">${icon('stop')}</button>` : `<button class="ib send" aria-label="Send">${icon('send')}</button>`}</form>
         <p class="fine">${Ray.live ? `${Ray.NAME} is an AI. Longer answers use your own Claude account.` : `${Ray.NAME} is an AI helper with a short list of good moves.`}</p>`,
       gone: () => { if (ctl) { ctl.abort(); ctl = null; } live = null; if (Voice.talking) Voice.hush(); if (Voice.hearing === 'say') Voice.done(); const T = S.main.timer; if (T && T.asked) { delete T.asked; C.resume(); C.save(); } },
@@ -72,7 +73,7 @@
     }
     C.save(); redraw();
   }
-  function openCoach() { const T = C.current(); if (T && T.run && T.kind !== 'rest') { C.hold(); T.asked = 1; C.save(); } UI.open('coach'); }
+  function openCoach() { const T = C.current(); if (T && T.run && T.kind !== 'rest' && !C.locked()) { C.hold(); T.asked = 1; C.save(); } UI.open('coach'); }      // a locked session keeps its clock while they talk
   ACT.stuck = () => openCoach();
   ACT.wall = el => talk((Ray.wall(el.dataset.x) || {}).chip || 'I’m stuck', { wall: el.dataset.x });
   ACT.walls = () => { UI.args.more = true; UI.draw(); };
@@ -95,8 +96,61 @@
     UI.open(a.do === 'pick' ? 'pick' : 'dump');
   };
 
+  // ================================================================ getting unstuck, one question at a time
+  /** Each one ends with a first move and a start. `first` marks the answer that becomes the first move. */
+  const WALKS = [
+    { id: 'big', name: 'It’s too big', mins: 5, ask: [
+      { q: 'Which part of it do you keep picturing when you put it off?', ph: 'The part I keep picturing' },
+      { q: 'Forget that part for today. What’s one piece you could finish in five minutes?', ph: 'One small piece' },
+      { q: 'What do your hands do first?', ph: 'Open, find, write, click…', first: true }] },
+    { id: 'want', name: 'I don’t want to', mins: 10, ask: [
+      { q: 'What does it feel like when you think about starting?', chips: ['Boring', 'Stressful', 'Tiring', 'Annoying', 'Confusing'], ph: 'Or in your own words' },
+      { q: 'What gets easier tonight if ten minutes of it are done?', ph: 'Tonight I could…' },
+      { q: 'What do your hands do first?', ph: 'Open, find, write, click…', first: true }] },
+    { id: 'bad', name: 'It might turn out bad', mins: 5, ask: [
+      { q: 'What would a bad version of it look like? Be specific.', ph: 'It would have…' },
+      { q: 'Good, that’s the plan. A bad version can be fixed, a blank one can’t. What’s the roughest first line of it?', ph: 'The roughest first line' },
+      { q: 'Where are you going to put that line?', ph: 'Open the document and write it at the top', first: true }] },
+    { id: 'phone', name: 'I keep drifting off', mins: 10, ask: [
+      { q: 'What pulls you away most?', chips: ['My phone', 'Videos', 'Messages', 'Other tabs', 'My own head'], ph: 'Or something else' },
+      { q: 'Where can it be for the next ten minutes?', ph: 'In another room, closed, switched off' },
+      { q: 'And if it pulls anyway, what’s the one line or step you come back to?', ph: 'I come back to…', first: true }] },
+  ];
+  SHEETS.walk = a => {
+    const t = talkTask(), w = WALKS.find(x => x.id === a.id), n = a.n || 0, on = C.current() && C.current().kind !== 'rest';
+    if (!t) return { cls: 'mid', title: 'What’s it about?', body: '<p class="big">Pick the one thing first, and then we’ll take it apart.</p>', foot: b('swap', 'Pick one', { cls: 'go' }) };
+    if (!w) return { cls: 'mid', title: 'What’s it like right now?', body: `<p class="dim">Three short questions about “${esc(short(t.title))}”, then you start.</p><div class="walls">${WALKS.map(x => b('walkpick', x.name, { x: x.id, cls: 'wall' })).join('')}</div>` };
+    if (n >= w.ask.length) return {
+      cls: 'mid', step: 'end', title: 'That’s all you need', body: `<ul class="lines">${w.ask.map((q, i) => (a.said[i] ? `<li><span>${esc(q.q)}</span><b>${esc(a.said[i])}</b></li>` : '')).join('')}</ul>`,
+      foot: b('walkback', 'Back', { cls: 'link' }) + b('walkgo', on ? 'Back to it' : `Start ${w.mins} minutes`, { cls: 'go', icon: 'play', focus: true }),
+    };
+    const q = w.ask[n], v = a.said[n] || '';
+    return {
+      cls: 'mid', step: 'q' + n, title: esc(w.name), body: `<p class="dim">Question ${n + 1} of ${w.ask.length}</p><p class="ask" id="walkq">${esc(q.q)}</p>${q.chips ? chips('walkchip', q.chips.map(c => [c, c]), v) : ''}
+        <form class="mix" data-f="walk"><input id="walk${n}" data-m="now" data-focus maxlength="200" value="${esc(v)}" placeholder="${esc(q.first ? Ray.guess(t.title) : q.ph)}" aria-labelledby="walkq" autocomplete="off">${mic('walk' + n)}</form>`,
+      foot: b('walkback', 'Back', { cls: 'link' }) + b('walknext', n + 1 < w.ask.length ? 'Next' : 'Done', { cls: 'go' }),
+    };
+  };
+  const walkAt = n => { const a = UI.args; a.n = n; a.now = null; UI.draw(); const f = UI.$('#walk' + n) || UI.$('#pane .go'); if (f) f.focus({ preventScroll: true }); };
+  ACT.walk = () => UI.open('walk', { said: [] });
+  ACT.walkpick = el => { UI.args.id = el.dataset.x; UI.args.said = []; walkAt(0); };
+  ACT.walkchip = el => { UI.args.said[UI.args.n] = el.dataset.x; walkAt(UI.args.n + 1); };
+  ACT.walkback = () => { const a = UI.args; if (a.n) return walkAt(a.n - 1); a.id = ''; UI.draw(); };
+  ACT.walknext = () => {
+    const a = UI.args, q = WALKS.find(x => x.id === a.id).ask[a.n], v = (a.now != null ? a.now : a.said[a.n] || '').trim();
+    if (Ray.danger(v)) return UI.open('safe', { back: () => { UI.open('walk', a); a.said[a.n] = v; walkAt(a.n + 1); } });
+    a.said[a.n] = v || (q.first ? Ray.guess(talkTask().title) : ''); walkAt(a.n + 1);      // nothing typed is fine: the last one falls back on a guess
+  };
+  FORM.walk = () => ACT.walknext();
+  ACT.walkgo = () => {
+    const a = UI.args, w = WALKS.find(x => x.id === a.id), t = talkTask(), T = C.current(); if (!t) return; t.first = a.said[w.ask.length - 1] || t.first; const last = C.lastBlock(t.id); if (last && last.next) last.next = t.first;
+    C.edit().drills.push({ id: C.uid(), t: C.now(), type: w.id, taskId: t.id });
+    if (T && T.kind !== 'rest') { delete T.asked; C.resume(); C.save(true); UI.close(); return App.refresh(); }
+    UI.close(true); App.start(t, w.mins, w.id);
+  };
+
   /** `back` picks up where they were, for a task that only sounded like danger: nothing typed is lost. */
-  SHEETS.safe = a => ({
+  SHEETS.safe = a => (App.release(), {
     cls: 'mid safe', title: 'I’m really glad you told me',
     body: `<p class="big">I’m an AI, so I can’t keep you safe, and you matter more than anything on this page. Are you in danger right now?</p>
       <ul class="lines"><li><b>In the US, call or text 988.</b><span>Free, any hour, a real person. You can just say “I’m not okay.”</span></li><li><b>If you’re about to be hurt, call 911.</b><span>Anywhere else, your local emergency number. findahelpline.com lists lines by country.</span></li><li><b>Tell one person near you.</b><span>A parent, a friend, a roommate, anyone awake.</span></li></ul>`,
@@ -159,6 +213,19 @@
       foot: b('tmore', `Keep going`, { x: len, cls: 'go', icon: 'play', focus: true }) + (f && !f.t.done ? b('tdone', 'I finished it', { cls: 'soft', icon: 'check' }) : '') + b('tnote', 'Stop here, that counts', { cls: 'soft' }),
     };
   };
+  /** A soft lock: they can always leave, two minutes after asking to. */
+  const WAIT = 2 * C.MIN;
+  SHEETS.wait = () => {
+    const T = S.main.timer; if (!T) return { title: '', body: '' }; const left = Math.max(0, Math.ceil((WAIT - (C.now() - (T.quit || C.now()))) / 1000));
+    return {
+      cls: 'mid', title: left ? 'Two minutes first' : 'Still want to stop?',
+      body: `<p class="big">${left ? 'You set a soft lock, so stopping early takes a short wait. The clock is still running, and going back is one tap.' : 'You waited it out, so it’s your call. Either way, the time you put in counts.'}</p>${left ? `<p class="clock mini" role="timer"><b>${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}</b></p>` : ''}`,
+      foot: b('close', 'Back to it', { cls: 'go', icon: 'play', focus: true }) + b('waitgo', 'Stop now', { cls: 'soft', off: !!left }),
+      gone: () => { const t = S.main.timer; if (t && t.quit) { delete t.quit; C.save(); } },
+    };
+  };
+  ACT.waitgo = () => { const T = S.main.timer; if (!T || !T.quit || C.now() - T.quit < WAIT) return; App.release(); UI.close(true); ACT.halt(); };
+
   const counted = () => UI.args && UI.args.count ? { count: UI.args.count } : {};
   ACT.tcount = el => { UI.args.count = +el.dataset.x; const T = S.main.timer; if (T) { C.hold(); } UI.draw(); };
   ACT.tlen = el => set(el, 'len', +el.dataset.x);
@@ -184,6 +251,7 @@
   /** Everything unfinished, and where it goes unless told otherwise: today's to the next day, older things to Later. */
   const toPlace = () => { const d = C.day(), big = C.bigOf(d), a = UI.args; return C.openOf(d).filter(t => !(a.how === 'done' && big && t.id === big.id)).map(t => ({ t, k: C.today(), to: a.left[t.id] || 'next' })).concat(C.leftovers().map(x => ({ t: x.t, k: x.k, to: a.left[x.t.id] || (x.t.big && C.dueIn(x.t) < 7 ? 'next' : 'later') }))); };
   ACT.finish = () => {
+    if (App.held()) return;
     const d = C.day(), big = C.bigOf(d), last = big && C.lastBlock(big.id);
     UI.open('finish', { step: 1, how: '', why: '', next: (last && last.next) || '', left: {}, each: false, mind: '', to: C.nextOpen(), pick: null, other: '', piece: null, cue: S.main.set.cue || '', first: null });
   };
@@ -244,7 +312,7 @@
   };
   ACT.held = el => { if (el.dataset.held) { delete el.dataset.held; return; } if (el.matches(':focus-visible')) return ACT.closeday(); UI.toast('Keep holding until the sun fills up.'); };
   ACT.closeday = () => {
-    const a = UI.args; if (!a || a.shut) return; a.shut = true;
+    const a = UI.args; if (!a || a.shut || App.held()) return; a.shut = true;
     C.aside(); if (S.main.timer) C.end(); const k = C.today(), d = C.edit(k), big = C.bigOf(d), before = C.snapshot(), rest = toPlace();
     if (big && !big.done && a.how === 'done') big.done = C.now();
     if (big && a.how === 'part' && a.next.trim()) { const bl = d.blocks.filter(q => q.taskId === big.id).pop(); if (bl) bl.next = a.next.trim(); else big.first = a.next.trim(); d.up = 1; }
@@ -283,16 +351,18 @@
 
   SHEETS.task = a => {
     const f = C.find(a.id); if (!f) return { title: 'It’s been moved', body: '' }; const t = f.t, k = f.k, now = C.today(), T = C.current();
-    const spots = [...new Set([now, C.plus(now, 1), C.nextOpen(now)])].filter(q => q !== k);
+    const mine = f.p || C.projOf(t), spots = [...new Set([now, C.plus(now, 1), C.nextOpen(now)])].filter(q => q !== k);
     return {
       cls: 'side', title: t.done ? 'Finished' : t.big ? `${C.near(k || now, true)}’s one thing` : k ? `For ${C.near(k)}` : 'A task',
       body: `<div class="fld"><label class="lab" for="tt">What</label><textarea id="tt" data-t="title" rows="2" maxlength="300">${esc(t.title)}</textarea></div>
         <div class="fld"><label class="lab" for="tf">First move, small enough to do half awake</label><textarea id="tf" data-t="first" rows="2" maxlength="300" placeholder="${esc(Ray.guess(t.title))}">${esc(t.first)}</textarea>${b('tfirst', a.busy ? 'Thinking' : 'Suggest one', { cls: 'link', off: a.busy })}</div>
+        <div class="fld"><span class="lab">Steps</span>${t.subs.length ? `<ul class="lines own steps">${t.subs.map(x => `<li class="${x.done ? 'ok' : ''}"><button type="button" class="tick" data-a="subtick" data-x="${esc(x.id)}" aria-label="${x.done ? 'Not finished after all' : 'Mark finished'}: ${esc(cut(x.text, 80))}"><i>${icon('check')}</i></button><span>${esc(x.text)}</span><button type="button" class="ib tiny" data-a="subdrop" data-x="${esc(x.id)}" aria-label="Remove: ${esc(cut(x.text, 60))}">${icon('x')}</button></li>`).join('')}</ul>` : ''}<form class="mix" data-f="sub"><label class="vh" for="tsub">Add a step</label><input id="tsub" maxlength="200" placeholder="Add a step" autocomplete="off">${mic('tsub')}<button class="ib" aria-label="Add the step">${icon('plus')}</button></form></div>
         <div class="fld"><label class="lab" for="td">Finished when</label><textarea id="td" data-t="finish" rows="2" maxlength="300">${esc(t.finish)}</textarea></div>
         <div class="fld"><span class="lab" id="tmlab">About how long</span><div role="group" aria-labelledby="tmlab">${mins('tmins', [...new Set([10, 15, 25, 45, 60, 90, +t.mins])].sort((x, y) => x - y), t.mins)}</div></div>
         <div class="two"><div class="fld"><label class="lab" for="ta">Around</label><input id="ta" type="time" data-t="at" value="${esc(t.at)}"></div><div class="fld"><label class="lab" for="tdue">Due</label><input id="tdue" type="date" data-t="dueday" value="${esc((t.due || '').slice(0, 10))}"></div></div>
         <div class="fld"><label class="lab" for="tn">Note</label><textarea id="tn" data-t="note" rows="2" maxlength="2000">${esc(t.note)}</textarea></div>
-        ${(t.links || []).filter(l => /^https:\/\//.test(l.url || l)).map(l => `<a class="out" href="${esc(l.url || l)}" target="_blank" rel="noopener noreferrer">${esc(l.name || l.url || l)}</a>`).join('')}
+        <div class="fld"><span class="lab">Links</span>${t.links.length ? `<ul class="lines own">${t.links.map((l, i) => { const u = l.url || l, n = l.name || u; return /^https?:\/\//.test(u) ? `<li><span><a class="out" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(n)}</a></span><button type="button" class="ib tiny" data-a="linkdrop" data-x="${i}" aria-label="Remove: ${esc(cut(n, 60))}">${icon('x')}</button></li>` : ''; }).join('')}</ul>` : ''}<form class="mix" data-f="link"><label class="vh" for="tlink">Add a link</label><input id="tlink" maxlength="2000" placeholder="Name, then the link" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ib" aria-label="Add the link">${icon('plus')}</button></form></div>
+        <div class="fld"><span class="lab">Project</span>${chips('tproj', [['', 'None'], ...S.main.projects.filter(p => !p.archived || p === mine).map(p => [p.id, p.name])], mine ? mine.id : '')}<form class="mix" data-f="tproj"><label class="vh" for="tpnew">New project</label><input id="tpnew" maxlength="80" placeholder="New project" autocomplete="off"><button class="ib" aria-label="Make the project">${icon('plus')}</button></form></div>
         ${t.done ? '' : `<div class="fld"><span class="lab">Move it</span><div class="chips">${spots.map(q => b('tmove', esc(C.near(q, true)), { x: q, cls: 'chip' })).join('')}${b('tmove', 'Later', { x: 'later', cls: 'chip' })}<label class="chip day">${icon('cal')}<span>Pick a day</span><input type="date" id="tday" min="${now}" data-t="move" aria-label="Pick a day"></label></div></div>`}
         <div class="row">${t.big || t.done ? '' : b('tbig', 'Make it the one thing', { cls: 'link', x: t.id })}${b('tdrop', 'Let it go', { cls: 'link', x: t.id })}</div>`,
       foot: t.done ? b('untick', 'Not finished after all', { x: t.id, cls: 'soft' }) : (T ? '' : b('startthis', `Start ${S.main.set.len} minutes`, { x: t.id, cls: 'go', icon: 'play' })) + b('tick', 'It’s done', { x: t.id, cls: 'soft', icon: 'check' }),
@@ -301,9 +371,71 @@
   ACT.task = el => UI.open('task', { id: el.dataset.x });
   ACT.tfirst = async () => { const a = UI.args, t = (C.find(a.id) || {}).t; if (!t) return; a.busy = true; UI.draw(); try { t.first = await Ray.suggestFirst(t); C.save(); } catch (e) { /* unchanged */ } a.busy = false; if (UI.args === a) UI.draw(); };
   ACT.tmins = el => { const t = (C.find(UI.args.id) || {}).t; if (t) { t.mins = +el.dataset.x; C.save(); UI.draw(); } };
+  const theTask = () => (C.find(UI.args.id) || {}).t, redo = () => { C.save(); UI.draw(); App.refresh(); };
+  FORM.sub = f => { const i = f.querySelector('input'), v = i.value.trim(), t = theTask(); if (!v || !t) return i.focus(); if (Ray.danger(v)) return UI.open('safe'); i.value = ''; t.subs.push({ id: C.uid(), text: v, done: null }); redo(); };
+  ACT.subtick = el => { const t = theTask(), x = t && t.subs.find(q => q.id === el.dataset.x); if (!x) return; x.done = x.done ? null : C.now(); if (x.done) { Sound.done(); C.stepped(t); } redo(); };
+  ACT.subdrop = el => { const t = theTask(); if (!t) return; const before = C.snapshot(); t.subs = t.subs.filter(q => q.id !== el.dataset.x); redo(); UI.toast('Step removed.', App.back(before)); };
+  /** "Essay outline docs.google.com/…": the last word is the link, whatever comes before it is the name. */
+  FORM.link = f => {
+    const i = f.querySelector('input'), w = i.value.trim().split(/\s+/), raw = w.pop() || '', t = theTask(); if (!raw || !t) return i.focus(); let u;
+    try { u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) throw 0; } catch (e) { return UI.toast('That doesn’t look like a link, like example.com/page.'); }
+    i.value = ''; t.links.push({ id: C.uid(), url: u.href, name: w.join(' ') || (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, '')).slice(0, 80) }); redo();
+  };
+  ACT.linkdrop = el => { const t = theTask(); if (!t) return; const before = C.snapshot(); t.links = t.links.filter((q, i) => i !== +el.dataset.x); redo(); UI.toast('Link removed.', App.back(before)); };
+  ACT.tproj = el => { C.assign(UI.args.id, el.dataset.x); if (!C.find(UI.args.id)) { UI.close(); C.save(); App.refresh(); return UI.toast('Parked in Later.'); } redo(); };
+  FORM.tproj = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return i.focus(); i.value = ''; C.assign(UI.args.id, named(v).id); redo(); };
   ACT.tmove = el => App.send(UI.args.id, el.dataset.x);
   ACT.tbig = el => { const f = C.find(el.dataset.x); C.setBig(el.dataset.x, (f && f.k) || C.today()); C.save(); UI.draw(); App.refresh(); };
   ACT.tdrop = el => { const before = C.snapshot(); C.drop(el.dataset.x); C.save(); if (UI.sheet === 'task') UI.close(); UI.toast('Let go.', App.back(before)); App.refresh(); };
+
+  // ================================================================ projects
+  /** The project with this name, made if there isn't one. */
+  const named = v => S.main.projects.find(p => !p.archived && p.name.toLowerCase() === v.toLowerCase()) || C.addProject(v);
+  SHEETS.projects = () => {
+    const sp = C.spent('0000-00-00').projects, card = p => { const l = C.inProject(p), open = l.filter(x => !x.t.done).length, m = (sp.find(x => x.id === p.id) || {}).n; return `<li><button type="button" data-a="project" data-x="${esc(p.id)}"><span class="dt"><b>${esc(p.name || 'No name')}</b><small>${esc([open ? open + ' to do' : l.length ? 'All done' : 'Nothing in it yet', m ? C.dur(m) + ' of focus' : ''].filter(Boolean).join(', '))}</small></span>${icon('chev')}</button></li>`; };
+    const l = S.main.projects.filter(p => !p.archived), old = S.main.projects.filter(p => p.archived);
+    return {
+      cls: 'mid', title: 'Projects',
+      body: `${l.length ? `<ol class="days solo">${l.map(card).join('')}</ol>` : '<p class="big">A project is a place for everything that belongs together, like a class, a job or a move.</p>'}
+        <form class="mix" data-f="newproject"><label class="vh" for="pname">New project</label><input id="pname" maxlength="80" placeholder="New project" autocomplete="off"${l.length ? '' : ' data-focus'}><button class="ib" aria-label="Make it">${icon('plus')}</button></form>
+        ${old.length ? `<details id="oldp"><summary>${C.many(old.length, 'project')} put away${icon('down')}</summary><ol class="days solo">${old.map(card).join('')}</ol></details>` : ''}`,
+    };
+  };
+  SHEETS.project = a => {
+    const p = S.main.projects.find(x => x.id === a.id); if (!p) return { title: 'It’s gone', body: '' };
+    const l = C.inProject(p), open = l.filter(x => !x.t.done), done = l.filter(x => x.t.done), m = (C.spent('0000-00-00').projects.find(x => x.id === p.id) || {}).n;
+    const line = ({ t, k }) => `<li><button type="button" class="tt" data-a="${k === 'later' ? 'plan' : 'task'}" data-x="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc([k === 'later' ? 'In Later' : k ? C.near(k, true) : 'Waiting here', t.subs && t.subs.length ? `${t.subs.filter(x => x.done).length} of ${t.subs.length} steps` : '', low(C.dueText(t))].filter(Boolean).join(', '))}</small></button>${k === C.today() ? '' : b('plan', 'Today', { x: t.id, cls: 'link' })}</li>`;
+    return {
+      cls: 'side', title: esc(p.name || 'No name'),
+      body: `<p class="dim">${esc([open.length + ' to do', done.length + ' done', m ? C.dur(m) + ' of focus' : ''].filter(Boolean).join(', '))}</p>
+        ${open.length ? `<ul class="later">${open.map(line).join('')}</ul>` : ''}
+        ${p.archived ? '' : `<form class="mix" data-f="ptask"><label class="vh" for="ptask">Add a task to it</label><input id="ptask" maxlength="200" placeholder="Add a task to it" autocomplete="off">${mic('ptask')}<button class="ib" aria-label="Add it">${icon('plus')}</button></form>`}
+        ${done.length ? `<details id="pdone"><summary>${C.many(done.length, 'thing')} done${icon('down')}</summary><ul class="ticks">${done.slice(-40).reverse().map(x => `<li>${icon('check')}<span>${esc(x.t.title)}</span></li>`).join('')}</ul></details>` : ''}
+        <div class="fld"><label class="lab" for="prename">Name</label><input id="prename" data-p="name" maxlength="80" value="${esc(p.name)}" autocomplete="off"></div>`,
+      foot: b('projects', 'All projects', { cls: 'soft' }) + b('putaway', p.archived ? 'Bring it back' : 'Put it away', { x: p.id, cls: 'link' }),
+    };
+  };
+  ACT.projects = () => UI.open('projects');
+  ACT.project = el => UI.open('project', { id: el.dataset.x });
+  ACT.plan = el => { const before = C.snapshot(), t = C.move(el.dataset.x, C.today(), { big: !C.bigOf(C.day()) }); if (!t) return; C.save(); UI.draw(); App.refresh(); UI.toast('On today.', App.back(before)); };
+  FORM.newproject = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return i.focus(); i.value = ''; const p = named(v); C.save(); App.refresh(); UI.open('project', { id: p.id }); };
+  FORM.ptask = f => { const i = f.querySelector('input'), v = i.value.trim(), p = S.main.projects.find(x => x.id === UI.args.id); if (!v || !p) return i.focus(); if (Ray.danger(v)) return UI.open('safe'); i.value = ''; p.tasks.push(C.newTask(v.slice(0, 300), { proj: p.id })); redo(); };
+  ACT.putaway = el => { const p = S.main.projects.find(x => x.id === el.dataset.x), before = C.snapshot(); if (!p) return; p.archived = !p.archived; C.save(); UI.open('projects'); App.refresh(); UI.toast(p.archived ? 'Put away. Nothing in it is lost.' : 'It’s back.', App.back(before)); };
+
+  // ================================================================ where the time went
+  SHEETS.hours = a => {
+    const r = a.r || '7', x = C.spent(r === 'all' ? '0000-00-00' : C.plus(C.today(), 1 - r)), bars = (l, sub) => { const top = l[0] ? l[0].n : 1; return `<ul class="bars">${l.slice(0, 12).map(q => `<li><span class="bl"><span>${esc(q.name)}${sub && q.proj ? ` <small class="dim">${esc(q.proj)}</small>` : ''}</span><b>${esc(C.dur(q.n))}</b></span><span class="bar"><i style="width:${Math.max(2, Math.round(100 * q.n / top))}%"></i></span></li>`).join('')}</ul>`; };
+    const tried = x.pulls.filter(q => q.site), said = x.pulls.filter(q => !q.site), count = l => `<ul class="counts">${l.slice(0, 8).map(q => `<li><span>${esc(q.name)}</span><b>${q.n}</b></li>`).join('')}</ul>`, proj = x.projects.some(q => q.id);
+    return {
+      cls: 'mid tall', title: 'Where your time went',
+      body: `${chips('hrange', [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['all', 'All of it']], r)}
+        <p class="big">${x.mins ? `${esc(C.dur(x.mins))} of focus.` : 'No sessions in this stretch yet. Start one and it shows up here.'}</p>
+        ${proj ? `<h3>By project</h3>${bars(x.projects)}` : ''}${x.tasks.length ? `<h3>By task</h3>${bars(x.tasks, true)}` : ''}
+        ${tried.length ? `<h3>Blocked sites you tried to open</h3>${count(tried)}` : ''}${said.length ? `<h3>Times you said you drifted</h3>${count(said)}` : ''}`,
+    };
+  };
+  ACT.hours = () => UI.open('hours', {});
+  ACT.hrange = el => set(el, 'r', el.dataset.x);
 
   SHEETS.day = a => {
     const k = a.k, d = C.day(k), list = C.live(d), past = k < C.today();
@@ -360,7 +492,7 @@
         <p class="dim">Today’s sky is “${esc(sky.name)}”. Everyone who opens Day winner today gets the same one.${who ? ' ' + esc(who.name) + '.' : ''}</p>
         <h3>Places</h3><ul class="places">${DayScene.PLACES.map(p => { const open = l.length >= p.need, on = p.id === here; return `<li><button type="button" class="spot${on ? ' on' : ''}" data-a="place" data-x="${p.id}"${open ? '' : ' disabled'} aria-pressed="${on}"><span class="pic" data-pic="${p.id}"></span><b>${esc(p.name)}</b><small>${on ? 'You’re here' : open ? 'Go there' : C.many(p.need - l.length, 'more sun')}</small></button></li>`; }).join('')}</ul>
         ${sum.mins || sum.done ? `<h3>So far</h3><dl class="sums"><div><dt>Full suns</dt><dd>${sum.won}</dd></div><div><dt>Focus</dt><dd>${esc(C.dur(sum.mins))}</dd></div><div><dt>Finished</dt><dd>${sum.done}</dd></div></dl>${n.length ? `<ul class="notes">${n.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}` : ''}`,
-      foot: b('share', 'Share today’s sunrise', { cls: 'soft', icon: 'share' }), after: () => App.pics(),
+      foot: b('hours', 'Where your time went', { cls: 'soft' }) + b('share', 'Share today’s sunrise', { cls: 'soft', icon: 'share' }), after: () => App.pics(),
     };
   };
   ACT.suns = () => UI.open('suns');
@@ -384,18 +516,21 @@
           <p class="dim">A page can’t wake you. Your phone’s calendar can, and it opens this with one tap.</p>
           <div class="row">${b('remind', 'Set a daily reminder', { cls: 'soft', icon: 'cal' })}${inst === 'available' ? b('install', 'Keep it as an app', { cls: 'soft' }) : inst === 'installed' ? b('install', 'Open the app', { cls: 'soft' }) : ''}</div></section>
         <section><h3>Your hours</h3><div class="three">${time('wake', 'Up around')}${time('wind', 'Winding down')}${time('bed', 'In bed by')}</div></section>
-        <section><h3>Sessions</h3><span class="lab" id="slen">Start with</span><div role="group" aria-labelledby="slen">${mins('setlen', lens, s.len)}</div>${sw('sound', 'Bells', 'When you start, when time’s up, when you win', s.sound)}</section>
+        <section><h3>Sessions</h3><span class="lab" id="slen">Start with</span><div role="group" aria-labelledby="slen">${mins('setlen', lens, s.len)}</div>
+          <span class="lab" id="slock">If you try to quit early</span><div role="group" aria-labelledby="slock">${chips('setlock', LOCKS, s.lock)}</div><p class="dim">${LOCKSAY[s.lock] || LOCKSAY['']}${C.locked() ? ' The session you’re in keeps the lock it started with.' : ''}</p>${sw('sound', 'Bells', 'When you start, when time’s up, when you win', s.sound)}</section>
         <section><h3>${Ray.NAME}</h3><div class="fld"><label class="lab" for="s-me">What ${Ray.NAME} calls you</label><input id="s-me" data-s="me" maxlength="40" value="${esc(s.me)}" autocomplete="given-name"></div>${rayVoice()}
           <div class="fld"><label class="lab" for="s-why">Why this matters to you. ${Ray.NAME} will remind you.</label><textarea id="s-why" data-s="why" rows="2" maxlength="300">${esc(s.why || s.line)}</textarea></div>
           ${S.coach.about.length ? `<div class="fld"><span class="lab">What ${Ray.NAME} remembers about you</span><ul class="lines own">${S.coach.about.map(x => `<li><span>${esc(x.text)}</span><button type="button" class="ib tiny" data-a="unkeep" data-x="${esc(x.id)}" aria-label="Forget: ${esc(cut(x.text, 60))}">${icon('x')}</button></li>`).join('')}</ul></div>` : ''}
           ${S.coach.msgs.length ? b('forget', 'Clear our conversations', { cls: 'link' }) : ''}</section>
         <section><h3>Your lines</h3><p class="dim">Who you are, in your words. The first one greets you every day, and they come back when you finish something.</p><ul class="lines own">${s.lines.map((x, i) => `<li><span>${esc(x)}</span>${i ? b('topline', 'Make it first', { x: i, cls: 'link' }) : ''}<button type="button" class="ib tiny" data-a="noline" data-x="${i}" aria-label="Remove: ${esc(cut(x, 60))}">${icon('x')}</button></li>`).join('')}</ul><form class="mix" data-f="line"><label class="vh" for="s-line">Add a line</label><input id="s-line" maxlength="140" placeholder="I’m the type of person who…" autocomplete="off"><button class="ib" aria-label="Add it">${icon('plus')}</button></form></section>
         <section><h3>The view</h3>${sw('calm', 'Calm scene', 'A still picture, no movement', s.calm)}${sw('dark', 'Keep the page dark', 'Otherwise it brightens with the sun', s.theme === 'dark')}</section>
-        <section><h3>What pulls you away</h3><p class="dim">For the drift button, and for the Day winner blocker if you use it.</p><ul class="tags">${s.sites.map(x => `<li>${esc(x)}<button type="button" class="ib tiny" data-a="nosite" data-x="${esc(x)}" aria-label="Remove ${esc(x)}">${icon('x')}</button></li>`).join('')}</ul><form class="mix" data-f="site"><label class="vh" for="s-site">Add a site</label><input id="s-site" maxlength="80" placeholder="example.com" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ib" aria-label="Add it">${icon('plus')}</button></form>${s.sites.length ? b('copysites', 'Copy the list', { cls: 'link' }) : ''}</section>
-        <section><h3>Someone to tell</h3><p class="dim">Nothing is ever sent for you. This writes the message, you send it.</p><div class="fld"><label class="lab" for="s-pName">Who</label><input id="s-pName" data-s="pName" maxlength="60" value="${esc(s.pName)}" autocomplete="off"></div>${b('report', 'Copy today for them', { cls: 'soft' })}</section>
+        <section><h3>What pulls you away</h3><p class="dim">${App.blocker ? 'The Day winner blocker is on in this browser. These stay shut while a session runs, and it counts each time you try one.' : 'For the drift button, and for the Day winner blocker. It’s a small add-on for Chrome or Edge on a computer, and it isn’t in this browser yet. Without it, nothing here is blocked.'}</p>${sw('block', 'Block these while a session runs', '', s.block)}<ul class="tags">${s.sites.map(x => `<li>${esc(x)}<button type="button" class="ib tiny" data-a="nosite" data-x="${esc(x)}" aria-label="Remove ${esc(x)}">${icon('x')}</button></li>`).join('')}</ul><form class="mix" data-f="site"><label class="vh" for="s-site">Add a site</label><input id="s-site" maxlength="80" placeholder="example.com" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ib" aria-label="Add it">${icon('plus')}</button></form>${s.sites.length ? b('copysites', 'Copy the list', { cls: 'link' }) : ''}</section>
+        <section><h3>Someone to tell</h3><p class="dim">Nothing is ever sent for you. This writes the message, you send it.</p><div class="fld"><label class="lab" for="s-pName">Who</label><input id="s-pName" data-s="pName" maxlength="60" value="${esc(s.pName)}" autocomplete="off"></div><div class="fld"><label class="lab" for="s-pMail">Their email</label><input id="s-pMail" type="email" data-s="pMail" maxlength="200" value="${esc(s.pMail)}" autocomplete="off"></div>${b('report', 'See today’s report', { cls: 'soft' })}</section>
         <section><h3>Your days</h3><p class="dim">${C.saver.mode === 'local' ? 'Kept in this browser only.' : 'Saved privately to your account. Nobody else can read them.'}</p><div class="row">${App.canSave ? b('backup', 'Save a copy', { cls: 'soft' }) : b('copyall', 'Copy everything', { cls: 'soft' })}<label class="b soft file"><span>Bring a copy back</span><input type="file" id="s-file" accept=".json,application/json" data-file="1"></label></div></section>`,
     };
   };
+  const LOCKS = [['', 'No lock'], ['soft', 'Soft lock'], ['hard', 'Hard lock']], LOCKSAY = { '': 'Pause or stop any time.', soft: 'Stopping early takes a two-minute wait.', hard: 'No pausing and no stopping until the time is up.' };
+  ACT.setlock = el => { S.main.set.lock = el.dataset.x; C.save(); UI.draw(); App.refresh(); };
   ACT.settings = () => UI.open('settings');
   ACT.setlen = el => { S.main.set.len = +el.dataset.x; C.save(); UI.draw(); App.refresh(); };
   ACT.settone = el => { S.main.set.tone = el.dataset.x; C.save(); UI.draw(); sample(); };
@@ -406,10 +541,30 @@
   FORM.line = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v || Ray.danger(v)) return v && UI.open('safe'); i.value = ''; if (!S.main.set.lines.includes(v)) relines([...S.main.set.lines, v].slice(-20)); };
   ACT.unkeep = el => { const old = S.coach.about; Ray.unkeep(el.dataset.x); C.save(); UI.draw(); UI.toast('Forgotten.', { run: () => { S.coach.about = old; C.save(); UI.draw(); } }); };
   ACT.forget = () => { const old = C.clone(S.coach.msgs); S.coach.msgs = []; C.save(); UI.draw(); UI.toast('Cleared.', { run: () => { S.coach.msgs = old; C.save(); UI.draw(); } }); };
-  ACT.nosite = el => { S.main.set.sites = S.main.set.sites.filter(x => x !== el.dataset.x); C.save(); UI.draw(); };
-  FORM.site = f => { const i = f.querySelector('input'), v = i.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0]; if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) return UI.toast('That doesn’t look like a site, like example.com.'); i.value = ''; if (!S.main.set.sites.includes(v)) S.main.set.sites.push(v); C.save(); UI.draw(); };
+  ACT.nosite = el => { if (C.locked()) return UI.toast('The list is locked until this session ends.'); S.main.set.sites = S.main.set.sites.filter(x => x !== el.dataset.x); C.save(); UI.draw(); };
+  FORM.site = f => { const i = f.querySelector('input'), v = i.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0]; if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) return UI.toast('That doesn’t look like a site, like example.com.'); if (/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(v)) return UI.toast('Day winner lives there, so that one stays open.'); i.value = ''; if (!S.main.set.sites.includes(v)) S.main.set.sites.push(v); C.save(); UI.draw(); };
   ACT.copysites = () => App.copy(S.main.set.sites.join('\n'), 'List copied.');
-  ACT.report = () => { const d = C.day(), f = facts(d), n = S.main.set.pName, big = C.bigOf(d), t = C.day(C.nextOpen()), tb = C.bigOf(t); App.copy([`${n ? n + ', here’s' : 'Here’s'} my ${C.fmt(C.today(), { weekday: 'long' })}.`, big ? `The one thing: ${big.title}. ${big.done ? 'Done.' : 'Not finished yet.'}` : '', f ? f[0].toUpperCase() + f.slice(1) + '.' : '', tb ? `Next up, ${C.near(C.nextOpen())}: ${tb.title}.` : ''].filter(Boolean).join('\n'), 'Copied. Paste it to them.'); };
+  /** Today in a few plain lines. They read it, change it and send it. Nothing here can send anything. */
+  function reportText() {
+    const k = C.today(), d = C.day(), n = S.main.set.pName, big = C.bigOf(d), x = C.spent(k), done = C.live(d).filter(t => t.done && t !== big), open = C.openOf(d).filter(t => t !== big), to = C.nextOpen(), next = C.bigOf(C.day(to)), why = !d.closed || !d.review || !d.review.fell ? '' : (WHY.find(w => w[0] === d.review.fell) || [])[1], tries = x.pulls.filter(q => q.site).reduce((s, q) => s + q.n, 0), list = l => l.map(q => '- ' + q).join('\n');
+    return [`${n ? 'Hi ' + n + ',\n\nHere’s' : 'Here’s'} my ${C.fmt(k, { weekday: 'long' })}.`, big ? `The one thing: ${big.title}. ${big.done ? 'Done.' : 'Not finished yet.'}` : '', why ? `What got in the way: ${low(why)}.` : '',
+      done.length ? 'Also finished:\n' + list(done.map(t => t.title)) : '', open.length ? 'Still open:\n' + list(open.map(t => t.title)) : '', x.mins ? `Focus time: ${C.dur(x.mins)}\n` + list(x.tasks.map(q => `${q.name}, ${C.dur(q.n)}`)) : '', tries ? `Blocked sites I tried to open: ${tries}` : '', next ? `Next up, ${C.near(to)}: ${next.title}.` : ''].filter(Boolean).join('\n\n');
+  }
+  SHEETS.report = a => ({
+    cls: 'mid tall', title: 'Today’s report', body: `<p class="dim">Read it, change anything, then send it yourself. Nothing goes out from here.</p>
+      <div class="fld"><label class="lab" for="rto">To</label><input id="rto" type="email" data-m="to" maxlength="200" value="${esc(a.to)}" placeholder="name@example.com" autocomplete="off"></div>
+      <div class="fld"><label class="lab" for="rsub">Subject</label><input id="rsub" data-m="sub" maxlength="150" value="${esc(a.sub)}" autocomplete="off"></div>
+      <div class="fld"><label class="lab" for="rbody">Message</label><textarea id="rbody" data-m="text" rows="10" maxlength="6000">${esc(a.text)}</textarea></div>`,
+    foot: `<a class="b go" data-a="mailgo" href="https://mail.google.com/mail/" target="_blank" rel="noopener noreferrer">${icon('send')}<span>Open it in Gmail</span></a>${b('mailcopy', 'Copy it', { cls: 'soft' })}`,
+  });
+  ACT.report = () => UI.open('report', { to: S.main.set.pMail, sub: `My day, ${C.fmt(C.today(), { weekday: 'long', month: 'long', day: 'numeric' })}`, text: reportText() });
+  /** The link is filled in as it's pressed, so it always carries what's on the screen. Their address is remembered for tomorrow. */
+  ACT.mailgo = el => {
+    const a = UI.args, q = encodeURIComponent, to = a.to.trim(); if (to && to !== S.main.set.pMail) { S.main.set.pMail = to; C.save(); }
+    let text = a.text; while (q(text).length > 6000) text = text.slice(0, Math.floor(text.length * 0.9)); if (text !== a.text) UI.toast('That’s a long one, so the end got cut. Copy it instead to keep all of it.');
+    el.href = `https://mail.google.com/mail/?view=cm&fs=1&to=${q(to)}&su=${q(a.sub)}&body=${q(text)}`;
+  };
+  ACT.mailcopy = () => App.copy(UI.args.text, 'Copied. Paste it into an email.');
   ACT.copyall = () => App.copy(App.backup(), 'Everything’s copied. Keep it somewhere safe.');
   ACT.backup = () => App.saveFile('day-winner-' + C.today() + '.json', App.backup());
 
@@ -439,5 +594,5 @@
   ACT.copylink = () => App.copy(App.LINK, 'Link copied.');
   ACT.remfile = () => App.reminder(UI.args.when === 'eve', remAt(UI.args));
 
-  window.Sheets = { talk, openCoach, b, chips, mic, wallGrid, facts, BECAUSE };
+  window.Sheets = { talk, openCoach, b, chips, mic, wallGrid, facts, BECAUSE, LOCKS };
 })();

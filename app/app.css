@@ -320,6 +320,18 @@ button.spot b, button.spot small { display: block; padding: 0 6px; } button.spot
 .tags { display: flex; flex-wrap: wrap; gap: 8px; } .tags li { display: flex; align-items: center; padding-left: 14px; border-radius: 99px; background: var(--card2); overflow-wrap: anywhere; }
 label.file { position: relative; overflow: hidden; cursor: pointer; } label.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
+/* steps, projects and where the time went */
+.steps .tick { margin-left: -9px; } .steps .ok > span { color: var(--soft); text-decoration: line-through; }
+.later .tt { padding-left: 0; }
+.days.solo { grid-template-columns: 1fr; } .days.solo li:nth-child(2) { border-top: 1px solid var(--line); } .days.solo button { grid-template-columns: 1fr 20px; } .days.solo small { display: block; color: var(--soft); }
+.bars li { padding: 9px 0; } .bl { display: flex; justify-content: space-between; gap: 16px; line-height: 1.35; } .bl > span { min-width: 0; overflow-wrap: anywhere; } .bl b { flex: none; }
+.bars .bar { position: static; display: block; width: auto; max-width: none; height: 8px; margin: 7px 0 0; padding: 0; border-radius: 9px; background: var(--card2); overflow: hidden; }
+.counts li { display: flex; justify-content: space-between; gap: 16px; padding: 7px 0; border-top: 1px solid var(--line); } .counts li:first-child { border-top: 0; }
+.chips .b, .chips .b * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }      /* a project can have any name */
+.clock.mini b { font-size: 4rem; }
+.lens + .lens { margin-left: 0; padding-right: 4px; } .lens + .lens .b { padding: 4px 14px; }
+.act > .lens { width: fit-content; max-width: 100%; display: flex; }
+
 /* a word at the bottom */
 #toast { position: fixed; z-index: 60; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 6px; width: max-content; max-width: min(560px, calc(100vw - 28px)); padding: 6px 10px 6px 22px; min-height: 54px; border-radius: 28px; background: #06161c; color: #fff; font-weight: 550; line-height: 1.35; box-shadow: 0 8px 34px rgba(2, 14, 19, .4), 0 0 0 1px rgba(255, 255, 255, .12); opacity: 0; visibility: hidden; transform: translate(-50%, 16px); transition: opacity .25s, transform .25s, visibility 0s .25s; }
 #toast:not(:has(button)) { padding-right: 22px; }
