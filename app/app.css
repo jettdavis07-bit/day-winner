@@ -376,6 +376,15 @@ label.file { position: relative; overflow: hidden; cursor: pointer; } label.file
   @keyframes up { from { transform: translateY(60px); opacity: 0; } }
 }
 @media (max-width: 380px) { .wall { padding: 8px; } }
+/* a short window, or a phone on its side: while a session runs the words move up beside the settings button and the buttons follow them, so the main one is on the screen without scrolling */
+@media (max-height: 560px) {
+  .focus .in { justify-content: flex-start; padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .clock b { font-size: min(clamp(6.4rem, 4rem + 11vw, 12.5rem), 30vh); }
+  /* up here the plain words under the buttons would sit on the brightest part of the sky, so they get the same backing as the buttons */
+  .focus .links, .focus .aside > span, .focus .aside > .link { width: fit-content; max-width: 100%; padding: 0 16px; border-radius: 22px; background: var(--pill); color: #fff; text-shadow: none; }
+  .focus .aside > span { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (max-height: 560px) and (max-width: 640px) { .focus .top { padding-right: 52px; } .top { transition-property: none; } }      /* with motion reduced every change takes .01 ms, and the picture is fitted to the words before that */
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
