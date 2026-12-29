@@ -107,7 +107,8 @@ HIT = r"""(() => {
 # Every word under the horizon or in the open pop-up, against the plain colour behind it: [words, ratio, needed, size, colour, behind]. Pictures and gradients behind words are left to t_read.py.
 CONTRAST = r"""(() => {
   const out = [], sheet = document.querySelector('#sheet[open]'), roots = sheet ? [sheet] : [document.querySelector('#ground'), document.querySelector('#toast.on')].filter(Boolean);
-  const rgb = s => { const m = (s.match(/[\d.]+/g) || []).map(Number); return m.length < 3 ? null : [m[0], m[1], m[2], m[3] == null ? 1 : m[3]]; };
+  const paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgb = s => { if (!s) return null; paint.clearRect(0, 0, 1, 1); paint.fillStyle = '#000'; paint.fillStyle = s; paint.fillRect(0, 0, 1, 1); const d = paint.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };      // newer Chrome reports color-mix() as oklab(), which is not 0–255
   const over = (f, b) => [0, 1, 2].map(i => f[i] * f[3] + b[i] * (1 - f[3]));
   const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
   const behind = e => { const l = []; let pic = false; for (let a = e; a; a = a.parentElement) { const s = getComputedStyle(a), c = rgb(s.backgroundColor); if (s.backgroundImage !== 'none' && !a.matches('html, body, .ground')) pic = true; if (c && c[3] > 0) { l.push(c); if (c[3] === 1) break; } } let b = rgb(getComputedStyle(document.documentElement).backgroundColor) || [255, 255, 255, 1]; b = [b[0], b[1], b[2]]; for (const c of l.reverse()) b = over(c, [...b, 1]); return pic ? null : b; };
