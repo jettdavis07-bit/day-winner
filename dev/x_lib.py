@@ -103,3 +103,18 @@ HIT = r"""(() => {
   }
   return out;
 })()"""
+
+# Every word under the horizon or in the open pop-up, against the plain colour behind it: [words, ratio, needed, size, colour, behind]. Pictures and gradients behind words are left to t_read.py.
+CONTRAST = r"""(() => {
+  const out = [], sheet = document.querySelector('#sheet[open]'), roots = sheet ? [sheet] : [document.querySelector('#ground'), document.querySelector('#toast.on')].filter(Boolean);
+  const rgb = s => { const m = (s.match(/[\d.]+/g) || []).map(Number); return m.length < 3 ? null : [m[0], m[1], m[2], m[3] == null ? 1 : m[3]]; };
+  const over = (f, b) => [0, 1, 2].map(i => f[i] * f[3] + b[i] * (1 - f[3]));
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const behind = e => { const l = []; let pic = false; for (let a = e; a; a = a.parentElement) { const s = getComputedStyle(a), c = rgb(s.backgroundColor); if (s.backgroundImage !== 'none' && !a.matches('html, body, .ground')) pic = true; if (c && c[3] > 0) { l.push(c); if (c[3] === 1) break; } } let b = rgb(getComputedStyle(document.documentElement).backgroundColor) || [255, 255, 255, 1]; b = [b[0], b[1], b[2]]; for (const c of l.reverse()) b = over(c, [...b, 1]); return pic ? null : b; };
+  const rate = (e, col, text, size, weight) => { const b = behind(e); if (!b) return; let f = rgb(col); if (!f) return; let op = 1; for (let a = e; a; a = a.parentElement) op *= +getComputedStyle(a).opacity; f = over([f[0], f[1], f[2], f[3] * op], [...b, 1]); const A = lum(f), B = lum(b), r = (Math.max(A, B) + .05) / (Math.min(A, B) + .05), need = size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5;
+    if (r < need) out.push([text.trim().replace(/\s+/g, ' ').slice(0, 30), Math.round(r * 100) / 100, need, Math.round(size * 10) / 10, col, 'rgb(' + b.map(Math.round).join(', ') + ')']); };
+  for (const root of roots) { const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+    while (n = tw.nextNode()) { const e = n.parentElement; if (!n.data.trim() || e.closest('.vh, script, style') || !e.checkVisibility({ checkVisibilityCSS: true }) || !e.getClientRects().length) continue; const s = getComputedStyle(e); if (e.closest('button:disabled')) continue; rate(e, s.color, n.data, parseFloat(s.fontSize), +s.fontWeight); }
+    for (const e of root.querySelectorAll('input[placeholder], textarea[placeholder]')) { if (e.value || !e.checkVisibility({ checkVisibilityCSS: true, checkOpacity: true })) continue; const s = getComputedStyle(e, '::placeholder'); rate(e, s.color, 'placeholder: ' + e.placeholder, parseFloat(getComputedStyle(e).fontSize), 400); } }
+  return out;
+})()"""

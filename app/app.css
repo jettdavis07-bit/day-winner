@@ -20,6 +20,8 @@ html[data-light="day"] {
   color-scheme: light;
   --ground: color-mix(in oklab, #f2f6f3 84%, var(--tint)); --card: color-mix(in oklab, #ffffff 97%, var(--tint)); --card2: color-mix(in oklab, #ebf1ee 88%, var(--tint)); --line: color-mix(in oklab, #cfdcd6 84%, var(--tint)); --ink: #10292d; --soft: #46595d;
 }
+/* a browser that can't mix colours would keep the night ones here, under the day's dark words */
+@supports not (color: color-mix(in oklab, red, blue)) { html[data-light="day"] { --ground: #f2f6f3; --card: #ffffff; --card2: #ebf1ee; --line: #cfdcd6; } }
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--ground); color: var(--ink); font: 400 17px/1.5 "National Park", "Avenir Next", "Segoe UI", system-ui, sans-serif; overflow-x: hidden; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
