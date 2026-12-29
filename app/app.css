@@ -34,7 +34,9 @@ button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit
 button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 button:disabled { cursor: default; opacity: .5; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--ring, var(--sun)); outline-offset: 3px; }
+/* the yellow ring is 1.5:1 on the day's paper and on a bright sky, so there focus is drawn in the amber of the day's ticks, or the dark of the sky's words */
+[data-light="day"] :is(.ground, dialog) { --ring: #b06f00; } [data-sky="bright"] .stage { --ring: #07262f; } [data-sky="bright"] .one { --ring: var(--sun); }      /* the field on the picture is dark itself */
 h1:focus, h2:focus { outline: none; }
 .vh { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .i { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
@@ -127,14 +129,14 @@ h1.small { font-size: clamp(1.4rem, 1.1rem + 1.1vw, 2rem); line-height: 1.18; le
 
 /* one field with its buttons inside it */
 .mix, .one, .say-row { display: flex; align-items: flex-end; gap: 4px; padding: 3px; border-radius: 26px; background: var(--card2); border: 1.5px solid var(--line); }
-.mix:focus-within, .one:focus-within, .say-row:focus-within { border-color: var(--sun); box-shadow: 0 0 0 1.5px var(--sun); }
+.mix:focus-within, .one:focus-within, .say-row:focus-within { border-color: var(--ring, var(--sun)); box-shadow: 0 0 0 1.5px var(--ring, var(--sun)); }
 .mix :is(input, textarea):focus-visible, .one input:focus-visible, .say-row textarea:focus-visible { outline: none; }
 input, textarea { min-width: 0; font-size: 17px; }
 .mix > input, .mix > textarea, .one > input, .say-row > textarea { flex: 1; width: 100%; min-height: 44px; padding: 9px 14px; border: 0; background: none; line-height: 1.45; }
 textarea { resize: none; display: block; field-sizing: content; max-height: 40vh; }
 ::placeholder { color: var(--soft); opacity: 1; }
 .fld > input, .fld > textarea { width: 100%; min-height: 48px; padding: 10px 14px; border-radius: 16px; background: var(--card2); border: 1.5px solid var(--line); line-height: 1.45; }
-.fld > input:focus-visible, .fld > textarea:focus-visible { outline: none; border-color: var(--sun); box-shadow: 0 0 0 1.5px var(--sun); }
+.fld > input:focus-visible, .fld > textarea:focus-visible { outline: none; border-color: var(--ring, var(--sun)); box-shadow: 0 0 0 1.5px var(--ring, var(--sun)); }
 .one { align-items: center; max-width: 620px; padding: 5px; border-radius: 999px; background: var(--pill); border-color: rgba(255, 255, 255, .5); text-shadow: none; }
 .one > input { min-height: 50px; padding-left: 20px; font-size: 1.12rem; color: #fff; }
 .one ::placeholder { color: rgba(255, 255, 255, .82); }
@@ -225,7 +227,7 @@ summary { min-height: 44px; display: flex; align-items: center; gap: 8px; font-w
 label.day { position: relative; overflow: hidden; }
 label.day input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 label.day input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-label.day:focus-within, label.file:focus-within { outline: 3px solid var(--sun); outline-offset: 3px; }
+label.day:focus-within, label.file:focus-within { outline: 3px solid var(--ring, var(--sun)); outline-offset: 3px; }
 .later li { display: flex; align-items: center; gap: 10px; min-height: 48px; border-top: 1px solid var(--line); }
 .later li:first-child { border-top: 0; }
 .later li > span { flex: 1; min-width: 0; padding: 8px 0; line-height: 1.35; overflow-wrap: anywhere; }
@@ -319,7 +321,7 @@ button.spot b, button.spot small { display: block; padding: 0 6px; } button.spot
 .sw i { position: relative; width: 54px; height: 32px; flex: none; border-radius: 99px; background: var(--line); border: 2px solid var(--soft); transition: background-color .2s, border-color .2s; }
 .sw i::after { content: ""; position: absolute; top: 4px; left: 4px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); transition: transform .2s; }
 .sw input:checked + i { background: var(--sun); border-color: var(--sun); } .sw input:checked + i::after { transform: translateX(22px); background: var(--sun-ink); }
-.sw input:focus-visible + i { outline: 3px solid var(--sun); outline-offset: 3px; }
+.sw input:focus-visible + i { outline: 3px solid var(--ring, var(--sun)); outline-offset: 3px; }
 .tags { display: flex; flex-wrap: wrap; gap: 8px; } .tags li { display: flex; align-items: center; padding-left: 14px; border-radius: 99px; background: var(--card2); overflow-wrap: anywhere; }
 label.file { position: relative; overflow: hidden; cursor: pointer; } label.file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 
@@ -385,6 +387,7 @@ label.file { position: relative; overflow: hidden; cursor: pointer; } label.file
   /* up here the plain words under the buttons would sit on the brightest part of the sky, so they get the same backing as the buttons */
   .focus .links, .focus .aside > span, .focus .aside > .link { width: fit-content; max-width: 100%; padding: 0 16px; border-radius: 22px; background: var(--pill); color: #fff; text-shadow: none; }
   .focus .aside > span { display: inline-flex; align-items: center; min-height: 44px; }
+  .focus[data-sky="bright"] .links { --ring: var(--sun); } .focus .links .b:focus-visible { outline-offset: -3px; }      /* the ring stays on the backing */
 }
 @media (max-height: 560px) and (max-width: 640px) { .focus .top { padding-right: 52px; } .top { transition-property: none; } }      /* with motion reduced every change takes .01 ms, and the picture is fitted to the words before that */
 
