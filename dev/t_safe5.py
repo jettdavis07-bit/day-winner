@@ -21,7 +21,7 @@ with Browser() as b:
     # left open overnight: read as it was typed, not after the full stops are gone
     p = b.page(1024, 900); p.open('data=lived&now=2026-12-26T21:00', settle=.6); p.js('ACT.finish()'); p.wait(.4); put(p, '#fmind', 'I am going to end it tonight.\nCall Mom'); n = p.js('Core.S.main.parked.length'); p.later('2026-12-27T07:40'); p.wait(2.2)
     c.ok(p.js('UI.sheet') == 'safe' and p.js('Core.S.main.parked.length') == n, 'at 4 am a warning opens the safe screen and isn’t put in Later first', [p.js('UI.sheet'), p.js(LATER)]); fine(p)
-    c.ok('call mom' in ' '.join(p.js(LATER)).lower() and p.js('Core.S.main.parked.length') == n + 2, 'and nothing is lost when they say they’re safe', p.js(LATER)); c.page(p, 'overnight'); p.close()
+    c.ok('call mom' in ' '.join(p.js(LATER)).lower() and not p.js('JSON.stringify(Core.whole()).toLowerCase().includes("end it tonight")') and p.js('Core.S.main.parked.length') == n + 1, 'the safe line is kept, and the warning is not stored', p.js(LATER)); c.page(p, 'overnight'); p.close()
     # the one thing was moved away on another device: the way back in they typed isn't lost with it
     p = b.page(1024, 900); p.open('data=lived&now=2026-12-26T21:00', settle=.6); p.js('ACT.finish(); ACT.fhow({dataset:{x:"part"}})'); p.wait(.4); put(p, '#fnext', 'Zebra outline, second heading'); p.js('Core.move("now1", Core.plus(Core.today(), 3)); Core.save()'); p.later('2026-12-27T07:40'); p.wait(2.2)
     c.ok('zebra outline' in p.js('JSON.stringify([Core.S.main, Core.S.days])').lower(), 'a next move typed for a task that has since moved is still somewhere', p.js(LATER)); c.page(p, 'moved'); p.close()
