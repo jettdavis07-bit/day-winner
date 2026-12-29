@@ -368,7 +368,7 @@ label.file { position: relative; overflow: hidden; cursor: pointer; } label.file
   .links { gap: 0 20px; }
   .shout { left: 20px; max-width: calc(100% - 40px); top: 12vh; padding: 14px 20px 16px; }
   .lens { padding-right: 4px; } .lens .b { min-width: 44px; padding: 4px 6px; } .lens > span { margin: 0 10px 0 4px; }
-  .one { flex-wrap: wrap; border-radius: 30px; } .one > input { flex: 1 1 60%; } .one > .go { flex: 1 1 100%; }
+  .one { flex-wrap: wrap; border-radius: 30px; } .one > input { flex: 1 1 60%; scroll-margin-bottom: 64px; } .one > .go { flex: 1 1 100%; }      /* when a keyboard brings the field into view, its button under it comes too */
   .wrap { grid-template-columns: 1fr; grid-template-areas: "note" "today" "ray" "suns" "ahead" "later"; grid-template-rows: none; padding: 0 12px; }
   .ground { padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
   dialog.sheet, dialog.sheet.side { padding: 28px 0 0; }
