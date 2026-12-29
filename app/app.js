@@ -477,6 +477,12 @@
   UI.SHEETS.copy = a => ({ cls: 'mid', title: 'Copy this', body: `<div class="mix"><textarea rows="8" readonly data-focus aria-label="Text to copy">${esc(a.text)}</textarea></div>`, after: x => { const n = $('textarea', x); if (n) { n.focus(); n.select(); } } });
   UI.SHEETS.putback = a => ({ cls: 'mid', title: 'Bring these days back?', body: `<p class="big">${C.many(a.n, 'day')} from ${esc(a.from)}.</p><p class="dim">Days in the file replace the same days here. Everything else stays.</p>`, foot: b('putback', 'Bring them back', { cls: 'go' }) + b('close', 'Leave it', { cls: 'soft' }) });
 
+  /** A press by keyboard that redrew its own button leaves focus on nothing. It goes to the same thing in its new place, or the button's other half, or the heading over it. */
+  const HALF = { pause: 'carry', carry: 'pause', drift: 'src', src: 'drift' };
+  function land(home, was) {
+    const x = was.dataset.x, n = (x && $$('[data-x]', home).find(q => q.dataset.x === x)) || $(`[data-a="${HALF[was.dataset.a]}"]`, home) || $('h1, h2', home);
+    if (n) { if (n.tagName !== 'BUTTON') n.tabIndex = -1; n.focus({ preventScroll: true }); }
+  }
   let press = null, tap = null;
   /** Two quick taps in one place are one tap. A button that only just appeared under the finger waits until it has been seen, and until the tapping stops. */
   function again(el, e, at) {
@@ -496,8 +502,9 @@
       const a = from.el, same = n => n.dataset.a === a.dataset.a && (n.dataset.x || '') === (a.dataset.x || '') && n.offsetParent;
       const now = document.contains(a) ? a : a.dataset.a ? Array.from(document.querySelectorAll('[data-a]')).find(same) : null; if (now && !again(now, e, at)) now.click(); return;
     }
-    const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; Sound.wake(); App.act(el.dataset.a, el, e);
+    const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; const home = e.detail ? null : el.closest('#hero, .card'); Sound.wake(); App.act(el.dataset.a, el, e);
     if (el.dataset.a !== 'stuck' && st === 'run' && noting && el.dataset.a !== 'note' && el.dataset.a !== 'mic' && !el.closest('#sheet')) { thought(); hero(); }
+    if (home && document.activeElement === body && !document.contains(el)) land(home, el);
   });
   document.addEventListener('submit', e => { e.preventDefault(); const f = FORM[e.target.dataset.f]; if (f) { Sound.wake(); if (Voice.hearing) Voice.done(); f(e.target, e); } });
   document.addEventListener('keydown', e => {
