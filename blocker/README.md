@@ -26,4 +26,4 @@ It checks the address of each page you open against the list, on your computer. 
 
 ## Files
 
-`rules.js` decides what's blocked, `background.js` does the blocking, `page.js` talks to Day winner, `blocked.*` and `popup.*` are what you see. The test is `dev/t_block.py`.
+`rules.js` decides what's blocked, `background.js` does the blocking, `page.js` talks to Day winner, `blocked.*` and `popup.*` are what you see. The test is `dev/t_block.py`: it loads this folder into a real browser, with made-up sites. `dev/t_lock.py` checks Day winner’s side.

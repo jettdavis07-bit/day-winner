@@ -2,22 +2,22 @@
 (function () {
   'use strict';
   const C = window.Core, S = C.S, { esc, icon, SHEETS } = UI, { short, low, cut } = Ray;
-  const b = (a, label, o) => { o = o || {}; return `<button type="button" class="b ${o.cls || ''}" data-a="${a}"${o.x != null ? ` data-x="${esc(o.x)}"` : ''}${o.on != null ? ` aria-pressed="${!!o.on}"` : ''}${o.focus ? ' data-focus' : ''}${o.off ? ' disabled' : ''}>${o.icon ? icon(o.icon) : ''}<span>${label}</span></button>`; };
+  const b = (a, label, o) => { o = o || {}; return `<button type="button" class="b ${o.cls || ''}" data-a="${a}"${o.x != null ? ` data-x="${esc(o.x)}"` : ''}${o.n ? ` data-n="${o.n}"` : ''}${o.on != null ? ` aria-pressed="${!!o.on}"` : ''}${o.focus ? ' data-focus' : ''}${o.off ? ' disabled' : ''}>${o.icon ? icon(o.icon) : ''}<span>${label}</span></button>`; };
   const chips = (a, list, on) => `<div class="chips">${list.map(([v, l]) => b(a, esc(l), { x: v, cls: 'chip', on: on == null ? null : String(v) === String(on) })).join('')}</div>`;
   const mic = (id, send) => Voice.mic ? `<button type="button" class="ib mic" data-a="mic" data-x="${id}"${send ? ' data-send="1"' : ''} aria-label="Speak instead of typing" aria-pressed="${Voice.hearing === id}">${icon('mic')}</button>` : '';
   const set = (el, k, v) => { UI.args[k] = v; UI.draw(); };
   const lens = [5, 10, 15, 25, 45, 60, 90];
 
   // ================================================================ Ray
-  let ctl = null, live = null;
+  let ctl = null, live = null, waiting = null;      // waiting: the question Ray is still thinking about, as a function that answers it at once
   const talkTask = () => { const T = C.current(); return (T && T.taskId && (C.find(T.taskId) || {}).t) || C.pick(); };
   const recent = () => S.coach.msgs.filter(m => C.now() - m.t < 3 * C.HOUR);
   const lastRay = () => recent().filter(m => m.who === 'ray').pop();
   function actLabel(a, t) {
     const T = C.current(), on = T && T.kind !== 'rest';
-    if (a.do === 'start') return on ? 'Back to it' : a.label || `Start ${a.mins} minutes`;
+    if (a.do === 'start') return on ? 'Back to it' : esc(a.label || `Start ${a.mins} ${+a.mins === 1 ? 'minute' : 'minutes'}`);
     if (a.do === 'smaller') return a.title ? 'Make today just that' : 'Make it smaller';
-    if (a.do === 'rest') return `Take ${a.mins} minutes off`;
+    if (a.do === 'rest') return `Take ${esc(a.mins)} minutes off`;
     if (a.do === 'later') return `Move it to ${esc(C.near(C.nextOpen()))}`;
     return { finish: 'Finish the day', dump: 'Tell Ray everything', pick: 'Pick one myself' }[a.do] || 'Okay';
   }
@@ -26,7 +26,7 @@
 
   SHEETS.coach = a => {
     const t = talkTask(), list = recent(), end = lastRay(), show = !list.length || a.more;
-    const say = m => `<div class="msg ${m.who}">${esc(m.text)}${m.who === 'ray' && Voice.can ? `<button type="button" class="ib tiny" data-a="speak" data-x="${m.id}" aria-label="Hear it">${icon('sound')}</button>` : ''}</div>`;
+    const say = m => `<div class="msg ${esc(m.who)}">${esc(m.text)}${m.who === 'ray' && Voice.can ? `<button type="button" class="ib tiny" data-a="speak" data-x="${esc(m.id)}" aria-label="Hear it">${icon('sound')}</button>` : ''}</div>`;
     const first = end && !live && (end.acts || []).map(x => x.first || x.title).find(Boolean);
     return {
       cls: 'side coach' + (list.length ? ' full' : ''), title: Ray.NAME, lead: '<span class="orb" aria-hidden="true"></span>',
@@ -38,7 +38,7 @@
         ${live ? '' : b('walk', 'Walk me through it, one question at a time', { cls: 'link' })}</div>`,
       foot: `<form class="say-row" data-f="talk"><label class="vh" for="say">Tell ${Ray.NAME} what’s going on</label><textarea id="say" rows="1" maxlength="2000" placeholder="${Voice.mic ? 'Say it or type it' : 'Tell me what’s going on'}" autocomplete="off"></textarea>${mic('say', true)}${live ? `<button type="button" class="ib send" data-a="hush" aria-label="Stop">${icon('stop')}</button>` : `<button class="ib send" aria-label="Send">${icon('send')}</button>`}</form>
         <p class="fine">${Ray.live ? `${Ray.NAME} is an AI. Longer answers use your own Claude account.` : `${Ray.NAME} is an AI helper with a short list of good moves.`}</p>`,
-      gone: () => { if (ctl) { ctl.abort(); ctl = null; } live = null; if (Voice.talking) Voice.hush(); if (Voice.hearing === 'say') Voice.done(); const T = S.main.timer; if (T && T.asked) { delete T.asked; C.resume(); C.save(); } },
+      gone: () => { if (ctl) { ctl.abort(); ctl = null; App.thinking(false); if (waiting) { waiting(); C.save(); } } live = null; if (Voice.talking) Voice.hush(); if (Voice.hearing === 'say') Voice.done(); const T = S.main.timer; if (T && T.asked) { delete T.asked; if (!C.stale(T)) C.resume(); C.save(); } },      // left open overnight, it's last night's session: that one waits to be asked about
       end: !!list.length,
     };
   };
@@ -49,7 +49,7 @@
   async function talk(text, o) {
     o = o || {}; text = String(text).trim(); if (!text) return;
     if (UI.sheet !== 'coach') openCoach(); UI.args.more = false;
-    if (ctl) { ctl.abort(); ctl = null; live = null; }
+    if (ctl) { ctl.abort(); ctl = null; live = null; App.thinking(false); if (waiting) waiting(); }      // a second question before the first was answered: the first gets the short answer
     if (Voice.talking) Voice.hush();
     if (Ray.danger(text)) return UI.open('safe');                          // never stored, never sent
     const t = talkTask(), loud = q => { if (o.spoken || S.main.set.speak || o.wall === 'push') Voice.say(q); };
@@ -60,15 +60,16 @@
       const q = answer || Ray.offline(text, t); if (!answer) Ray.say('ray', q.text, { acts: q.acts, quick: true, wall: q.wall || '' });
       C.save(); redraw(); UI.announce(q.text); loud(q.text); return;
     }
-    const mine = ctl = new AbortController(); live = { text: '' }; C.save(); redraw(); App.thinking(true);
+    const short_ = () => { waiting = null; const l = S.coach.msgs, m = l[l.length - 1]; if (!m || m.who !== 'you') return; const q = answer || Ray.offline(text, t); Ray.say('ray', q.text, { acts: q.acts, quick: true, wall: q.wall || o.wall || '' }); };
+    const mine = ctl = new AbortController(); live = { text: '' }; waiting = short_; C.save(); redraw(); App.thinking(true);
     try {
       const r = await Ray.ask(S.coach.msgs, t, { wall: o.wall, signal: mine.signal, onText: s => { if (ctl === mine) { live.text = s; paintLive(); } } });
-      if (ctl !== mine) return; ctl = null; live = null; App.thinking(false);
+      if (ctl !== mine) return; ctl = null; live = null; waiting = null; App.thinking(false);
       if (r.safe) return UI.open('safe');
       Ray.say('ray', r.say, { acts: r.acts, wall: o.wall || '' }); const kept = r.told && Ray.keep(r.told); if (kept) setTimeout(() => UI.toast(`I’ll remember that: ${low(kept.text)}`, { label: 'Don’t', run: () => { Ray.unkeep(kept.id); C.save(); UI.draw(); } }), 700); UI.announce(r.say); loud(r.say);
     } catch (e) {
-      if (ctl !== mine) return; const part = live && live.text; ctl = null; live = null; App.thinking(false);
-      if (e.code === 'cancelled') { if (part) Ray.say('ray', part, { acts: [{ do: 'start', mins: 5 }], quick: true }); }
+      if (ctl !== mine) return; const part = live && live.text; ctl = null; live = null; waiting = null; App.thinking(false);
+      if (e.code === 'cancelled') { if (part) Ray.say('ray', part, { acts: [{ do: 'start', mins: 5 }], quick: true }); else short_(); }
       else if (!answer || o.wall === 'push') { const q = answer || Ray.offline(text, t); Ray.say('ray', (e.code === 'refused' ? Ray.sorry(e.code) : Ray.sorry(e.code) + ' ' + q.text), { acts: q.acts, quick: true }); loud(q.text); }
     }
     C.save(); redraw();
@@ -86,7 +87,7 @@
     const m = lastRay(), a = m && m.acts && m.acts[+el.dataset.x]; if (!a) return; const t = talkTask(), T = C.current();
     if (a.do === 'start') {
       if (a.first && t) t.first = a.first;
-      if (T && T.kind !== 'rest') { delete T.asked; T.wall = m.wall || T.wall || ''; const left = T.target - C.elapsed(T); if (T.target && left < a.mins * C.MIN) T.target = C.elapsed(T) + a.mins * C.MIN; T.rung = false; C.resume(); C.save(true); UI.close(); return App.refresh(); }
+      if (T && T.kind !== 'rest') { delete T.asked; T.wall = m.wall || T.wall || ''; const left = T.target - C.elapsed(T); if (T.target && left < a.mins * C.MIN && !C.locked()) T.target = C.elapsed(T) + a.mins * C.MIN; T.rung = false; C.resume(); C.save(true); UI.close(); return App.refresh(); }
       UI.close(true); return t ? App.start(t, a.mins, m.wall) : UI.open('pick');
     }
     if (a.do === 'smaller') { if (!t) return UI.open('pick'); if (a.title) { App.shrink(t, a.title, 15); UI.close(); return UI.toast('Today just got smaller.'); } return UI.open('shrink', { id: t.id }); }
@@ -138,8 +139,7 @@
   ACT.walkback = () => { const a = UI.args; if (a.n) return walkAt(a.n - 1); a.id = ''; UI.draw(); };
   ACT.walknext = () => {
     const a = UI.args, q = WALKS.find(x => x.id === a.id).ask[a.n], v = (a.now != null ? a.now : a.said[a.n] || '').trim();
-    if (Ray.danger(v)) return UI.open('safe', { back: () => { UI.open('walk', a); a.said[a.n] = v; walkAt(a.n + 1); } });
-    a.said[a.n] = v || (q.first ? Ray.guess(talkTask().title) : ''); walkAt(a.n + 1);      // nothing typed is fine: the last one falls back on a guess
+    careful(v, () => { a.said[a.n] = v || (q.first ? Ray.guess(talkTask().title) : ''); walkAt(a.n + 1); });      // nothing typed is fine: the last one falls back on a guess
   };
   FORM.walk = () => ACT.walknext();
   ACT.walkgo = () => {
@@ -149,6 +149,12 @@
     UI.close(true); App.start(t, w.mins, w.id);
   };
 
+  /** Danger words open the safe screen before anything else happens, whatever box they were in. If it only sounded like danger, they come back to where they were and `go` carries on:
+      nothing typed is lost, and that pop-up doesn't ask about the same kind of words twice. */
+  const careful = (v, go) => {
+    const name = UI.sheet, a = UI.args || {}, signs = Ray.signs(v).filter(n => !(a.fine || []).includes(n)); if (!signs.length) return go();
+    UI.open('safe', { back: () => { a.fine = (a.fine || []).concat(signs); if (name) UI.open(name, a); go(); } });
+  };
   /** `back` picks up where they were, for a task that only sounded like danger: nothing typed is lost. */
   SHEETS.safe = a => (App.release(), {
     cls: 'mid safe', title: 'I’m really glad you told me',
@@ -163,20 +169,20 @@
   const greeting = () => { const m = C.minuteOf(C.now(), C.today()), n = Ray.me(); return `${m < 720 ? 'Good morning' : m < 1020 ? 'Good afternoon' : 'Good evening'}${n ? ', ' + esc(n) : ''}`; };
   /** Their own line, big, then what Ray saw them do, then the day's quote. One press and they're working. */
   SHEETS.morning = a => {
-    const t = C.pick(), own = Ray.line(0), n = (t && C.bigOf(C.day()) === t && (C.day().plan || {}).len) || S.main.set.len;
+    const t = C.pick(), own = Ray.line(0), n = (t && C.bigOf(C.day()) === t && +(C.day().plan || {}).len) || S.main.set.len;
     return {
       cls: 'mid morning', title: greeting(), lead: '<span class="orb" aria-hidden="true"></span>',
       tools: Voice.can ? `<button type="button" class="ib" data-a="hearday" aria-label="Hear it">${icon('sound')}</button>` : '',
       body: `${own ? `<p class="mine">${esc(own)}</p>` : ''}<p class="big">${esc(Ray.morning())}</p>${said(Ray.quoteFor())}
-        ${a.ask ? `<form class="mix" data-f="callme"><label class="vh" for="callme">What should I call you?</label><input id="callme" maxlength="40" placeholder="What should I call you?" autocomplete="given-name"><button class="ib" aria-label="That’s me">${icon('check')}</button></form>` : ''}
-        ${t ? `<p class="dim">Today: ${esc(cut(t.title, 90))}</p>` : ''}`,
-      foot: (t ? b('startthis', `Start ${n} minutes`, { x: t.id, cls: 'go', icon: 'play', focus: true }) : b('swap', 'Pick today’s one thing', { cls: 'go', focus: true })) + b('close', 'Look around first', { cls: 'soft' }),
-      gone: () => { if (Voice.talking) Voice.hush(); const i = UI.$('#callme'); if (i && i.value.trim()) S.main.set.me = i.value.trim().slice(0, 40); C.edit().greeted = C.now(); C.save(); },
+        ${t ? `<p class="dim">Today: ${esc(cut(t.title, 90))}<br>First move: ${esc(low(cut(Ray.firstMove(t), 130)))}</p>` : ''}
+        ${a.ask ? `<form class="mix" data-f="callme"><label class="vh" for="callme">What do you go by?</label><input id="callme" maxlength="40" placeholder="What do you go by?" autocomplete="given-name"><button class="ib" aria-label="That’s me">${icon('check')}</button></form>` : ''}`,
+      foot: (t ? b('startthis', `Start ${n} minutes`, { x: t.id, n, cls: 'go', icon: 'play', focus: true }) : b('swap', 'Pick today’s one thing', { cls: 'go', focus: true })) + b('close', 'Look around first', { cls: 'soft' }),
+      gone: () => { if (Voice.talking) Voice.hush(); const i = UI.$('#callme'); if (i && i.value.trim() && !Ray.danger(i.value)) S.main.set.me = i.value.trim().slice(0, 40); else if (a.past) return; if (!a.past) C.edit(a.k).greeted = C.now(); C.save(); },
     };
   };
   ACT.hearday = () => { if (Voice.talking) return Voice.hush(); const n = Ray.me(), q = Ray.quoteFor(); Voice.say([greetingPlain(n), Ray.line(0), Ray.morning(), q.by === 'Your playbook' ? `From your playbook. ${q.text}` : `${q.by} said: ${q.text}`].filter(Boolean).join(' ')); };
   const greetingPlain = n => (n ? `Hey ${n}.` : 'Hey.');
-  FORM.callme = f => { const v = f.querySelector('input').value.trim(); if (!v) return; S.main.set.me = v.slice(0, 40); UI.args.ask = false; C.save(); UI.draw(); App.refresh(); };
+  FORM.callme = f => { const v = f.querySelector('input').value.trim(); if (!v) return; careful(v, () => { S.main.set.me = v.slice(0, 40); UI.args.ask = false; C.save(); UI.draw(); App.refresh(); }); };
 
   // ================================================================ how Ray sounds
   const HELLO = { warm: 'One thing today, and I’ll keep the time. I like your chances.', straight: 'One thing today. Start it, then we’ll talk.', hype: 'This is your day. One thing, five minutes, let’s go get it!', hard: 'You know what today’s thing is. So do I. Start it.' };
@@ -195,19 +201,19 @@
   // ================================================================ the bell
   SHEETS.time = a => {
     const T = S.main.timer; if (!T) return { title: '', body: '' };
-    const mins = Math.max(1, Math.round((T.target || 0) / C.MIN)), real = Math.round(C.elapsed(T) / C.MIN), over = real - mins, f = C.find(T.taskId), next = a.next != null ? a.next : '', len = a.len || (mins <= 10 ? 10 : 25);
+    const mins = Math.max(1, Math.round((T.target || 0) / C.MIN)), real = a.count || Math.round(C.elapsed(T) / C.MIN), over = real - mins, f = C.find(T.taskId), next = a.next != null ? a.next : '', len = a.len || (mins <= 10 ? 10 : 25);
     const total = C.worked(C.day(T.day)) + real;
+    if (over > 15 && !a.count) return {      // before anything else, or stopping would count the lot
+      cls: 'mid lock', lock: true, step: 'late', title: `The bell went ${C.dur(over)} ago`, body: `<p class="big">Were you still at it${T.title ? ` on “${esc(short(T.title))}”` : ''}?</p>`,
+      foot: b('tcount', `Yes, count all ${C.dur(real)}`, { x: real, cls: 'go' }) + b('tcount', `No, just the ${mins}`, { x: mins, cls: 'soft' }),
+    };
     if (a.step === 'note') return {
       cls: 'mid lock', lock: true, step: 'note', title: 'Leave yourself a way back in',
       body: `<p class="dim">So next time starts with a move, not a decision.</p><div class="mix"><label class="vh" for="tnext">Next time, start with</label><input id="tnext" data-m="next" data-focus maxlength="200" value="${esc(next)}" placeholder="Next time, start with…" autocomplete="off">${mic('tnext')}</div>`,
       foot: b('tstop', 'Save and stop', { cls: 'go' }) + b('tskip', 'Skip', { cls: 'link' }),
     };
-    if (over > 15 && !a.count) return {
-      cls: 'mid lock', lock: true, step: 'late', title: `The bell went ${C.dur(over)} ago`, body: `<p class="big">Were you still at it${T.title ? ` on “${esc(short(T.title))}”` : ''}?</p>`,
-      foot: b('tcount', `Yes, count all ${C.dur(real)}`, { x: real, cls: 'go' }) + b('tcount', `No, just the ${mins}`, { x: mins, cls: 'soft' }),
-    };
     return {
-      cls: 'mid lock', lock: true, title: mins === 5 && total < 8 ? 'Five minutes. The sun’s up.' : `That’s ${C.dur(mins)}.`,
+      cls: 'mid lock', lock: true, title: mins === 5 && total < 8 ? 'Five minutes. The sun’s up.' : `That’s ${C.dur(a.count || mins)}.`,
       body: `<p class="big">${total < 8 ? 'Starting was the hard part, and it’s behind you.' : `${esc(C.dur(total))} on the day so far.`}</p>
         <div class="fld"><span class="lab" id="klab">Keep going for</span><div role="group" aria-labelledby="klab">${chips('tlen', [5, 10, 15, 25, 45].map(n => [n, n + ' min']), len)}</div></div>`,
       foot: b('tmore', `Keep going`, { x: len, cls: 'go', icon: 'play', focus: true }) + (f && !f.t.done ? b('tdone', 'I finished it', { cls: 'soft', icon: 'check' }) : '') + b('tnote', 'Stop here, that counts', { cls: 'soft' }),
@@ -232,12 +238,13 @@
   ACT.tmore = el => { const T = S.main.timer, n = +el.dataset.x, c = counted().count; UI.close(true); if (!T) return; const at = c ? Math.min(C.elapsed(T), c * C.MIN) : C.elapsed(T); if (c) T.segs = [[T.t0, T.t0 + at]]; T.target = at + n * C.MIN; T.rung = false; C.resume(); App.moved(T, true); C.save(true); App.refresh(); Sound.start(); };
   ACT.tdone = () => { const T = S.main.timer, c = counted(); UI.close(true); App.moved(T, true); App.complete(T.taskId, c); };
   ACT.tnote = () => { const T = S.main.timer; C.hold(); C.save(); const l = T && C.lastBlock(T.taskId); set(null, 'step', 'note'); UI.args.old = l && l.next; const f = UI.$('#tnext'); if (f) f.focus(); };
-  ACT.tstop = () => App.stop(Object.assign({ next: (UI.args.next || '').trim() }, counted()));
+  ACT.tstop = () => careful(UI.args.next, () => App.stop(Object.assign({ next: (UI.args.next || '').trim() }, counted())));
   ACT.tskip = () => App.stop(counted());
 
-  SHEETS.rested = () => ({ cls: 'mid', title: 'Break’s over', body: `<p class="big">Ready when you are. Five minutes to get back in.</p>`, foot: b('restgo', 'Start 5 minutes', { cls: 'go', icon: 'play', focus: true }) + b('restmore', '5 more minutes off', { cls: 'soft' }) + b('close', 'Leave it there', { cls: 'link' }) });
-  ACT.restgo = () => { UI.close(true); C.end(); const t = C.pick(); if (t) App.start(t, 5); else { C.save(); UI.open('pick'); } };
-  ACT.restmore = () => { const T = S.main.timer; UI.close(true); if (T) { T.target = C.elapsed(T) + 5 * C.MIN; T.rung = false; C.save(); App.refresh(); } };
+  SHEETS.rested = () => ({ cls: 'mid', title: 'Break’s over', body: `<p class="big">Ready when you are. Five minutes to get back in.</p>`, foot: b('restgo', 'Start 5 minutes', { cls: 'go', icon: 'play', focus: true }) + b('restmore', '5 more minutes off', { cls: 'soft' }) + b('close', 'Leave it there', { cls: 'link' }),
+    gone: () => { const T = S.main.timer; if (T && T.kind === 'rest' && C.elapsed(T) >= T.target) { C.end(); C.save(); App.refresh(); } } });      // however they close it, the break is over, or it would only ring again
+  ACT.restgo = () => { C.end(); UI.close(true); const t = C.pick(); if (t) App.start(t, 5); else { C.save(); App.refresh(); UI.open('pick'); } };
+  ACT.restmore = () => { const T = S.main.timer; if (T) { T.target = C.elapsed(T) + 5 * C.MIN; T.rung = false; C.save(); } UI.close(true); App.refresh(); };
 
   // ================================================================ finishing the day
   const WHY = [['big', 'Too big'], ['tired', 'Too tired'], ['phone', 'Got distracted'], ['life', 'Something came up'], ['want', 'Didn’t want to']];
@@ -245,31 +252,32 @@
   const CUES = ['I wake up', 'breakfast', 'coffee', 'my shower', 'I sit at my desk', 'class', 'lunch'];
   const facts = d => { const w = C.worked(d), n = d.tasks.filter(t => t.done).length; return [w >= 1 ? C.dur(w) + ' of focus' : '', n ? C.many(n, 'thing') + ' finished' : ''].filter(Boolean).join(', '); };
 
-  SHEETS.nudge = () => { const d = C.day(), f = facts(d), open = C.openOf(d).length; return { cls: 'mid', title: 'Ready to finish the day?', body: `<p class="big">${f ? esc(f[0].toUpperCase() + f.slice(1)) + '.' : 'However it went, it closes the same way.'} ${open ? `${C.many(open, 'thing')} still open, and I’ll help you put ${open === 1 ? 'it' : 'them'} somewhere.` : ''}</p><p class="dim">About a minute, then tomorrow’s decided and tonight’s yours.</p>`, foot: b('finish', 'Finish the day', { cls: 'go', icon: 'moon', focus: true }) + b('notyet', 'Not yet', { cls: 'soft' }), gone: () => { C.edit().nudged = C.now(); C.save(); } }; };      // however they close it, it was asked: the X and Escape mean "not yet" too
+  SHEETS.nudge = a => { const d = C.day(), f = facts(d), open = C.openOf(d).length; return { cls: 'mid', title: 'Ready to finish the day?', body: `<p class="big">${f ? esc(f[0].toUpperCase() + f.slice(1)) + '.' : 'However it went, it closes the same way.'} ${open ? `${C.many(open, 'thing')} still open, and I’ll help you put ${open === 1 ? 'it' : 'them'} somewhere.` : ''}</p><p class="dim">About a minute, then tomorrow’s decided and tonight’s yours.</p>`, foot: b('finish', 'Finish the day', { cls: 'go', icon: 'moon', focus: true }) + b('notyet', 'Not yet', { cls: 'soft' }), gone: () => { C.edit(a.k).nudged = C.now(); C.save(); } }; };      // however they close it, it was asked: the X and Escape mean "not yet" too
   ACT.notyet = () => UI.close();
 
   /** Everything unfinished, and where it goes unless told otherwise: today's to the next day, older things to Later. */
-  const toPlace = () => { const d = C.day(), big = C.bigOf(d), a = UI.args; return C.openOf(d).filter(t => !(a.how === 'done' && big && t.id === big.id)).map(t => ({ t, k: C.today(), to: a.left[t.id] || 'next' })).concat(C.leftovers().map(x => ({ t: x.t, k: x.k, to: a.left[x.t.id] || (x.t.big && C.dueIn(x.t) < 7 ? 'next' : 'later') }))); };
+  const toPlace = () => { const d = C.day(), big = C.bigOf(d), a = UI.args, done = a.how === 'done' && big ? big.id : ''; return C.remains(d, done).concat(C.openOf(d).filter(t => t.id !== done)).map(t => ({ t, k: C.today(), to: a.left[t.id] || 'next' })).concat(C.leftovers().map(x => ({ t: x.t, k: x.k, to: a.left[x.t.id] || (x.t.big && C.dueIn(x.t) < 7 ? 'next' : 'later') }))); };
   ACT.finish = () => {
     if (App.held()) return;
     const d = C.day(), big = C.bigOf(d), last = big && C.lastBlock(big.id);
-    UI.open('finish', { step: 1, how: '', why: '', next: (last && last.next) || '', left: {}, each: false, mind: '', to: C.nextOpen(), pick: null, other: '', piece: null, cue: S.main.set.cue || '', first: null });
+    UI.open('finish', { k: C.today(), also: '', step: 1, how: '', why: '', next: (last && last.next) || '', left: {}, each: false, mind: '', to: C.nextOpen(), pick: null, other: '', piece: null, cue: S.main.set.cue || '', first: null });
   };
   SHEETS.finish = a => {
-    const k = C.today(), d = C.day(), big = C.bigOf(d), when = C.near(a.to), off = a.to !== C.plus(k, 1);
+    const k = a.k || C.today(), d = C.day(k), big = C.bigOf(d), when = C.near(a.to), off = a.to !== C.plus(k, 1);
+    const gone = () => { const q = C.edit(k); if (!q.closed && C.minuteOf(C.now(), k) >= C.setting('wind')) { q.nudged = C.now(); C.save(); } };      // closing this in the evening is an answer too, so nothing pops up a minute later to ask again
     if (a.step === 1) {
       const done = d.tasks.filter(t => t.done), ask = big && !big.done, all = toPlace(), rest = all.filter(x => !(ask && x.t.id === big.id)), f = facts(d), seg = (t, w) => `<div class="seg" role="group" aria-label="${esc(cut(t.title, 60))}">${[['next', C.near(a.to, true)], ['later', 'Later'], ['drop', 'Let it go']].map(([v, l]) => b('fleft', esc(l), { x: t.id + '|' + v, on: v === w })).join('')}</div>`, one = l => `“${esc(short(l[0].t.title))}”${l.length > 1 ? ' and ' + (l.length - 1) + ' more' : ''}`, go = rest.filter(x => x.to === 'next'), wait = rest.filter(x => x.to === 'later');
       return {
         cls: 'mid tall', step: 'today', title: 'How did today go?',
         body: `${done.length || f ? `<p class="big">${f ? esc(f[0].toUpperCase() + f.slice(1)) + '.' : ''}</p>${done.length ? `<ul class="ticks">${done.map(t => `<li>${icon('check')}<span>${esc(t.title)}</span></li>`).join('')}</ul>` : ''}` : `<p class="big">A quiet one. It closes like any other day.</p>`}
-          <form class="mix" data-f="alsodid"><label class="vh" for="also">Something else you did today</label><input id="also" maxlength="200" placeholder="Something else you did" autocomplete="off"><button class="ib" aria-label="Add it">${icon('plus')}</button></form>
+          <form class="mix" data-f="alsodid"><label class="vh" for="also">Something else you did today</label><input id="also" data-m="also" maxlength="200" value="${esc(a.also || '')}" placeholder="Something else you did" autocomplete="off"><button class="ib" aria-label="Add it">${icon('plus')}</button></form>
           ${ask ? `<div class="fld"><span class="lab" id="hlab">“${esc(cut(big.title, 90))}”</span><div role="group" aria-labelledby="hlab">${chips('fhow', [['done', 'Finished it'], ['part', 'Got partway'], ['not', 'Not today']], a.how)}</div>
             ${a.how === 'part' ? `<div class="mix"><label class="vh" for="fnext">Next time, start with</label><input id="fnext" data-m="next" maxlength="200" value="${esc(a.next)}" placeholder="Next time, start with…" autocomplete="off">${mic('fnext')}</div>` : ''}
             ${a.how === 'not' ? `<div class="sub"><span class="lab" id="wlab">What got in the way?</span><div role="group" aria-labelledby="wlab">${chips('fwhy', WHY, a.why)}</div>${a.why ? `<p class="then">${esc(BECAUSE[a.why])}</p>` : ''}</div>` : ''}
             ${a.how === 'part' || a.how === 'not' ? `<div class="sub">${seg(big, a.left[big.id] || 'next')}</div>` : ''}</div>` : ''}
           ${rest.length ? `<div class="fld"><span class="lab">Still open</span>${rest.length > 2 && !a.each ? `<p>${[go.length ? `${one(go)} ${go.length > 1 ? 'move' : 'moves'} to ${esc(when)}.` : '', wait.length ? `${one(wait)} ${wait.length > 1 ? 'wait' : 'waits'} in Later.` : ''].filter(Boolean).join(' ')}</p>${b('feach', 'Choose one by one', { cls: 'link' })}` : `<ul class="place">${rest.map(({ t, k: q, to: w }) => `<li><div class="pt"><b>${esc(t.title)}</b><span class="dim">${esc([C.dueText(t), q !== k ? 'from ' + C.near(q) : '', t.slips >= 3 ? `moved ${t.slips} times` : ''].filter(Boolean).join(', '))}</span></div>${seg(t, w)}</li>`).join('')}</ul>`}</div>` : ''}
-          <div class="fld"><label class="lab" for="fmind">Anything still on your mind?</label><div class="mix"><textarea id="fmind" data-m="mind" rows="2" maxlength="4000" placeholder="Put it here so you don’t have to carry it tonight. One per line.">${esc(a.mind)}</textarea>${mic('fmind')}</div></div>`,
-        foot: b('fnextstep', `Next: ${esc(when)}`, { cls: 'go' }),
+          <div class="fld"><label class="lab" for="fmind">Anything still on your mind?</label><div class="mix"><textarea id="fmind" data-m="mind" rows="2" maxlength="4000" placeholder="Put it here so it can wait until tomorrow. One per line.">${esc(a.mind)}</textarea>${mic('fmind')}</div></div>`,
+        foot: b('fnextstep', `Next: ${esc(when)}`, { cls: 'go' }), gone,
       };
     }
     const whole = planIdeas(a, a.all), at = whole.findIndex(x => x.t.id === a.pick), list = a.all ? whole : whole.slice(0, Math.max(3, at + 1)), chosen = a.pick, t = list.find(x => x.t.id === chosen), rush = list.find(x => x.t.id !== chosen && C.dueIn(x.t) <= C.between(k, a.to) + 1 && C.dueIn(x.t) >= 0 && (!t || C.dueIn(t.t) > C.dueIn(x.t)));
@@ -290,17 +298,24 @@
   function planIdeas(a, all) {
     const drop = new Set(Object.keys(a.left).filter(id => a.left[id] !== 'next')), big = C.bigOf(C.day());
     if (a.how === 'done' && big) drop.add(big.id);
-    return C.ideas(a.to, 9).filter(x => !drop.has(x.t.id)).slice(0, all ? 9 : 5);
+    const more = a.how === 'done' && big && !big.done ? C.remains({ tasks: [big] }, big.id).map(t => ({ t, from: C.today() })) : [];      // finished a piece of it: the rest is the likeliest next thing
+    return more.concat(C.ideas(a.to, 9)).filter(x => !drop.has(x.t.id)).slice(0, all ? 9 : 5);
   }
-  ACT.fhow = el => set(el, 'how', UI.args.how === el.dataset.x ? '' : el.dataset.x);
+  ACT.fhow = el => { UI.args.why = ''; set(el, 'how', UI.args.how === el.dataset.x ? '' : el.dataset.x); };      // the reason belonged to the last answer
   ACT.fwhy = el => set(el, 'why', el.dataset.x);
   ACT.feach = el => set(el, 'each', true);
   ACT.fleft = el => { const [id, v] = el.dataset.x.split('|'); UI.args.left[id] = v; UI.draw(); };
-  FORM.alsodid = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return; i.value = ''; const t = C.add(v, C.today(), { mins: 15, type: 'prep' }); t.done = C.now(); C.save(); UI.draw(); Sound.done(); };
+  FORM.alsodid = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return; careful(v, () => { const n = UI.$('#also'); if (n) n.value = ''; did(v); C.save(); UI.draw(); Sound.done(); }); };
+  const did = v => { const a = UI.args; a.also = ''; C.add(v, a.k || C.today(), { mins: 15, type: 'prep' }).done = C.now(); };
   ACT.fnextstep = () => {
-    const a = UI.args; if (!a.okay && Ray.danger(a.mind)) return UI.open('safe', { back: () => { a.okay = true; UI.open('finish', a); ACT.fnextstep(); } }); a.step = 2; const l = planIdeas(a), big = C.bigOf(C.day(a.to));
-    if (a.pick == null || !l.some(x => x.t.id === a.pick)) a.pick = big && l.some(x => x.t.id === big.id) ? big.id : l.length ? l[0].t.id : ''; a.first = null; UI.draw(); UI.$('#sheet-h').focus();
+    const a = UI.args; careful([a.also, a.mind, a.next].filter(Boolean).join('. '), () => {
+      if (gone(a)) return; if ((a.also || '').trim()) { did(a.also.trim()); C.save(); }      // typed, but the plus was never pressed
+      a.step = 2; const l = planIdeas(a), big = C.bigOf(C.day(a.to));
+      if (a.pick == null || !l.some(x => x.t.id === a.pick)) a.pick = big && l.some(x => x.t.id === big.id) ? big.id : l.length ? l[0].t.id : ''; a.first = null; UI.draw(); UI.$('#sheet-h').focus();
+    });
   };
+  /** The day turned over while they were answering: these answers were about the day before, so they don't close this one. */
+  const gone = a => { if (!a.k || a.k === C.today()) return false; overnight(a.k); return true; };
   ACT.fback = () => set(null, 'step', 1);
   ACT.fpick = el => { const a = UI.args; a.pick = a.pick === el.dataset.x ? '' : el.dataset.x; a.typed = false; a.first = null; a.other = ''; a.piece = null; UI.draw(); };
   ACT.fall = el => set(el, 'all', true);
@@ -311,20 +326,29 @@
     try { const s = await Ray.suggestFirst(t); if (UI.args === a) a.first = s; } catch (e) { /* keep what's there */ } a.busy = false; if (UI.args === a) UI.draw();
   };
   ACT.held = el => { if (el.dataset.held) { delete el.dataset.held; return; } if (el.matches(':focus-visible')) return ACT.closeday(); UI.toast('Keep holding until the sun fills up.'); };
-  ACT.closeday = () => {
-    const a = UI.args; if (!a || a.shut || App.held()) return; a.shut = true;
+  ACT.closeday = () => { const a = UI.args; if (a && !a.shut) careful([a.next, a.mind, a.other, a.piece, a.cue, a.first].filter(Boolean).join('. '), closeDay); };
+  const closeDay = () => {
+    const a = UI.args; if (!a || a.shut || App.held() || gone(a)) return; a.shut = true;
     C.aside(); if (S.main.timer) C.end(); const k = C.today(), d = C.edit(k), big = C.bigOf(d), before = C.snapshot(), rest = toPlace();
     if (big && !big.done && a.how === 'done') big.done = C.now();
     if (big && a.how === 'part' && a.next.trim()) { const bl = d.blocks.filter(q => q.taskId === big.id).pop(); if (bl) bl.next = a.next.trim(); else big.first = a.next.trim(); d.up = 1; }
     for (const { t, to: w } of rest) { if (t.id === a.pick) continue; if (w === 'drop') C.drop(t.id); else C.move(t.id, w === 'later' ? 'later' : a.to); }
-    Ray.split(a.mind).forEach(C.park);
+    Ray.split(a.mind, 500).forEach(C.park);
     const t = a.other.trim() ? C.add(a.other.trim(), a.to, { big: true, mins: 45 }) : a.pick ? C.setBig(a.pick, a.to) : null, to = C.edit(a.to);
     if (t) { const f = (a.first || '').trim(); if (f) t.first = f; else if (!t.first) t.first = Ray.guess(t.title); if ((a.piece || '').trim() && !a.other.trim()) { t.whole = t.title; t.title = cut(a.piece, 200); t.mins = 15; t.first = Ray.guess(t.title); } }
-    if (t) { to.plan = { cue: a.cue.trim(), len: { big: 2, want: 10 }[a.why] || 0 }; to.ready = C.now(); } if (a.cue.trim()) S.main.set.cue = a.cue.trim();
+    if (t) { to.plan = { cue: a.cue.trim(), len: { big: 2, want: 10 }[a.why] || 0, id: t.id }; to.ready = C.now(); } if (a.cue.trim()) S.main.set.cue = a.cue.trim();
     d.closed = C.now(); const lv = C.level(d); d.result = lv === 2 ? 'won' : lv ? 'part' : 'miss'; d.review = Object.assign({}, d.review, { done: lv === 2, fell: a.why });
     if (a.why) d.fix = { seed: a.why, change: BECAUSE[a.why] };
     C.save(true); UI.close(true); App.sunset(before);
   };
+  /** A new day began while this was still open. It was about the day that's over, so it goes, or its buttons would close the new one. What they'd typed waits in Later. */
+  function overnight(k) {
+    const a = UI.args; if (!/^(nudge|finish)$/.test(UI.sheet)) return; if (UI.sheet === 'nudge') return UI.close(true);
+    const big = C.bigOf(C.day(k)), last = big && C.lastBlock(big.id), next = a.how === 'part' ? a.next.trim() : '', first = (a.first || '').trim(), cue = a.cue.trim() === (S.main.set.cue || '') ? '' : a.cue.trim(), on = first && !a.other.trim() && (C.find(a.pick) || {}).t;
+    const words = [a.also, a.other, a.piece, on ? '' : first].map(v => (v || '').trim()).concat(Ray.split(a.mind, 500)).filter(Boolean), all = words.concat(next, on ? first : '', cue).filter(Boolean), signs = Ray.signs(all.join('\n')).filter(n => !(a.fine || []).includes(n));
+    const keep = () => { if (next && big) { if (last) last.next = next; else big.first = next; } if (on) on.first = first; if (cue) S.main.set.cue = cue; words.forEach(C.park); C.save(); App.refresh(); if (words.length) UI.toast('It’s a new day. What you typed is in Later.'); };
+    UI.close(true); if (signs.length) UI.open('safe', { back: keep }); else if (all.length) keep();
+  }
 
   // ================================================================ choosing and changing tasks
   const mins = (a, list, on) => chips(a, list.map(n => [n, n < 60 ? n + ' min' : C.dur(n)]), on);
@@ -339,7 +363,7 @@
   };
   ACT.swap = () => UI.open('pick'); ACT.pickfor = el => UI.open('pick', { k: el.dataset.x });
   ACT.choose = el => { const k = UI.args.k || C.today(), before = C.snapshot(); C.setBig(el.dataset.x, k); C.save(); UI.close(); UI.toast(k === C.today() ? 'That’s the one.' : `Set for ${C.near(k)}.`, App.back(before)); App.refresh(); };
-  FORM.choosenew = f => { const v = f.querySelector('input').value.trim(); if (!v) return; const k = UI.args.k || C.today(); C.add(v, k, { big: true, mins: 45 }); C.save(); UI.close(); App.refresh(); };
+  FORM.choosenew = f => { const v = f.querySelector('input').value.trim(); if (!v) return; const k = UI.args.k || C.today(); careful(v, () => { C.add(v, k, { big: true, mins: 45 }); C.save(); UI.close(); App.refresh(); }); };
 
   SHEETS.shrink = a => { const t = (C.find(a.id) || {}).t; if (!t) return { title: 'Gone', body: '' }; const n = a.mins || Math.max(5, Math.min(15, t.mins)); return {
     cls: 'mid', title: 'Make it smaller', body: `<p class="dim">All of it: ${esc(t.whole || t.title)}</p><div class="fld"><label class="lab" for="piece">Just this part, today</label><div class="mix"><textarea id="piece" data-m="piece" rows="2" maxlength="200" data-focus placeholder="One piece you could finish">${esc(a.piece || '')}</textarea>${mic('piece')}</div>${Ray.live ? b('piece', a.busy ? 'Thinking' : 'Suggest a piece', { cls: 'link', off: a.busy }) : b('piece', 'Use the first move', { cls: 'link' })}</div><div class="fld"><span class="lab" id="mlab">About</span><div role="group" aria-labelledby="mlab">${mins('smins', [5, 10, 15, 25], n)}</div></div>`,
@@ -347,7 +371,7 @@
   ACT.shrink = el => { const t = C.pick(); if (t) UI.open('shrink', { id: t.id }); };
   ACT.smins = el => set(el, 'mins', +el.dataset.x);
   ACT.piece = async () => { const a = UI.args, t = (C.find(a.id) || {}).t; a.busy = true; UI.draw(); let s; try { s = await Ray.suggestFirst(t); } catch (e) { s = Ray.firstMove(t); } a.busy = false; if (UI.args === a) { a.piece = s; UI.draw(); const n = UI.$('#piece'); if (n) n.value = s; } };
-  ACT.shrinkto = () => { const a = UI.args, t = (C.find(a.id) || {}).t, v = (a.piece || '').trim(); if (!t) return UI.close(); if (!v) { const n = UI.$('#piece'); n.focus(); return UI.toast('Name one piece of it first.'); } const before = C.snapshot(); App.shrink(t, v, a.mins || 15); UI.close(); UI.toast('Today just got smaller.', App.back(before)); };
+  ACT.shrinkto = () => { const a = UI.args, t = (C.find(a.id) || {}).t, v = (a.piece || '').trim(); if (!t) return UI.close(); if (!v) { const n = UI.$('#piece'); n.focus(); return UI.toast('Name one piece of it first.'); } careful(v, () => { const before = C.snapshot(), now = (C.find(a.id) || {}).t; if (!now) return UI.close(); App.shrink(now, v, a.mins || 15); UI.close(); UI.toast('Today just got smaller.', App.back(before)); }); };
 
   SHEETS.task = a => {
     const f = C.find(a.id); if (!f) return { title: 'It’s been moved', body: '' }; const t = f.t, k = f.k, now = C.today(), T = C.current();
@@ -369,21 +393,21 @@
     };
   };
   ACT.task = el => UI.open('task', { id: el.dataset.x });
-  ACT.tfirst = async () => { const a = UI.args, t = (C.find(a.id) || {}).t; if (!t) return; a.busy = true; UI.draw(); try { t.first = await Ray.suggestFirst(t); C.save(); } catch (e) { /* unchanged */ } a.busy = false; if (UI.args === a) UI.draw(); };
+  ACT.tfirst = async () => { const a = UI.args, t = (C.find(a.id) || {}).t; if (!t) return; a.busy = true; UI.draw(); try { const s = await Ray.suggestFirst(t), f = C.find(a.id); if (f) { f.t.first = s; C.save(); } } catch (e) { /* unchanged */ } a.busy = false; if (UI.args === a) UI.draw(); };
   ACT.tmins = el => { const t = (C.find(UI.args.id) || {}).t; if (t) { t.mins = +el.dataset.x; C.save(); UI.draw(); } };
   const theTask = () => (C.find(UI.args.id) || {}).t, redo = () => { C.save(); UI.draw(); App.refresh(); };
-  FORM.sub = f => { const i = f.querySelector('input'), v = i.value.trim(), t = theTask(); if (!v || !t) return i.focus(); if (Ray.danger(v)) return UI.open('safe'); i.value = ''; t.subs.push({ id: C.uid(), text: v, done: null }); redo(); };
+  FORM.sub = f => { const i = f.querySelector('input'), v = i.value.trim(), t = theTask(); if (!v || !t) return i.focus(); careful(v, () => { const now = theTask(); if (!now) return; i.value = ''; now.subs.push({ id: C.uid(), text: v, done: null }); redo(); }); };
   ACT.subtick = el => { const t = theTask(), x = t && t.subs.find(q => q.id === el.dataset.x); if (!x) return; x.done = x.done ? null : C.now(); if (x.done) { Sound.done(); C.stepped(t); } redo(); };
   ACT.subdrop = el => { const t = theTask(); if (!t) return; const before = C.snapshot(); t.subs = t.subs.filter(q => q.id !== el.dataset.x); redo(); UI.toast('Step removed.', App.back(before)); };
   /** "Essay outline docs.google.com/…": the last word is the link, whatever comes before it is the name. */
   FORM.link = f => {
     const i = f.querySelector('input'), w = i.value.trim().split(/\s+/), raw = w.pop() || '', t = theTask(); if (!raw || !t) return i.focus(); let u;
     try { u = new URL(/^https?:\/\//i.test(raw) ? raw : 'https://' + raw); if (!/^https?:$/.test(u.protocol) || !u.hostname.includes('.')) throw 0; } catch (e) { return UI.toast('That doesn’t look like a link, like example.com/page.'); }
-    i.value = ''; t.links.push({ id: C.uid(), url: u.href, name: w.join(' ') || (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, '')).slice(0, 80) }); redo();
+    careful(w.join(' '), () => { const now = theTask(); if (!now) return; i.value = ''; now.links.push({ id: C.uid(), url: u.href, name: w.join(' ') || (u.hostname.replace(/^www\./, '') + u.pathname.replace(/\/$/, '')).slice(0, 80) }); redo(); });
   };
   ACT.linkdrop = el => { const t = theTask(); if (!t) return; const before = C.snapshot(); t.links = t.links.filter((q, i) => i !== +el.dataset.x); redo(); UI.toast('Link removed.', App.back(before)); };
-  ACT.tproj = el => { C.assign(UI.args.id, el.dataset.x); if (!C.find(UI.args.id)) { UI.close(); C.save(); App.refresh(); return UI.toast('Parked in Later.'); } redo(); };
-  FORM.tproj = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return i.focus(); i.value = ''; C.assign(UI.args.id, named(v).id); redo(); };
+  ACT.tproj = el => { const before = C.snapshot(); C.assign(UI.args.id, el.dataset.x); if (!C.find(UI.args.id)) { UI.close(); C.save(); App.refresh(); return UI.toast('Parked in Later.', App.back(before)); } redo(); };
+  FORM.tproj = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return i.focus(); careful(v, () => { i.value = ''; C.assign(UI.args.id, named(v).id); redo(); }); };
   ACT.tmove = el => App.send(UI.args.id, el.dataset.x);
   ACT.tbig = el => { const f = C.find(el.dataset.x); C.setBig(el.dataset.x, (f && f.k) || C.today()); C.save(); UI.draw(); App.refresh(); };
   ACT.tdrop = el => { const before = C.snapshot(); C.drop(el.dataset.x); C.save(); if (UI.sheet === 'task') UI.close(); UI.toast('Let go.', App.back(before)); App.refresh(); };
@@ -410,7 +434,7 @@
       body: `<p class="dim">${esc([open.length + ' to do', done.length + ' done', m ? C.dur(m) + ' of focus' : ''].filter(Boolean).join(', '))}</p>
         ${open.length ? `<ul class="later">${open.map(line).join('')}</ul>` : ''}
         ${p.archived ? '' : `<form class="mix" data-f="ptask"><label class="vh" for="ptask">Add a task to it</label><input id="ptask" maxlength="200" placeholder="Add a task to it" autocomplete="off">${mic('ptask')}<button class="ib" aria-label="Add it">${icon('plus')}</button></form>`}
-        ${done.length ? `<details id="pdone"><summary>${C.many(done.length, 'thing')} done${icon('down')}</summary><ul class="ticks">${done.slice(-40).reverse().map(x => `<li>${icon('check')}<span>${esc(x.t.title)}</span></li>`).join('')}</ul></details>` : ''}
+        ${done.length ? `<details id="pdone"><summary>${C.many(done.length, 'thing')} done${icon('down')}</summary><ul class="ticks">${done.slice().reverse().map(x => `<li>${icon('check')}<span>${esc(x.t.title)}</span></li>`).join('')}</ul></details>` : ''}
         <div class="fld"><label class="lab" for="prename">Name</label><input id="prename" data-p="name" maxlength="80" value="${esc(p.name)}" autocomplete="off"></div>`,
       foot: b('projects', 'All projects', { cls: 'soft' }) + b('putaway', p.archived ? 'Bring it back' : 'Put it away', { x: p.id, cls: 'link' }),
     };
@@ -418,13 +442,13 @@
   ACT.projects = () => UI.open('projects');
   ACT.project = el => UI.open('project', { id: el.dataset.x });
   ACT.plan = el => { const before = C.snapshot(), t = C.move(el.dataset.x, C.today(), { big: !C.bigOf(C.day()) }); if (!t) return; C.save(); UI.draw(); App.refresh(); UI.toast('On today.', App.back(before)); };
-  FORM.newproject = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return i.focus(); i.value = ''; const p = named(v); C.save(); App.refresh(); UI.open('project', { id: p.id }); };
-  FORM.ptask = f => { const i = f.querySelector('input'), v = i.value.trim(), p = S.main.projects.find(x => x.id === UI.args.id); if (!v || !p) return i.focus(); if (Ray.danger(v)) return UI.open('safe'); i.value = ''; p.tasks.push(C.newTask(v.slice(0, 300), { proj: p.id })); redo(); };
+  FORM.newproject = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return i.focus(); careful(v, () => { i.value = ''; const p = named(v); C.save(); App.refresh(); UI.open('project', { id: p.id }); }); };
+  FORM.ptask = f => { const i = f.querySelector('input'), v = i.value.trim(), p = S.main.projects.find(x => x.id === UI.args.id); if (!v || !p) return i.focus(); careful(v, () => { const now = S.main.projects.find(x => x.id === p.id); if (!now) return; i.value = ''; now.tasks.push(C.newTask(v.slice(0, 300), { proj: p.id })); redo(); }); };
   ACT.putaway = el => { const p = S.main.projects.find(x => x.id === el.dataset.x), before = C.snapshot(); if (!p) return; p.archived = !p.archived; C.save(); UI.open('projects'); App.refresh(); UI.toast(p.archived ? 'Put away. Nothing in it is lost.' : 'It’s back.', App.back(before)); };
 
   // ================================================================ where the time went
   SHEETS.hours = a => {
-    const r = a.r || '7', x = C.spent(r === 'all' ? '0000-00-00' : C.plus(C.today(), 1 - r)), bars = (l, sub) => { const top = l[0] ? l[0].n : 1; return `<ul class="bars">${l.slice(0, 12).map(q => `<li><span class="bl"><span>${esc(q.name)}${sub && q.proj ? ` <small class="dim">${esc(q.proj)}</small>` : ''}</span><b>${esc(C.dur(q.n))}</b></span><span class="bar"><i style="width:${Math.max(2, Math.round(100 * q.n / top))}%"></i></span></li>`).join('')}</ul>`; };
+    const r = a.r || '7', x = C.spent(r === 'all' ? '0000-00-00' : C.plus(C.today(), 1 - r)), bars = (l, sub) => { const top = l[0] ? l[0].n : 1; if (l.length > 12) l = l.slice(0, 11).concat({ name: 'Everything else', n: l.slice(11).reduce((n, q) => n + q.n, 0) }); return `<ul class="bars">${l.map(q => `<li><span class="bl"><span>${esc(q.name)}${sub && q.proj ? ` <small class="dim">${esc(q.proj)}</small>` : ''}</span><b>${esc(C.dur(q.n))}</b></span><span class="bar"><i style="width:${Math.min(100, Math.max(2, Math.round(100 * q.n / top)))}%"></i></span></li>`).join('')}</ul>`; };
     const tried = x.pulls.filter(q => q.site), said = x.pulls.filter(q => !q.site), count = l => `<ul class="counts">${l.slice(0, 8).map(q => `<li><span>${esc(q.name)}</span><b>${q.n}</b></li>`).join('')}</ul>`, proj = x.projects.some(q => q.id);
     return {
       cls: 'mid tall', title: 'Where your time went',
@@ -449,7 +473,7 @@
   };
   ACT.day = el => UI.open('day', { k: el.dataset.x });
   ACT.dayoff = el => { const d = C.edit(el.dataset.x); d.off = !d.off; C.save(); UI.draw(); App.refresh(); };
-  FORM.dayadd = f => { const i = f.querySelector('input'), v = i.value.trim(), k = UI.args.k; if (!v) return; i.value = ''; C.add(v, k, C.bigOf(C.day(k)) ? { mins: 15 } : { big: true, mins: 45 }); C.save(); UI.draw(); App.refresh(); };
+  FORM.dayadd = f => { const i = f.querySelector('input'), v = i.value.trim(), k = UI.args.k; if (!v) return; careful(v, () => { i.value = ''; C.add(v, k, C.bigOf(C.day(k)) ? { mins: 15 } : { big: true, mins: 45 }); C.save(); UI.draw(); App.refresh(); }); };
 
   // ================================================================ everything on your mind, sorted
   let sorting = null;
@@ -471,13 +495,15 @@
   ACT.dumpstop = () => { if (sorting) sorting.abort(); };
   ACT.dumpback = () => { UI.args.items = null; UI.draw(); };
   ACT.dumpto = el => { const [i, v] = el.dataset.x.split('|'), it = UI.args.items; if (v === 'one') it.forEach(x => { if (x.to === 'one') x.to = 'small'; }); it[+i].to = v; UI.draw(); };
-  ACT.dumpgo = async () => {
+  ACT.dumpgo = () => {
     const a = UI.args, text = (a.text || '').trim(); a.err = ''; if (!text) { UI.$('#dump').focus(); return UI.toast('Say or type a few things first.'); }
-    if (!a.okay && Ray.danger(text)) return UI.open('safe', { back: () => { a.okay = true; UI.open('dump', a); ACT.dumpgo(); } });
+    careful(text, () => sortOut(a, text));
+  };
+  const sortOut = async (a, text) => {
     const plain = why => { const l = Ray.split(text); a.err = why || ''; a.items = l.map(title => ({ title, to: l.length === 1 ? 'one' : 'later', mins: 30 })); };
     if (!Ray.live) { plain(); return UI.draw(); }
     a.busy = true; sorting = new AbortController(); UI.draw();
-    try { const p = await Ray.sort(text, a.k || C.today(), sorting.signal); if (p) { a.say = p.say; a.items = [Object.assign({ to: 'one' }, p.one)].concat(p.small.map(x => Object.assign({ to: 'small' }, x)), p.later.map(title => ({ title, to: 'later', mins: 30 }))); } else plain(); } catch (e) { if (e && e.code !== 'cancelled') plain(); }
+    try { const p = await Ray.sort(text, a.k || C.today(), sorting.signal); if (p && p.safe) { a.busy = false; sorting = null; if (UI.args === a) UI.open('safe', { back: () => { plain(); UI.open('dump', a); } }); return; } if (p) { a.say = p.say; a.items = [Object.assign({ to: 'one' }, p.one)].concat(p.small.map(x => Object.assign({ to: 'small' }, x)), p.later.map(title => ({ title, to: 'later', mins: 30 }))); } else plain(); } catch (e) { if (e && e.code !== 'cancelled') plain(); }
     a.busy = false; sorting = null; if (UI.args === a) UI.draw();
   };
   ACT.dumpuse = () => { const a = UI.args, k = a.k || C.today(), before = C.snapshot(); for (const x of a.items) { if (x.to === 'one') C.add(x.title, k, { big: true, first: x.first || Ray.guess(x.title), mins: x.mins || 45, due: x.due || '' }); else if (x.to === 'small') C.add(x.title, k, { mins: x.mins || 15 }); else if (x.to === 'later') C.park(x.title); } C.save(); UI.close(); App.refresh(); UI.toast('That’s the plan.', App.back(before)); };
@@ -538,17 +564,17 @@
   const relines = l => { const old = S.main.set.lines; S.main.set.lines = l; C.save(); UI.draw(); App.refresh(); return { run: () => { S.main.set.lines = old; C.save(); UI.draw(); App.refresh(); } }; };
   ACT.noline = el => { const n = +el.dataset.x; UI.toast('Taken out.', relines(S.main.set.lines.filter((x, i) => i !== n))); };
   ACT.topline = el => { const l = S.main.set.lines, n = +el.dataset.x; relines([l[n], ...l.filter((x, i) => i !== n)]); };
-  FORM.line = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v || Ray.danger(v)) return v && UI.open('safe'); i.value = ''; if (!S.main.set.lines.includes(v)) relines([...S.main.set.lines, v].slice(-20)); };
+  FORM.line = f => { const i = f.querySelector('input'), v = i.value.trim(); if (v) careful(v, () => { i.value = ''; if (!S.main.set.lines.includes(v)) relines([...S.main.set.lines, v].slice(-20)); }); };
   ACT.unkeep = el => { const old = S.coach.about; Ray.unkeep(el.dataset.x); C.save(); UI.draw(); UI.toast('Forgotten.', { run: () => { S.coach.about = old; C.save(); UI.draw(); } }); };
   ACT.forget = () => { const old = C.clone(S.coach.msgs); S.coach.msgs = []; C.save(); UI.draw(); UI.toast('Cleared.', { run: () => { S.coach.msgs = old; C.save(); UI.draw(); } }); };
-  ACT.nosite = el => { if (C.locked()) return UI.toast('The list is locked until this session ends.'); S.main.set.sites = S.main.set.sites.filter(x => x !== el.dataset.x); C.save(); UI.draw(); };
-  FORM.site = f => { const i = f.querySelector('input'), v = i.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0]; if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) return UI.toast('That doesn’t look like a site, like example.com.'); if (/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(v)) return UI.toast('Day winner lives there, so that one stays open.'); i.value = ''; if (!S.main.set.sites.includes(v)) S.main.set.sites.push(v); C.save(); UI.draw(); };
+  ACT.nosite = el => { if (C.locked()) return UI.toast('The list is locked until this session ends.'); S.main.set.sites = S.main.set.sites.filter(x => x !== el.dataset.x); C.save(); UI.draw(); App.refresh(); };
+  FORM.site = f => { const i = f.querySelector('input'), v = i.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split('/')[0]; if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v)) return UI.toast('That doesn’t look like a site, like example.com.'); if (/(^|\.)(claude\.ai|claudeusercontent\.com)$/.test(v)) return UI.toast('Day winner lives there, so that one stays open.'); i.value = ''; if (!S.main.set.sites.includes(v)) S.main.set.sites.push(v); C.save(); UI.draw(); App.refresh(); };
   ACT.copysites = () => App.copy(S.main.set.sites.join('\n'), 'List copied.');
   /** Today in a few plain lines. They read it, change it and send it. Nothing here can send anything. */
   function reportText() {
-    const k = C.today(), d = C.day(), n = S.main.set.pName, big = C.bigOf(d), x = C.spent(k), done = C.live(d).filter(t => t.done && t !== big), open = C.openOf(d).filter(t => t !== big), to = C.nextOpen(), next = C.bigOf(C.day(to)), why = !d.closed || !d.review || !d.review.fell ? '' : (WHY.find(w => w[0] === d.review.fell) || [])[1], tries = x.pulls.filter(q => q.site).reduce((s, q) => s + q.n, 0), list = l => l.map(q => '- ' + q).join('\n');
-    return [`${n ? 'Hi ' + n + ',\n\nHere’s' : 'Here’s'} my ${C.fmt(k, { weekday: 'long' })}.`, big ? `The one thing: ${big.title}. ${big.done ? 'Done.' : 'Not finished yet.'}` : '', why ? `What got in the way: ${low(why)}.` : '',
-      done.length ? 'Also finished:\n' + list(done.map(t => t.title)) : '', open.length ? 'Still open:\n' + list(open.map(t => t.title)) : '', x.mins ? `Focus time: ${C.dur(x.mins)}\n` + list(x.tasks.map(q => `${q.name}, ${C.dur(q.n)}`)) : '', tries ? `Blocked sites I tried to open: ${tries}` : '', next ? `Next up, ${C.near(to)}: ${next.title}.` : ''].filter(Boolean).join('\n\n');
+    const k = C.today(), d = C.day(), n = S.main.set.pName, big = C.bigOf(d), x = C.spent(k), done = C.live(d).filter(t => t.done && t !== big), open = C.openOf(d).filter(t => t !== big), to = C.nextOpen(), next = C.bigOf(C.day(to)), why = !d.closed || !d.review || !d.review.fell ? '' : (WHY.find(w => w[0] === d.review.fell) || [])[1], tries = x.pulls.filter(q => q.site).reduce((s, q) => s + q.n, 0), list = l => l.map(q => '- ' + q).join('\n'), end = s => (/[.!?…]$/.test(s) ? s : s + '.');
+    return [`${n ? 'Hi ' + n + ',\n\nHere’s' : 'Here’s'} my ${C.fmt(k, { weekday: 'long' })}.`, big ? `The one thing: ${end(big.title)} ${big.done ? 'Done.' : 'Not finished yet.'}` : '', why ? `What got in the way: ${low(why)}.` : '',
+      done.length ? 'Also finished:\n' + list(done.map(t => t.title)) : '', open.length ? 'Still open:\n' + list(open.map(t => t.title)) : '', x.mins ? `Focus time: ${C.dur(x.mins)}\n` + list(x.tasks.map(q => `${q.name}, ${C.dur(q.n)}`)) : '', tries ? `Blocked sites I tried to open: ${tries}` : '', next ? `Next up, ${C.near(to)}: ${end(next.title)}` : ''].filter(Boolean).join('\n\n');
   }
   SHEETS.report = a => ({
     cls: 'mid tall', title: 'Today’s report', body: `<p class="dim">Read it, change anything, then send it yourself. Nothing goes out from here.</p>
@@ -560,7 +586,7 @@
   ACT.report = () => UI.open('report', { to: S.main.set.pMail, sub: `My day, ${C.fmt(C.today(), { weekday: 'long', month: 'long', day: 'numeric' })}`, text: reportText() });
   /** The link is filled in as it's pressed, so it always carries what's on the screen. Their address is remembered for tomorrow. */
   ACT.mailgo = el => {
-    const a = UI.args, q = encodeURIComponent, to = a.to.trim(); if (to && to !== S.main.set.pMail) { S.main.set.pMail = to; C.save(); }
+    const a = UI.args, q = s => encodeURIComponent(s.replace(/\p{Cs}/gu, '')), to = a.to.trim(); if (to && to !== S.main.set.pMail) { S.main.set.pMail = to; C.save(); }
     let text = a.text; while (q(text).length > 6000) text = text.slice(0, Math.floor(text.length * 0.9)); if (text !== a.text) UI.toast('That’s a long one, so the end got cut. Copy it instead to keep all of it.');
     el.href = `https://mail.google.com/mail/?view=cm&fs=1&to=${q(to)}&su=${q(a.sub)}&body=${q(text)}`;
   };
@@ -594,5 +620,5 @@
   ACT.copylink = () => App.copy(App.LINK, 'Link copied.');
   ACT.remfile = () => App.reminder(UI.args.when === 'eve', remAt(UI.args));
 
-  window.Sheets = { talk, openCoach, b, chips, mic, wallGrid, facts, BECAUSE, LOCKS };
+  window.Sheets = { talk, careful, openCoach, overnight, b, chips, mic, wallGrid, facts, BECAUSE, LOCKS };
 })();

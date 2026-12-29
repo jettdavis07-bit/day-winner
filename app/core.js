@@ -21,7 +21,13 @@
   const stable = v => Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
     : isObj(v) ? '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}'
       : JSON.stringify(v === undefined ? null : v);
-  const same = (a, b) => a === b || stable(a) === stable(b);
+  /** Is it the same content? Stops at the first difference: this runs over every day there is, on every key pressed. */
+  function same(a, b) {
+    if (a === b) return true; const l = Array.isArray(a); if (!l && !isObj(a)) return stable(a) === stable(b);
+    if (l) return Array.isArray(b) && a.length === b.length && a.every((x, i) => same(x, b[i]));
+    if (!isObj(b)) return false; let n = 0; for (const k in a) if (a[k] !== undefined) { if (b[k] === undefined || !same(a[k], b[k])) return false; n++; }
+    for (const k in b) if (b[k] !== undefined) n--; return !n;
+  }
 
   // ---------------------------------------------------------------- dates, always local
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -35,7 +41,7 @@
   const hm = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? m[1] * 60 + +m[2] : null; };
   const clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   const hmText = s => { const m = hm(s); return m == null ? '' : clock(new Date(2026, 0, 5, 0, m)); };
-  const setting = name => { let m = hm(S.main.set[name]); if (m == null) m = hm(SET[name]); return name === 'bed' && m < 720 ? m + 1440 : m; };
+  const setting = name => { let m = hm(S.main.set[name]); if (m == null) m = hm(SET[name]); return (name === 'bed' && m < 720) || (name === 'wind' && m < S.main.set.roll * 60) ? m + 1440 : m; };      // winding down at half past midnight is the end of the day, not the start
   const fmt = (k, o) => noon(k).toLocaleDateString([], o);
   const longDay = k => fmt(k, { weekday: 'long', month: 'long', day: 'numeric' });
   function near(k, caps) {
@@ -59,7 +65,7 @@
   const TASK = { title: '', finish: '', first: '', place: '', at: '', mins: 30, kind: 'make', type: 'mover', big: false, done: null, due: '', note: '', setup: [], links: [], subs: [], proj: '', clar: null, slips: 0 };      // subs: its steps, { id, text, done }. proj: the id of its project
   const newTask = (title, o) => Object.assign({ id: uid() }, clone(TASK), { title }, o);
   const blankDay = () => ({ tasks: [], logs: [], blocks: [], energy: [], rests: [], drills: [], setup: {}, checks: {}, review: null, closed: null, result: '', ready: null, off: false, fun: '', fix: null, skipped: false });
-  const blankMain = () => ({ v: 1, loops: [], parked: [], timer: null, stray: null, run: { start: '', len: 7 }, starter: '', tool: {}, projects: [], reports: [], once: [], set: clone(SET) });
+  const blankMain = () => ({ v: 1, loops: [], parked: [], timer: null, stray: null, strays: [], run: { start: '', len: 7 }, starter: '', tool: {}, projects: [], reports: [], once: [], set: clone(SET) });
   const blankCoach = () => ({ v: 1, msgs: [], helped: {}, about: [] });      // about: what they've told Ray that's worth remembering
   const blank = id => id === 'main' ? blankMain() : id === 'coach' ? blankCoach() : blankDay();
   const known = id => id === 'main' || id === 'coach' || (id.startsWith('day-') && isDate(id.slice(4)));
@@ -71,24 +77,25 @@
     if (id === 'main') {
       out.set = Object.assign(clone(SET), isObj(out.set) ? out.set : {});
       for (const k of ['spots', 'sites', 'lines']) if (!Array.isArray(out.set[k])) out.set[k] = clone(SET[k]);
-      out.set.lines = out.set.lines.filter(x => typeof x === 'string' && x.trim()); out.set.pace = Math.min(1.5, Math.max(0.7, +out.set.pace || 1));
+      for (const k of ['sites', 'lines']) out.set[k] = out.set[k].filter(x => typeof x === 'string' && x.trim()); out.set.pace = Math.min(1.5, Math.max(0.7, +out.set.pace || 1));
       out.set.roll = Math.min(12, Math.max(0, +out.set.roll || 0));
       out.set.len = Math.min(180, Math.max(1, +out.set.len || 5));
       if (!isObj(out.run)) out.run = base.run;
       for (const k of ['timer', 'stray']) if (out[k] && !(isObj(out[k]) && Array.isArray(out[k].segs))) out[k] = null;
+      out.strays = out.strays.filter(x => isObj(x) && Array.isArray(x.segs));
       out.projects = out.projects.filter(isObj).map(p => Object.assign({ id: uid(), name: '', archived: false }, p, { tasks: (Array.isArray(p.tasks) ? p.tasks : []).filter(isObj).map(fillTask) }));
       out.parked = out.parked.filter(isObj).map((p, i) => (typeof p.text === 'string' && p.id ? p : Object.assign({}, p, { text: text(p.text), id: p.id || 'x' + i + text(p.text).slice(0, 24) })));
     } else if (id !== 'coach') {
       out.tasks = out.tasks.filter(isObj).map(fillTask);
-      out.blocks = out.blocks.filter(isObj);
-    } else { out.msgs = out.msgs.filter(m => isObj(m) && typeof m.text === 'string'); out.about = out.about.filter(m => isObj(m) && m.id && typeof m.text === 'string'); if (!isObj(out.helped)) out.helped = {}; }
+      out.blocks = out.blocks.filter(isObj); out.logs = out.logs.filter(Boolean);
+    } else { out.msgs = out.msgs.filter(m => isObj(m) && typeof m.text === 'string').map(m => (!m.acts || (Array.isArray(m.acts) && m.acts.every(isObj)) ? m : Object.assign({}, m, { acts: [] }))); out.about = out.about.filter(m => isObj(m) && m.id && typeof m.text === 'string'); if (!isObj(out.helped)) out.helped = {}; }
     return out;
   }
   const text = v => (typeof v === 'string' ? v : v == null || typeof v === 'object' ? '' : String(v));
   /** One odd field never stops the page from opening. Ids made up here are the same every time, so nothing looks changed. */
   const fillTask = (t, i) => {
     const o = Object.assign(clone(TASK), t); for (const k in TASK) if (typeof TASK[k] === 'string') o[k] = text(o[k]); else if (Array.isArray(TASK[k]) && !Array.isArray(o[k])) o[k] = [];
-    o.subs = o.subs.filter(x => isObj(x) && x.id && typeof x.text === 'string');
+    o.subs = o.subs.filter(x => isObj(x) && x.id && typeof x.text === 'string'); o.links = o.links.filter(Boolean);
     if (!o.id) o.id = 'x' + (+i || 0) + o.title.slice(0, 24); o.mins = Math.max(1, +o.mins || 30); return o;
   };
 
@@ -98,12 +105,13 @@
   const setDoc = (id, v) => { if (id === 'main') S.main = v; else if (id === 'coach') S.coach = v; else S.days[id.slice(4)] = v; };
   const ids = () => ['main', 'coach', ...Object.keys(S.days).map(k => 'day-' + k)];
 
-  /** Three-way merge: keep what changed here, take what changed elsewhere. Lists of things with ids merge one by one. */
-  const hasIds = v => Array.isArray(v) && v.every(x => isObj(x) && x.id != null);
+  /** Three-way merge: keep what changed here, take what changed elsewhere. Lists of things with ids merge one by one, and so do lists of words. */
+  const hasIds = v => Array.isArray(v) && v.every(x => isObj(x) && x.id != null), plain = v => Array.isArray(v) && v.every(x => typeof x === 'string');
   function merge(base, mine, theirs) {
     if (same(mine, theirs) || same(base, mine)) return theirs;
     if (same(base, theirs)) return mine;
     if (isObj(mine) && isObj(theirs)) {
+      if (+mine.t0 && +theirs.t0 && mine.t0 !== theirs.t0) return mine.t0 > theirs.t0 ? mine : theirs;      // two different sessions: the one started last, whole, never half of each
       const out = {}, b0 = isObj(base) ? base : {};
       for (const k of new Set(Object.keys(theirs).concat(Object.keys(mine)))) {
         if (!(k in mine)) { if (!(k in b0) || !same(b0[k], theirs[k])) out[k] = theirs[k]; }
@@ -118,18 +126,28 @@
       for (const t of theirs) if (!M.has(t.id) && (!B.has(t.id) || !same(B.get(t.id), t))) out.push(t);
       return out;
     }
+    if (plain(mine) && plain(theirs)) { const b = plain(base) ? base : []; return mine.filter(x => theirs.includes(x) || !b.includes(x)).concat(theirs.filter(x => !mine.includes(x) && !b.includes(x))); }      // their lines, the sites
     return mine;
   }
 
-  /** Where every task is: id to [[day or 'later', task], ...]. */
+  /** Where every task is: id to [[day, 'later' or 'in:' and its project, task], ...]. */
   function places(main, days) {
     const m = new Map(), put = (id, k, t) => { if (!m.has(id)) m.set(id, []); m.get(id).push([k, t]); };
-    for (const k of Object.keys(days).sort()) days[k].tasks.forEach(t => put(t.id, k, t)); main.parked.forEach(p => put(p.id, 'later', p)); return m;
+    for (const k of Object.keys(days).sort()) days[k].tasks.forEach(t => put(t.id, k, t)); main.parked.forEach(p => put(p.id, 'later', p)); main.projects.forEach(p => p.tasks.forEach(t => put(t.id, 'in:' + p.id, t))); return m;
   }
-  const without = (main, days, id, k) => { if (k === 'later') main.parked = main.parked.filter(p => p.id !== id); else days[k].tasks = days[k].tasks.filter(t => t.id !== id); };
-  /** Moved here and edited there at the same moment can leave one task in two places. Keep the finished one, else the later day. */
+  const homeOf = (main, days, k) => days[k] || main.projects.find(p => 'in:' + p.id === k);
+  const without = (main, days, id, k) => { if (k === 'later') main.parked = main.parked.filter(p => p.id !== id); else { const h = homeOf(main, days, k); h.tasks = h.tasks.filter(t => t.id !== id); } };
+  /** Each task as the store last had it, so that when one turns up in two places it's clear what was written where. */
+  const asSaved = new Map(), learn = d => { (d.tasks || []).forEach(t => asSaved.set(t.id, t)); (d.parked || []).forEach(p => { if (isObj(p.task)) asSaved.set(p.id, p.task); }); (d.projects || []).forEach(p => p.tasks.forEach(t => asSaved.set(t.id, t))); };
+  const WORDS = ['title', 'first', 'finish', 'note', 'place', 'at', 'due', 'mins', 'proj', 'links', 'subs'];
+  /** Moved here and edited there at the same moment can leave one task in two places. Keep the finished one, else the later day, and bring along what was written on the other. */
   function onePlace(main, days) {
-    for (const [id, l] of places(main, days)) if (l.length > 1) { const d = l.filter(x => x[0] !== 'later'), keep = d.find(x => x[1].done) || d[d.length - 1] || l[0]; l.forEach(x => { if (x !== keep) without(main, days, id, x[0]); }); }
+    const all = places(main, days), of = x => (x[0] === 'later' ? x[1].task : x[1]);
+    for (const [id, l] of all) if (l.length > 1) {
+      const b = asSaved.get(id) || TASK, d = l.filter(x => days[x[0]]), keep = d.find(x => x[1].done) || d[d.length - 1] || l.find(x => x[0] !== 'in:' + b.proj) || l[0], k = of(keep);      // moved from one project to another: the new one
+      l.forEach(x => { if (x === keep) return; const t = of(x); if (isObj(k) && isObj(t)) for (const f of WORDS) if (f in t) k[f] = clone(merge(b[f], k[f], t[f])); without(main, days, id, x[0]); });
+      if (keep[0] === 'later' && isObj(k)) keep[1].text = k.title;
+    }
   }
   /** A day has one big thing. If two arrive from two places, the one already saved keeps its spot. */
   function oneBig(d, saved) {
@@ -141,7 +159,7 @@
   const saver = { mode: 'opening', sure: false, slow: false, trouble: '' };   // mode: opening, cloud, local
   const base = {};                                                            // each document as the store last confirmed it
   const ears = new Set();
-  let col = null, who = '', timer = 0, writing = false, again = false, fails = 0, opened;
+  let col = null, who = '', timer = 0, writing = false, again = false, fails = 0, sent = null, behind = false, hid = 0, opened;      // sent: the save on its way. behind: other devices may have saved things this page hasn't heard about
   const opening = new Promise(r => { opened = r; });
   const tell = why => ears.forEach(f => f(why));
   const dirty = () => ids().filter(id => docOf(id) && !same(docOf(id), base[id] || blank(id)));
@@ -149,34 +167,32 @@
   /** Call after changing anything. Shows it at once, writes it in a moment. */
   function save(soon) { tell('mine'); remember(); clearTimeout(timer); timer = setTimeout(flush, soon ? 0 : 450); }
 
-  /** A copy of unsaved changes in this browser, so closing the page at the wrong moment loses nothing. */
+  /** A copy of unsaved changes in this browser, so closing the page at the wrong moment loses nothing. Each entry says which visit wrote it: [id, before, after, when, visit].
+      What another tab left, or an earlier visit that never got through, stays until it has joined the days here. */
+  const VISIT = uid(), joined = new Set(), early = new Map(), key = e => e[4] + '|' + e[3] + '|' + e[0];
+  const left = () => { try { const p = JSON.parse(localStorage.getItem(PENDING) || 'null'); return p && Array.isArray(p.docs) && !(p.who && who && p.who !== who) ? { who: p.who, docs: p.docs.filter(Array.isArray).map(e => [e[0], e[1], e[2], e[3] || p.t || 0, e[4] || '']).filter(e => e[4] !== VISIT && !joined.has(key(e))) } : { docs: [] }; } catch (e) { return { docs: [] }; } };
+  function stash(mine) {
+    const p = left(), docs = p.docs.concat(mine); if (!docs.length) return localStorage.removeItem(PENDING);
+    localStorage.setItem(PENDING, JSON.stringify({ who: who || p.who || '', t: now(), docs }));
+  }
   function remember() {
     if (saver.mode === 'local') { keepLocal(); return; }
-    try {
-      const list = dirty();
-      if (!list.length) return localStorage.removeItem(PENDING);
-      localStorage.setItem(PENDING, JSON.stringify({ who, t: now(), docs: list.map(id => [id, base[id] || blank(id), docOf(id)]) }));
-    } catch (e) { /* private window or storage off: the normal save still runs */ }
+    try { stash(dirty().map(id => [id, base[id] || blank(id), docOf(id), now(), VISIT])); } catch (e) { /* private window or storage off: the normal save still runs */ }
   }
   function recall() {
-    try {
-      const p = JSON.parse(localStorage.getItem(PENDING) || 'null');
-      if (!p || (p.who && who && p.who !== who) || !Array.isArray(p.docs)) return;
-      for (const [id, was, mine] of p.docs) if (known(id)) {
-        const theirs = docOf(id) || blank(id), newer = (theirs.saved || 0) > p.t;      // saved again since, from another device: that wins
-        setDoc(id, oneBig(clone(newer ? merge(fill(id, was), theirs, fill(id, mine)) : merge(fill(id, was), fill(id, mine), theirs)), theirs));
-      }
-    } catch (e) { /* nothing to bring back */ }
+    for (const e of left().docs) if (known(e[0])) try {
+      const [id, , , t] = e, was = fill(id, e[1]), mine = fill(id, e[2]), theirs = docOf(id) || blank(id), newer = (theirs.saved || 0) > t; joined.add(key(e)); learn(was);      // newer: saved again since, from another device, so that wins
+      setDoc(id, oneBig(clone(newer ? merge(was, theirs, mine) : merge(was, mine, theirs)), theirs)); if (!saver.sure) early.set(id, [t, clone(docOf(id))]);
+    } catch (x) { /* this one can't be read, the others can */ }
   }
   /** Work done while the store couldn't be reached is added to what's there, never over it. */
   function rejoin() {
-    try {
-      const all = JSON.parse(localStorage.getItem(APART) || 'null'); if (!isObj(all)) return;
-      const add = (id, d) => { if (isObj(d)) { const was = docOf(id) || blank(id); setDoc(id, oneBig(clone(merge(blank(id), was, fill(id, d))), was)); } };
-      const main = Object.assign({}, all); delete main.days; delete main.coach; add('main', main); add('coach', all.coach);
-      for (const k in all.days || {}) if (isDate(k)) add('day-' + k, all.days[k]);
-      localStorage.removeItem(APART);
-    } catch (e) { /* leave it where it is */ }
+    try { const all = JSON.parse(localStorage.getItem(APART) || 'null'); if (!isObj(all)) return; join(all); localStorage.removeItem(APART); } catch (e) { /* leave it where it is */ }
+  }
+  function join(all) {
+    const add = (id, d) => { if (isObj(d)) { const was = docOf(id) || blank(id); setDoc(id, oneBig(clone(merge(blank(id), was, fill(id, d))), was)); } };
+    const main = Object.assign({}, all); delete main.days; delete main.coach; add('main', main); add('coach', all.coach);
+    for (const k in all.days || {}) if (isDate(k)) add('day-' + k, all.days[k]);
   }
   let shelf = KEY;
   function keepLocal() { try { localStorage.setItem(shelf, JSON.stringify(whole())); if (saver.trouble === 'full') saver.trouble = ''; } catch (e) { saver.trouble = 'full'; } }
@@ -184,50 +200,60 @@
   async function flush() {
     clearTimeout(timer);
     if (saver.mode === 'local') return keepLocal();
-    if (saver.mode !== 'cloud' || !saver.sure) return;              // never write before the store has answered once
+    if (saver.mode !== 'cloud' || !saver.sure) { if (saver.mode === 'cloud' && saver.slow) waiting(); return; }              // never write before the store has answered once
     if (writing) { again = true; return; }
     writing = true;
     try {
-      let bad = null;
+      let bad = null; if (behind && dirty().length) await look();
       for (const id of dirty()) {
-        docOf(id).saved = now(); const body = clone(docOf(id));
-        try { await col.doc(id).set(body); base[id] = body; } catch (e) { bad = e; if (!/invalid_argument|too_large/.test((e && e.code) || '')) break; }   // this one won't go in, the rest still can
+        docOf(id).saved = now(); const body = clone(docOf(id)), slow = setTimeout(waiting, 10000); sent = { id, body };
+        try { await col.doc(id).set(body); base[id] = body; } catch (e) { bad = e; if (!/invalid_argument|too_large/.test((e && e.code) || '')) break; } finally { clearTimeout(slow); sent = null; }   // this one won't go in, the rest still can
       }
       if (bad) throw bad;
       fails = 0; if (saver.trouble) { saver.trouble = ''; tell('saved'); }
       remember();
     } catch (e) {
-      fails++; const code = e && e.code;
+      fails++; behind = true; const code = e && e.code;
       saver.trouble = code === 'quota_exceeded' ? 'full' : /invalid_argument|not_granted|revoked|capability/.test(code || '') ? 'closed' : 'offline';
       tell('trouble');
       timer = setTimeout(flush, Math.min(60000, 1500 * Math.pow(2, Math.min(fails, 6))) * (0.8 + Math.random() * 0.4));
     } finally { writing = false; if (again) { again = false; save(true); } }
   }
+  /** Say it isn't saved yet, if there's something to save. The next save that gets through takes it back. */
+  function waiting() { if (!saver.trouble && dirty().length) { saver.trouble = 'offline'; tell('trouble'); } }
+  /** A save replaces the whole document. After a bad connection or a long sleep, hear the latest first, so nothing another device saved gets covered. If no answer comes, save anyway. */
+  const look = () => new Promise(done => {
+    let off = null, over = false; const end = () => { over = true; clearTimeout(wait); if (off) off(); done(); }, wait = setTimeout(end, 5000);
+    try { off = col.onSnapshot(snap => { if (!over && !(snap.metadata && snap.metadata.fromCache)) { take(snap); end(); } }, end); if (over && off) off(); } catch (e) { end(); }
+  });
 
   function take(snap) {
     const cached = !!(snap.metadata && snap.metadata.fromCache);
     if (cached && (saver.sure || !snap.docs.length)) return;        // a saved copy proves nothing about what's missing
-    const seen = new Set(); let mixed = false;
+    const seen = new Set(); let mixed = false, news = false; if (!cached) behind = false;
     for (const d of snap.docs) {
       if (!known(d.id)) continue;
       seen.add(d.id);
       if (d.metadata && d.metadata.hasPendingWrites) continue;      // our own write on its way
       const theirs = fill(d.id, clone(d.data())), b = base[d.id] || blank(d.id);
       if (base[d.id] && same(b, theirs)) continue;
-      if (docOf(d.id) && !same(docOf(d.id), b)) mixed = true;       // changed here and elsewhere
-      setDoc(d.id, oneBig(clone(merge(b, docOf(d.id) || blank(d.id), theirs)), theirs)); base[d.id] = theirs;
+      if (sent && sent.id === d.id && same(fill(d.id, sent.body), theirs)) { base[d.id] = theirs; continue; }      // our own save, heard back before it was confirmed
+      const mine = docOf(d.id) || blank(d.id), was = early.get(d.id), newer = was && (theirs.saved || 0) > was[0] && same(mine, was[1]);      // newer: as in recall()
+      if (docOf(d.id) && !same(mine, b)) mixed = true;       // changed here and elsewhere
+      learn(b); news = true; setDoc(d.id, oneBig(clone(newer ? merge(b, theirs, mine) : merge(b, mine, theirs)), theirs)); base[d.id] = theirs;
     }
+    if (cached) { recall(); if (dirty().length) onePlace(S.main, S.days); }
     if (!cached) {
       for (const id of Object.keys(base)) if (!seen.has(id) && id.startsWith('day-')) { if (docOf(id) && same(docOf(id), base[id])) delete S.days[id.slice(4)]; delete base[id]; }
-      if (!saver.sure) { saver.sure = true; saver.slow = false; recall(); rejoin(); mixed = mixed || dirty().length > 0; if (mixed) onePlace(S.main, S.days); if (dirty().length) save(true); }
-      else if (mixed) { onePlace(S.main, S.days); if (dirty().length) save(); }
+      if (!saver.sure) { saver.sure = true; saver.slow = false; early.clear(); recall(); rejoin(); mixed = mixed || dirty().length > 0; if (mixed) onePlace(S.main, S.days); if (dirty().length) save(true); else saver.trouble = ''; }
+      else if (mixed || (news && dirty().length)) { onePlace(S.main, S.days); if (dirty().length) save(); }      // half of a move may have come in earlier
     }
     saver.mode = 'cloud'; opened(); tell('theirs');
   }
 
   async function open() {
     const claude = window.claude;
-    const late = setTimeout(() => { if (!saver.sure && saver.mode !== 'local') { saver.slow = true; tell('slow'); } }, 10000);
+    const late = setTimeout(() => { if (!saver.sure && saver.mode !== 'local') { saver.slow = true; if (saver.mode === 'cloud') waiting(); tell('slow'); } }, 10000);
     try {
       if (!claude || !claude.use) throw 0;
       const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
@@ -237,14 +263,16 @@
       col.onSnapshot(snap => { if (!snap.metadata || !snap.metadata.fromCache) clearTimeout(late); take(snap); }, e => {
         clearTimeout(late); saver.trouble = 'closed'; if (saver.mode === 'opening') goLocal(true); else tell('trouble');
       });
-    } catch (e) { clearTimeout(late); goLocal(false); }
+    } catch (e) { clearTimeout(late); goLocal(!!(claude && claude.use) && !ownDays()); }      // inside Claude the space may be back next time, so what's written now waits to join it
     return opening;
   }
+  /** Does this browser already keep days of its own? Then those stay in use. */
+  const ownDays = () => { try { const k = JSON.parse(localStorage.getItem(KEY) || 'null'); return !!k && (Object.keys(k.days || {}).length > 0 || (k.parked || []).length > 0); } catch (e) { return false; } };
   /** No private space here (signed out, or opened as a plain file): keep everything in this browser. */
   function goLocal(temp) {
-    shelf = temp ? APART : KEY;
-    try { const raw = JSON.parse(localStorage.getItem(shelf) || 'null'); if (raw) load(raw); } catch (e) { saver.trouble = 'full'; }
-    saver.mode = 'local'; saver.sure = true; saver.slow = false; opened(); tell('theirs');
+    shelf = temp ? APART : KEY; const begun = dirty().length > 0;                 // they may have started before this was known
+    try { const raw = JSON.parse(localStorage.getItem(shelf) || 'null'); if (raw) { if (begun) join(raw); else load(raw); } } catch (e) { saver.trouble = 'full'; }
+    saver.mode = 'local'; saver.sure = true; saver.slow = false; if (begun) { keepLocal(); if (saver.trouble !== 'full') try { stash([]); } catch (e) { /* storage is off */ } } opened(); tell('theirs');
     window.addEventListener('storage', e => { if (e.key === shelf && e.newValue) { try { load(JSON.parse(e.newValue)); tell('theirs'); } catch (x) { /* ignore */ } } });
   }
 
@@ -264,15 +292,20 @@
   const live = d => d.tasks.filter(t => !t.gone);                 // let go of, but never destroyed
   const bigOf = d => live(d).find(t => t.big) || null;
   const openOf = d => live(d).filter(t => !t.done);
+  const bigs = d => d.tasks.filter(t => t.big && (t.done || !t.gone));      // letting go of something finished doesn't undo it
+  /** Something was made smaller, and the piece got done. This is the rest of it, until they say where it goes: moving it anywhere makes it a task of its own. `id`: count that one as done too. */
+  const REST = '~rest', restOf = t => Object.assign(newTask(t.whole, clone({ finish: t.finish, due: t.due, note: t.note, links: t.links, proj: t.proj, subs: t.subs.filter(x => !x.done) })), { id: t.id + REST, big: t.big, mins: 45 });
+  const remains = (d, id) => live(d).filter(t => (t.done || t.id === id) && t.whole && !t.sorted).map(restOf);
+  const restFrom = id => /~rest$/.test(id) ? (find(id.slice(0, -REST.length)) || {}).t : null;
   const worked = (d, id) => d.blocks.reduce((n, b) => n + (!id || b.taskId === id ? +b.mins || 0 : 0), 0);
   const byTime = (a, b) => (hm(a.at) == null ? 9999 : hm(a.at)) - (hm(b.at) == null ? 9999 : hm(b.at));
 
-  /** 2: the one big thing got done. 1: showed up at all. 0: neither. */
+  /** 2: the one big thing got done. 1: showed up at all. 0: neither. `slid`: the big thing left this day unfinished, so finishing the small ones isn't a win. */
   function level(d) {
     if (!d) return 0;
-    const b = bigOf(d);
-    const all = live(d); if (d.result === 'won' || (b ? b.done : all.length && all.every(t => t.done))) return 2;
-    return d.up || d.blocks.some(x => (+x.mins || 0) >= 1) || all.some(t => t.done) ? 1 : 0;
+    const b = bigs(d);
+    const all = live(d); if (d.result === 'won' || (b.length ? b.some(t => t.done) : !d.slid && all.length && all.every(t => t.done))) return 2;
+    return d.up || d.blocks.some(x => (+x.mins || 0) >= 1) || d.tasks.some(t => t.done) ? 1 : 0;
   }
   const suns = () => Object.keys(S.days).filter(k => k <= today() && level(S.days[k])).sort();
 
@@ -307,10 +340,10 @@
   }
   const lastBlock = id => Object.keys(S.days).sort().reverse().map(k => S.days[k].blocks.filter(b => b.taskId === id).sort((a, b) => b.e - a.e)[0]).find(Boolean) || null;
 
-  /** Unfinished things from the last two weeks, still sitting on a day that's gone. */
+  /** Unfinished things still sitting on a day that's gone, newest first, however long ago. `old` is more than two weeks, not counting time away: still here, but no longer the first thing to suggest. */
   function leftovers() {
-    const k = today(), from = plus(k, -14), out = [];
-    for (const q of Object.keys(S.days).sort().reverse()) if (q < k && q >= from) for (const t of openOf(S.days[q])) out.push({ t, k: q });
+    const k = today(), from = plus(k, -14 - away(true)), out = [];
+    for (const q of Object.keys(S.days).sort().reverse()) if (q < k) for (const t of openOf(S.days[q]).concat(remains(S.days[q]))) out.push({ t, k: q, old: q < from });
     return out;
   }
   const projectTasks = () => S.main.projects.filter(p => !p.archived).flatMap(p => p.tasks.filter(t => !t.done && !t.gone).map(t => ({ t, p })));
@@ -336,9 +369,9 @@
   function ideas(k, max) {
     const seen = new Set(), out = [];
     const put = (t, from, w) => { const key = t.title.trim().toLowerCase(); if (!key || seen.has(key)) return; seen.add(key); out.push({ t, from, w: w + Math.min(40, Math.max(-5, dueIn(t))) }); };
-    openOf(day(k)).forEach(t => put(t, k, t.big ? -100 : 0));
-    if (k !== today()) openOf(day()).forEach(t => put(t, today(), t.big ? 1 : 20));
-    leftovers().forEach(x => put(x.t, x.k, x.t.big ? 2 : 22));
+    openOf(day(k)).concat(remains(day(k))).forEach(t => put(t, k, t.big ? -100 : 0));
+    if (k !== today()) openOf(day()).concat(remains(day())).forEach(t => put(t, today(), t.big ? 1 : 20));
+    leftovers().forEach(x => put(x.t, x.k, x.old ? 47 : x.t.big ? 2 : 22));
     ahead().filter(q => q !== k).forEach(q => openOf(S.days[q]).forEach(t => put(t, q, dueIn(t) < 5 ? 8 : 60)));
     projectTasks().forEach(x => put(x.t, 'project', 45));
     S.main.parked.forEach(p => put({ id: p.id, title: p.text, due: '', first: '', mins: 30, parked: true }, 'later', 50));
@@ -348,29 +381,37 @@
   // ---------------------------------------------------------------- changing days
   /** Lift a task out of wherever it lives. Parked thoughts turn into tasks on the way. */
   function lift(id) {
-    const f = find(id);
+    const f = find(id), r = restFrom(id); if (r) { r.sorted = 1; return { t: Object.assign(restOf(r), { id: uid() }), k: '' }; }
     if (f) { f.list.splice(f.list.indexOf(f.t), 1); if (f.p) f.t.proj = f.p.id; return { t: f.t, k: f.k || '' }; }
     const i = S.main.parked.findIndex(p => p.id === id); if (i < 0) return null;
     const p = S.main.parked.splice(i, 1)[0]; return { t: isObj(p.task) ? Object.assign(fillTask(p.task), { title: p.text, done: null }) : newTask(p.text, { id: p.id }), k: '' };
   }
+  /** Once the day's one thing is done it stays done. Whatever they pick after that is extra, so a full sun never goes dim again. */
+  const extra = (d, t) => { if (!bigs(d).some(q => q.done && q !== t)) return false; t.big = false; d.now = t.id; return true; };
+  const slide = (k, t) => { if (k && k <= today() && t.big && !t.done) S.days[k].slid = 1; };
   function move(id, to, o) {
-    const x = lift(id); if (!x) return null; const t = x.t, big = !!(o && o.big);
+    const x = lift(id); if (!x) return null; const t = x.t; let big = !!(o && o.big); if (x.k !== to) slide(x.k, t);
     if (to === 'later') { S.main.parked.push({ id: t.id, text: t.title, t: now(), until: '', task: t }); return t; }
     if (x.k && to > x.k && !t.done) t.slips = (+t.slips || 0) + 1;
-    const d = edit(to); if (big) d.tasks.forEach(q => { q.big = false; });
-    t.big = big || (t.big && !bigOf(d)); if (d.off) d.off = false;
+    const d = edit(to); if (big && extra(d, t)) big = false; if (big) d.tasks.forEach(q => { q.big = false; });
+    t.big = big || (t.big && !bigs(d).length); if (d.off) d.off = false;
     d.tasks[t.big ? 'unshift' : 'push'](t); return t;
   }
   /** Make something the one thing for a day, wherever it comes from now. */
   function setBig(id, k) {
     k = k || today(); const d = edit(k), here = d.tasks.find(t => t.id === id);
     if (!here) return move(id, k, { big: true });
-    d.tasks.forEach(t => { t.big = t === here; }); d.now = ''; return here;
+    if (extra(d, here)) return here; d.tasks.forEach(t => { t.big = t === here; }); d.now = ''; return here;
   }
-  function add(title, k, o) { const t = newTask(title.trim().slice(0, 300), o), d = edit(k); if (t.big) d.tasks.forEach(q => { q.big = false; }); if (d.off) d.off = false; d.tasks[t.big ? 'unshift' : 'push'](t); return t; }
+  function add(title, k, o) { const t = newTask(title.trim().slice(0, 300), o), d = edit(k); if (t.big && !extra(d, t)) d.tasks.forEach(q => { q.big = false; }); if (d.off) d.off = false; d.tasks[t.big ? 'unshift' : 'push'](t); return t; }
   /** A step just got done, so the note about where to pick up is out of date. The next step takes over. */
   function stepped(t) { const b = lastBlock(t.id); if (b && b.next) b.next = ''; }
   function addProject(name) { const p = { id: uid(), name: name.trim().slice(0, 80), archived: false, tasks: [] }; S.main.projects.push(p); return p; }
+  /** Older days may know a project only by its name. They get its id before the name changes, or they'd lose it. */
+  function rename(p, name) {
+    if (projOf({ proj: p.name }) === p) { const by = x => { if (isObj(x) && x.proj === p.name) x.proj = p.id; }; for (const k in S.days) { S.days[k].tasks.forEach(by); S.days[k].blocks.forEach(by); } S.main.projects.forEach(q => q.tasks.forEach(by)); S.main.parked.forEach(x => by(x.task)); }
+    p.name = name;
+  }
   /** Put a task in a project, or take it out with ''. One that was only waiting in a project waits in the new one, or in Later. */
   function assign(id, pid) {
     const f = find(id), to = S.main.projects.find(p => p.id === pid); if (!f) return; f.t.proj = to ? to.id : '';
@@ -378,7 +419,7 @@
     if (to) to.tasks.push(f.t); else S.main.parked.push({ id: f.t.id, text: f.t.title, t: now(), until: '', task: f.t });
   }
   /** Let go of something. It stays in the record, out of sight, and can come back with undo. */
-  function drop(id) { const f = find(id); if (f) { f.t.gone = now(); return true; } const i = S.main.parked.findIndex(p => p.id === id); if (i >= 0) { S.main.parked.splice(i, 1); return true; } return false; }
+  function drop(id) { const f = find(id), r = restFrom(id); if (r) { r.sorted = 1; return true; } if (f) { slide(f.k, f.t); f.t.gone = now(); return true; } const i = S.main.parked.findIndex(p => p.id === id); if (i >= 0) { S.main.parked.splice(i, 1); return true; } return false; }
   const park = text => { const p = { id: uid(), text: text.trim().slice(0, 500), t: now(), until: '' }; S.main.parked.push(p); return p; };
 
   // ---------------------------------------------------------------- the timer
@@ -389,6 +430,8 @@
   }
   function hold(t) { t = t || S.main.timer; if (t && t.run) { t.segs.push([t.run, now()]); t.run = null; } }
   function resume() { const t = S.main.timer; if (t && !t.run) t.run = now(); }
+  /** One session has one name on every device, so two that both stop it count it once. */
+  const named = t => (+t.t0 ? 'b' + Math.floor(t.t0).toString(36) : uid());
   /** Stop the timer and write down what happened. `count` caps the minutes when the bell went a while ago.
       A timer nobody came back to never counts for more than was planned, however long it sat there. */
   function end(o) {
@@ -397,16 +440,19 @@
     let left = o.count != null ? o.count * MIN : old ? t.target || 25 * MIN : Infinity;
     const segs = []; for (const [a, b] of t.segs) { if (left <= 0) break; const len = Math.min(b - a, left); segs.push([a, a + len]); left -= len; }
     const raw = segs.reduce((n, s) => n + s[1] - s[0], 0), last = segs.length ? segs[segs.length - 1][1] : now();
-    if (t.kind === 'rest') { if (raw >= MIN) edit(t.day).rests.push({ id: uid(), s: t.t0, e: last }); return null; }
+    if (t.kind === 'rest') { if (raw >= MIN) { const l = edit(t.day).rests, id = named(t); if (!l.some(x => x.id === id)) l.push({ id, s: t.t0, e: last }); } return null; }
     if (raw < 20000) return null;                                   // a mis-tap, not a session
-    const b = { id: uid(), taskId: t.taskId, title: t.title, s: t.t0, e: last, segs, mins: Math.max(1, Math.round(raw / MIN)), raw, planned: Math.round((t.target || 0) / MIN), place: t.place || '', status: o.status || 'partly', got: '', stands: '', thinking: '', next: o.next || '', other: '', proj: ((find(t.taskId) || {}).t || {}).proj || '', type: '', broke: !!t.broke, logged: true, wall: t.wall || '' };
-    edit(t.day).blocks.push(b); return b;
+    const b = { id: named(t), taskId: t.taskId, title: t.title, s: t.t0, e: last, segs, mins: Math.max(1, Math.round(raw / MIN)), raw, planned: Math.round((t.target || 0) / MIN), place: t.place || '', status: o.status || 'partly', got: '', stands: '', thinking: '', next: o.next || '', other: '', proj: ((find(t.taskId) || {}).t || {}).proj || '', type: '', broke: !!t.broke, logged: true, wall: t.wall || '' };
+    const l = edit(t.day).blocks, was = l.find(x => x.id === b.id); if (!was) { l.push(b); return b; }
+    return Object.assign(was, +was.raw >= raw ? {} : b, { status: was.status === 'done' ? 'done' : b.status, next: b.next || was.next || '' });      // stopped on another device already: the longer count stands
   }
-  /** Set an old unanswered timer aside, so starting something new doesn't answer for it. */
-  function aside() { const t = S.main.timer; if (t && stale(t)) { hold(t); S.main.stray = t; S.main.timer = null; } }
-  /** Paused on another day, or its bell went and nobody came back. */
+  /** Set an old unanswered timer aside, so starting something new doesn't answer for it. If another one is still waiting to be asked about, this one gets in line. */
+  function aside() { const t = S.main.timer; if (t && t.kind !== 'rest' && stale(t)) { hold(t); if (S.main.stray) S.main.strays.push(Object.assign(t, { id: named(t) })); else S.main.stray = t; S.main.timer = null; } }
+  /** That one's answered. The next in line, if there is one. */
+  const asked = () => { S.main.stray = S.main.strays.shift() || null; };
+  /** Paused on another day, or its bell went and nobody came back. A break from last night is just over, there's nothing to ask about it. */
   function stale(t) {
-    if (!t || t.kind === 'rest') return false; const other = t.day !== today(); if (!t.run) return other;
+    if (!t) return false; const other = t.day !== today(); if (!t.run) return other;
     const over = elapsed(t) - (t.target || 90 * MIN); return over > 3 * HOUR || (other && over > 15 * MIN);
   }
 
@@ -458,9 +504,9 @@
     return () => {
       const live_ = snapshot(); live_.main.saved = after.main.saved; for (const k in live_.days) if (after.days[k]) live_.days[k].saved = after.days[k].saved;      // being saved since isn't a change
       const out = clone(merge(after, before, live_)), was = places(before.main, before.days), then = places(after.main, after.days), at = places(live_.main, live_.days);
-      for (const [id, l] of places(out.main, out.days)) if (l.length > 1 && was.has(id)) {                     // it goes back to where it was, with any edits made since
+      for (const [id, l] of places(out.main, out.days)) if (was.has(id) && l.length > was.get(id).length) {                     // it goes back to where it was, with any edits made since
         const [k, t] = was.get(id)[0]; l.forEach(x => { if (x[0] !== k) without(out.main, out.days, id, x[0]); });
-        const a = then.get(id), n = at.get(id), here = k !== 'later' && out.days[k].tasks.find(x => x.id === id); if (here && a && n && a[0][0] !== 'later' && n[0][0] !== 'later') Object.assign(here, clone(merge(a[0][1], t, n[0][1])));
+        const a = then.get(id), n = at.get(id), here = k !== 'later' && homeOf(out.main, out.days, k).tasks.find(x => x.id === id); if (here && a && n && a[0][0] !== 'later' && n[0][0] !== 'later') Object.assign(here, clone(merge(a[0][1], t, n[0][1])));
       }
       S.main = out.main;
       for (const k in out.days) oneBig(out.days[k], before.days[k]);      // if the day got another big thing in the meantime, the one put back takes its spot again
@@ -471,18 +517,23 @@
   /** Bring a saved copy back. Its days replace the same days here; everything else is added to what's here. */
   function bringBack(all) {
     if (!isObj(all) || !isObj(all.days)) throw new Error('not a Day winner file');
-    const main = Object.assign({}, all); delete main.days; delete main.coach; delete main.timer; delete main.stray;
+    const main = Object.assign({}, all), waits = new Set(S.main.parked.map(p => p.id)), came = new Set(); delete main.days; delete main.coach; delete main.timer; delete main.stray; delete main.strays;
     S.main = clone(merge(blankMain(), S.main, fill('main', main))); if (isObj(all.coach)) S.coach = clone(merge(blankCoach(), S.coach, fill('coach', all.coach)));
-    for (const k in all.days) if (isDate(k) && isObj(all.days[k])) S.days[k] = fill('day-' + k, clone(all.days[k]));
+    S.coach.msgs.sort((a, b) => (a.t || 0) - (b.t || 0));                         // old talk goes before new talk, and it's the oldest that gets cleared first
+    for (const k in all.days) if (isDate(k) && isObj(all.days[k])) { S.days[k] = fill('day-' + k, clone(all.days[k])); came.add(k); }
+    // a task that has moved since the copy was made stays where it is now
+    for (const [id, l] of places(S.main, S.days)) if (l.length > 1) { const here = l.find(x => (x[0] === 'later' ? waits.has(id) : !came.has(x[0]))); if (here) l.forEach(x => { if (x !== here) without(S.main, S.days, id, x[0]); }); }
+    onePlace(S.main, S.days);
   }
 
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { hid = now(); flush(); } else if (hid && now() - hid > MIN) behind = true; });
+  window.addEventListener('online', () => { behind = true; if (fails) flush(); });
   window.addEventListener('pagehide', () => { remember(); flush(); });
 
   window.Core = {
     S, saver, SET, MIN, HOUR, DAY, now, clone, uid, isDate, ymd, noon, plus, between, today, minuteOf, hm, clock, hmText, setting, fmt, longDay, near, dur, many,
     open, save, flush, onChange: f => ears.add(f), whole, load, merge, fill, dirty,
-    day, edit, live, bigOf, openOf, worked, byTime, level, suns, week, away, pick, find, lastBlock, leftovers, projectTasks, ahead, nextOpen, dueText, dueIn, ideas, projOf, inProject, addProject, assign, stepped, locked, spent,
-    move, lift, drop, setBig, add, park, newTask, elapsed, begin, hold, resume, end, aside, stale, current, totals, notes, snapshot, undo, bringBack,
+    day, edit, live, bigOf, openOf, remains, REST, worked, byTime, level, suns, week, away, pick, find, lastBlock, leftovers, projectTasks, ahead, nextOpen, dueText, dueIn, ideas, projOf, inProject, addProject, rename, assign, stepped, locked, spent,
+    move, lift, drop, setBig, add, park, newTask, elapsed, begin, hold, resume, end, aside, asked, stale, current, totals, notes, snapshot, undo, bringBack,
   };
 })();
