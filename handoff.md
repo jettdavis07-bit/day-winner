@@ -121,7 +121,7 @@ Then open <http://127.0.0.1:8123/dev/harness.html?data=lived&now=2026-12-26T08:1
 
 ### Run the tests
 
-These need Windows and Microsoft Edge. Leave the first one running in its own window.
+These work on Windows with Edge, and on Mac and Linux with Chrome, Chromium or Edge. On a Mac, type `python3` instead of `python`. To use another browser, put its full path in `DW_BROWSER`. Leave the first one running in its own window.
 
 ```powershell
 python dev/edge.py
@@ -133,7 +133,9 @@ Then one test at a time, for example:
 python dev/t_pop.py
 ```
 
-In Git Bash, `sh dev/all.sh` runs all of them, three at a time, in 10 to 15 minutes. Each test prints one line, and says exactly what failed. If one says it was stopped, run that one alone.
+In Git Bash, `sh dev/all.sh` runs all of them, three at a time, in 10 to 15 minutes. Each test prints one line, and says exactly what failed. The failed ones are listed again at the end. If one says it was stopped, run that one alone.
+
+GitHub runs all of them on Linux for every pull request ([`tests.yml`](.github/workflows/tests.yml)). There is no graphics card there, so the moving scenery is drawn with fewer pixels to keep the page at normal speed. How the scenery looks in full still needs a look on a real computer.
 
 ### Change the live page
 
@@ -177,7 +179,7 @@ On this computer, start with two or three agents. It had about 1 GB of memory fr
 
 - Ray's longer answers use the Claude account of whoever has the page open. claude.ai handles that, so there is no key.
 - Saving uses the page's own private storage on claude.ai.
-- `PYTHONIOENCODING` is the only variable anything sets. It isn't secret: `dev/all.sh` sets it to `utf-8` so test output prints properly on Windows.
+- `PYTHONIOENCODING` is the only variable anything sets: `dev/all.sh` sets it to `utf-8` so test output prints properly on Windows. `DW_BROWSER` is optional, and chooses the test browser. Neither is secret.
 - Pushing to GitHub needs you to be signed in to GitHub. That sign-in stays with Git on your computer, never in this folder.
 
 ## What's not in this repo, and why

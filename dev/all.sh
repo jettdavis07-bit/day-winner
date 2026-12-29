@@ -2,10 +2,14 @@
 # Every check, three at a time so none of them starves. Start the shared test browser first: python dev/edge.py
 #   sh dev/all.sh                 everything, 10 to 15 minutes
 #   sh dev/all.sh t_pop t_ext     only these
-# One line per script, plus a line for each failure. A timing check can fail on a busy computer: run it again alone before believing it.
+# One line per script, plus a line for each failure, and the failed scripts again at the end. Exits with 1 if anything failed.
+#   JOBS=2 sh dev/all.sh          two at a time, for a small computer
+# A timing check can fail on a busy computer: run it again alone before believing it.
 export PYTHONIOENCODING=utf-8
+PY=$(command -v python || command -v python3) || { echo 'Python 3 is not installed'; exit 1; }; export PY
 cd "$(dirname "$0")/.." || exit 1
-[ -f dev/harness.html ] || python dev/harness.py --example
+[ -f dev/harness.html ] || "$PY" dev/harness.py --example || exit 1
+OUT=$(mktemp -d) || exit 1; export OUT; trap 'rm -rf "$OUT"' EXIT
 { if [ $# -gt 0 ]; then printf '%s.py\n' "$@"; else cat <<'LIST'
 t_save1.py
 t_save2.py
@@ -51,7 +55,14 @@ t_read.py 1280x800 day
 t_read.py 1280x800 late
 t_read.py 1280x800 work
 t_read.py 1280x800 skies
+t_read.py 1280x800 skies2
 t_monkey.py 101
 t_monkey.py 102
 LIST
-fi; } | xargs -P 3 -I{} sh -c 'python dev/{} 2>&1 | grep -v "waiting for a free" | cut -c1-560'
+fi; } | xargs -P "${JOBS:-3}" -I{} sh -c '
+  # the script goes in as $1, because a Mac only fills in short arguments
+  f=$(mktemp "$OUT/run.XXXXXX"); "$PY" dev/$1 >"$f" 2>&1; code=$?
+  grep -v "waiting for a free" "$f" | cut -c1-560
+  [ $code -eq 0 ] || { echo "  FAILED $1 (exit $code)"; echo "$1" >> "$OUT/failed"; }' _ {} || echo 'the runner itself, so some tests may not have run' >> "$OUT/failed"
+if [ -s "$OUT/failed" ]; then echo; echo "$(wc -l < "$OUT/failed" | tr -d ' ') failed:"; sort "$OUT/failed" | sed 's/^/  /'; exit 1; fi
+echo; echo 'All passed.'

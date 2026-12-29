@@ -1,4 +1,4 @@
-"""Drives the real page in a real browser, in real time. Standard library only. Attaches to one shared headless Edge.
+"""Drives the real page in a real browser, in real time. Standard library only. Attaches to one shared headless browser (edge.py).
 
     import sys; sys.path.insert(0, 'dev'); from cdp import Browser
     with Browser() as b:                                    # waits for a free slot (4 scripts at a time on this computer)
@@ -14,16 +14,24 @@ Also: p.type('text'), p.key('Tab'|'Enter'|'Escape'|' '|'ArrowDown', shift=False)
       p.box(sel), p.later('2026-12-27T07:40') moves the page's clock, p.size(w, h), b.page(..., reduced=True, zoom=2, like=other_page)
 Keep each script under about a minute: it is stopped after 4 minutes so nobody hogs a slot. Close pages you're done with: p.close().
 Timing something? `with Browser(alone=True)` waits until nobody else is drawing and keeps the others out while it runs. Use it sparingly and briefly."""
-import base64, ctypes, json, os, socket, struct, sys, tempfile, threading, time, urllib.request, urllib.parse
+import base64, ctypes, json, os, pathlib, socket, struct, sys, tempfile, threading, time, urllib.request, urllib.parse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); PORT = 9377; SLOTS = 4
 LOCKS = os.path.join(tempfile.gettempdir(), 'dw-slots'); os.makedirs(LOCKS, exist_ok=True)
 SHOTS = os.path.join(ROOT, 'dev', 'shots'); os.makedirs(SHOTS, exist_ok=True)
 
+def file_url(path): return pathlib.Path(path).as_uri()
 def alive(pid):
+    if sys.platform != 'win32':
+        try: os.kill(pid, 0); return True
+        except ProcessLookupError: return False
+        except PermissionError: return True      # somebody else's, but running
     h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
     if not h: return False
     code = ctypes.c_ulong(); ctypes.windll.kernel32.GetExitCodeProcess(h, ctypes.byref(code)); ctypes.windll.kernel32.CloseHandle(h); return code.value == 259
 def free_mb():
+    if sys.platform != 'win32':
+        try: return next(int(x.split()[1]) for x in open('/proc/meminfo') if x.startswith('MemAvailable')) / 1024
+        except (OSError, StopIteration): return float('inf')      # a Mac doesn't say, so don't hold anything back
     class M(ctypes.Structure): _fields_ = [('n', ctypes.c_ulong), ('load', ctypes.c_ulong)] + [(x, ctypes.c_ulonglong) for x in 'abcdefg']
     m = M(); m.n = ctypes.sizeof(M); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); return m.b / 1048576
 
@@ -103,9 +111,9 @@ class Browser:
         t = self.link.do('Target.createTarget', url='about:blank', browserContextId=c, newWindow=True, width=min(w, 1500), height=min(h, 1000))['targetId']
         p = Page(self, t, c, w, h, mobile, dpr, **o); self.pages.append(p); return p
     def montage(self, out, names, scale=1, gap=14, bg='#888'):
-        p = self.page(800, 600); src = ''.join(f'<img src="file:///{os.path.join(SHOTS, n + ".png").replace(chr(92), "/")}?{time.time()}">' for n in names)
+        p = self.page(800, 600); src = ''.join(f'<img src="{file_url(os.path.join(SHOTS, n + ".png"))}?{time.time()}">' for n in names)
         f = os.path.join(SHOTS, '_m.html'); open(f, 'w').write(f'<body style="margin:0;background:{bg};display:flex;gap:{gap}px;align-items:flex-start;width:max-content">{src}</body>')
-        p.do('Page.navigate', url='file:///' + f.replace('\\', '/')); p.wait(until='document.images.length && [...document.images].every(i=>i.complete)')
+        p.do('Page.navigate', url=file_url(f)); p.wait(until='document.images.length && [...document.images].every(i=>i.complete)')
         w, h = p.js(f'[...document.images].forEach(i=>i.width=i.naturalWidth*{scale}),[document.body.scrollWidth, document.body.scrollHeight]'); p.size(int(w), int(h)); r = p.shot(out); p.close(); return r
     def _free(self):
         for f in self.slots:
@@ -121,7 +129,7 @@ class Browser:
 
 class Page(Link):
     def __init__(self, b, t, ctx, w, h, mobile, dpr, reduced=False, dark=None, zoom=1):
-        self.b, self.id, self.ctx, self.errors, self.logs, self.touch, self.zoom = b, t, ctx, [], [], mobile, zoom
+        self.b, self.id, self.ctx, self.errors, self.logs, self.touch, self.zoom, self.last = b, t, ctx, [], [], mobile, zoom, None
         super().__init__(f'ws://127.0.0.1:{PORT}/devtools/page/{t}')
         for m in ('Page.enable', 'Runtime.enable', 'Log.enable'): self.do(m)
         self.do('Emulation.setFocusEmulationEnabled', enabled=True); self.size(w, h, mobile, dpr); f = []
@@ -142,11 +150,14 @@ class Page(Link):
         elif k == 'Runtime.consoleAPICalled': t = ' '.join(str(a.get('value', a.get('description', ''))) for a in d['args'])[:600]; self.logs.append(t); (self.errors.append(t) if d['type'] == 'error' else None)
         elif k == 'Log.entryAdded' and d['entry']['level'] == 'error': self.errors.append(d['entry']['text'][:300] + ' ' + d['entry'].get('url', '')[-60:])
     def open(self, query='', page='harness.html', settle=0.0):
-        self.errors.clear(); self.logs.clear(); url = 'file:///' + os.path.join(ROOT, 'dev', page).replace('\\', '/') + ('?' + '&'.join(k + '=' + urllib.parse.quote(v, safe='') for k, _, v in (x.partition('=') for x in query.split('&'))) if query else '')
+        self.errors.clear(); self.logs.clear(); self.last = None; url = file_url(os.path.join(ROOT, 'dev', page)) + ('?' + '&'.join(k + '=' + urllib.parse.quote(v, safe='') for k, _, v in (x.partition('=') for x in query.split('&'))) if query else '')
         self.do('Page.navigate', url=url); t = time.time()
         while time.time() - t < 15 and not self.js('document.readyState==="complete" && (!!window.App || !/harness/.test(location.pathname))'): time.sleep(0.05)
-        if settle: self.wait(settle)
+        if settle: self.calm(); self.wait(settle)
         return self
+    def calm(self, s=10):
+        """Wait until the page keeps up: eight frames in a row without a hitch. Instant with a graphics card. Without one, preparing the scene holds the page up for seconds."""
+        self.js('await new Promise(r => { const t0 = performance.now(); let was = t0, n = 0; requestAnimationFrame(function f() { const now = performance.now(); n = now - was < 90 && (!window.App || document.documentElement.classList.contains("seen")) ? n + 1 : 0; was = now; n >= 8 || now - t0 > %d ? r() : requestAnimationFrame(f); }); })' % (s * 1000)); return self
     def js(self, code):
         r = self.do('Runtime.evaluate', expression=code, awaitPromise=True, returnByValue=True, userGesture=True, replMode=True)
         if 'exceptionDetails' in r: raise RuntimeError((r['exceptionDetails'].get('exception', {}).get('description') or str(r['exceptionDetails']))[:500] + '\n  in: ' + code[:200])
@@ -163,11 +174,18 @@ class Page(Link):
         r = self.js(f'''(()=>{{const l=[...document.querySelectorAll({json.dumps(sel)})].filter(e=>{{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width&&r.height&&s.visibility!=="hidden"}});const e=l[0];if(!e)return null;const v=e.getBoundingClientRect();if(v.top<0||v.bottom>innerHeight)e.scrollIntoView({{block:"center",behavior:"instant"}});const r=e.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2,t=document.elementFromPoint(x,y);return {{x,y,w:r.width,h:r.height,hit:!!t&&(e.contains(t)||t.contains(e)),top:t?(t.id||String(t.className)||t.tagName):""}}}})()''')
         if not r: raise LookupError('not on the page: ' + sel)
         return r
-    def click(self, sel, hold=0.02):
-        r = self.box(sel)
+    def click(self, sel, hold=0.02, ready=True):
+        self.settle(f'!!document.querySelector({json.dumps(sel)})', 8); r = self.box(sel)      # a slow computer may not have drawn it yet
         if not r['hit']: self.js(f'document.querySelector({json.dumps(sel)}).scrollIntoView({{block:"center",behavior:"instant"}})'); r = self.box(sel)      # under a sticky footer, say: scroll to it as a person would
         if not r['hit']: raise AssertionError(f'{sel} is covered by {r["top"]}')
-        self.at(r['x'], r['y'], hold); return self
+        # The app ignores a press for 0.45 s after a new button is seen where the last press was, or in a pop-up. A page that is held up shows it late, so there the fixed waits in the tests aren't enough.
+        near = self.last and abs(r['x'] - self.last[0]) + abs(r['y'] - self.last[1]) < 24
+        slow = ready and self.js('!!window.NOGPU')      # ready=False presses at once, whatever the page is doing
+        if slow and (near or self.js(f'!!document.querySelector({json.dumps(sel)}).closest("#sheet")')): self.calm(); self.wait(.5); r = self.box(sel)
+        for _ in range(30 if ready else 0):      # and a button can still be gliding into place: a person would let it land. On any computer, or the press can hit the button that slides in under it
+            was = r; self.js('await new Promise(r => { let n = 0; requestAnimationFrame(function f() { ++n < 8 ? requestAnimationFrame(f) : r(); }); })'); r = self.box(sel)      # eight drawn frames apart, because between two frames everything looks still
+            if abs(r['x'] - was['x']) + abs(r['y'] - was['y']) < 1: break
+        self.last = (r['x'], r['y']); self.at(r['x'], r['y'], hold); return self
     def at(self, x, y, hold=0.02):
         if self.touch: self.do('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x, 'y': y}]); time.sleep(hold); self.do('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
         else:
@@ -178,6 +196,7 @@ class Page(Link):
         try: self.wait(until=until, timeout=s)
         except TimeoutError: pass
         return self
+    def saved(self): return self.settle('Core.dirty().length === 0', 8)      # everything has reached the store, or 8 seconds have gone and the check after it decides
     def type(self, text): self.do('Input.insertText', text=text); return self
     def key(self, k, shift=False):
         c = {'Enter': 13, 'Escape': 27, 'Tab': 9, ' ': 32, 'ArrowDown': 40, 'ArrowUp': 38, 'Backspace': 8}.get(k, 0); e = dict(key=k, code='Space' if k == ' ' else k, windowsVirtualKeyCode=c, modifiers=8 if shift else 0)

@@ -1,6 +1,6 @@
 from t_lib import *
 c = Check('dates and nights')
-stop = "p.wait(until='UI.sheet===\"time\"'); p.wait(.7); p.click('[data-a=tnote]'); p.wait(.3); p.click('[data-a=tskip]'); p.wait(.6)"
+stop = "p.wait(until='UI.sheet===\"time\"'); p.calm().wait(.7); p.click('[data-a=tnote]'); p.wait(.3); p.click('[data-a=tskip]'); p.wait(.6)"
 with Browser() as b:
     p = b.page(390, 844, mobile=True)
     p.open('data=lived&now=2026-12-27T03:57', settle=1); c.ok(p.js('Core.today()') == '2026-12-26', 'before four it is still yesterday'); p.js('SKIP(4*60000)'); p.wait(2.2); c.ok(p.js('Core.today()') == '2026-12-27' and 'Biology flashcards' in p.text('#hero'), 'at four the page turns to the new day by itself', p.text('#hero')[:120])
