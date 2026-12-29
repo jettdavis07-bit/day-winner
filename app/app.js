@@ -5,7 +5,7 @@
   const LINK = 'https://claude.ai/artifact/8QRKRqrhQStJPEJHvqTdCV';
   const root = document.documentElement, body = document.body, clamp = (v, a, z) => Math.min(z, Math.max(a, v));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let scene = null, showing = false, st = '', heroKey = '', lastDay = '', lastMin = -1, lensOpen = false, drift = null, noting = false, noted = '', rest = null, files = null, cal = null, desk = null, wokeAt = C.now(), opened = false, settled = false;
+  let scene = null, showing = false, st = '', heroKey = '', lastDay = '', lastMin = -1, lensOpen = false, drift = null, noting = false, noted = '', rest = null, files = null, cal = null, desk = null, wokeAt = C.now(), opened = false, upAt = 0, settled = false;
 
   // ================================================================ where we are in the day
   const minute = () => C.minuteOf(C.now(), C.today());
@@ -223,7 +223,7 @@
   // ================================================================ keeping the page true
   function refresh(ms) {
     if (showing) return;                                                       // a win or a sunset has the screen
-    if (!opened && C.saver.mode !== 'opening') { opened = true; ms = 2600; }
+    if (!opened && C.saver.mode !== 'opening') { opened = true; upAt = C.now(); ms = 2600; }
     const was = st; st = where(); if (noting && st !== 'run') thought(); body.dataset.st = st; const focus = st === 'run' || st === 'rest', turned = was !== st;
     hero();
     if (!focus) { put($('#today'), todayCard()); put($('#ray'), rayCard()); put($('#suns'), sunsCard()); put($('#ahead'), aheadCard()); put($('#later'), laterCard()); const n = notice(); $('#notice').hidden = !n; put($('#notice'), n); if (document.title !== 'Day winner') document.title = 'Day winner'; }
@@ -277,7 +277,7 @@
   function hail() {
     const k = C.today(), d = C.day(), T = C.current(); if (hailed === k || !opened || !C.saver.sure || window.DAY_HUSH || (T && T.day !== k)) return;      // still up from last night: this morning's hello waits
     if (st === 'welcome' || d.greeted || d.closed || d.off || T || C.level(d) || evening()) { hailed = k; return; }      // new here, or the day is already under way
-    if (showing || UI.sheet || busy() || document.hidden || minute() < 300 || C.now() - wokeAt < 1200) return;
+    if (showing || UI.sheet || busy() || document.hidden || minute() < 300 || C.now() - wokeAt < 1200 || !upAt || C.now() - upAt < 1200) return;      // a slow open still gets a moment on the page before the greeting
     const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) return;
     hailed = k; UI.open('morning', { k, ask: !Ray.me() }); cover();
   }
@@ -571,7 +571,7 @@
       Promise.resolve(use.call(window.claude, 'mcp')).then(m => { cal = m; if (m) UI.draw(); }).catch(() => {});
       Promise.resolve(use.call(window.claude, 'desktop')).then(async d => { desk = d; if (d && d.install) { App.install = await d.install.state(); UI.draw(); } }).catch(() => {});
     }
-    await C.open(); joinUp(); Sound.set(S.main.set.sound); had = C.suns().length; refresh(); setTimeout(hail, Math.max(0, 1210 - (C.now() - wokeAt))); if (data && data.y) scrollTo(0, data.y); setTimeout(() => { settled = true; }, 600);
+    await C.open(); joinUp(); Sound.set(S.main.set.sound); had = C.suns().length; refresh(); setTimeout(hail, Math.max(0, 1210 - (C.now() - wokeAt), 1210 - (C.now() - (upAt || C.now())))); if (data && data.y) scrollTo(0, data.y); setTimeout(() => { settled = true; }, 600);
     setTimeout(() => { if (scene) App.pics(); }, 4200);
   }
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ y: scrollY }));
