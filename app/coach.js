@@ -137,11 +137,14 @@
     else if (why) out.push(`You wrote down why: “${cut(why, 120)}”. This is what that looks like on a ${C.fmt(x.k, { weekday: 'long' })}.`);
     else out.push(['You don’t need the whole day. You need the next five minutes, and they’re right here.', 'Nobody feels ready first. Ready turns up after you start.', 'Tonight you’re going to look at this and it’ll either be started or not. Give yourself the good version.'][n % 3]);
     out.push(`So: ${x.first}. Go.`);
+    const fits = () => nwords(out.join(' ')) <= 45; if (!fits()) out[0] = out[0].split(/(?<=\.) /)[0]; if (!fits()) out.shift(); if (!fits()) out.splice(0, out.length - 1);      // 45 words at most: the opening gives way first, the move never
     return out.join(' ');
   }
   /** How many times this one has come up, so the same words don't come back twice in a row. */
   const turn = id => S.coach.msgs.filter(m => m.wall === id && m.who === 'you').length;
 
+  /** Ray says 45 words at most. Whole sentences go from the front, so what's left still ends on the move. */
+  const brief = (text, n) => { const s = String(text).split(/(?<=[.!?”]) +(?=[A-Z“])/); while (s.length > 1 && nwords(s.join(' ')) > (n || 45)) s.shift(); return s.join(' '); };
   /** The louder styles end on a shove. Never at someone who's worn out, or when it's late. */
   const KICK = { hype: ['This is your kind of fight. Go take it.', 'Let’s go get this one.'], hard: ['You said you’d do it. Go be right about yourself.', 'You can be annoyed and still start. Go.'] };
 
@@ -152,7 +155,7 @@
     let text = w.late && x.late ? w.late(x) : w.say[turn(id) % w.say.length](x);
     const kick = KICK[S.main.set.tone]; if (kick && !x.late && !/^(tired|push|lost)$/.test(id)) { const k = kick[turn(id) % kick.length]; if (nwords(text + ' ' + k) <= 45) text += ' ' + k; }
     if (h && h.yes && h.yes > (h.no || 0) && h.mins && !x.late && id !== 'push') { const more = ` (${h.mins} minutes got you moving last time this came up.)`; if (nwords(text + more) <= 45) text += more; }
-    return { text, acts: w.acts(x) };
+    return { text: brief(text), acts: w.acts(x) };
   }
 
   const HEAR = [
@@ -170,7 +173,7 @@
     const x = scene(task);
     if (HEAVY.test(text)) return { text: 'That sounds heavy, and it’s more than a to-do. The task can wait. Is there someone you could message today, even just to say it’s been a rough one?', acts: [{ do: 'rest', mins: 20 }, { do: 'later' }], soft: true };
     const hit = HEAR.find(h => h[1].test(text)); if (hit || !task) return Object.assign(quick(hit ? hit[0] : 'big', task), { wall: hit ? hit[0] : '' });
-    return { text: `Okay. Let’s not solve all of it. One small move on “${x.short}”: ${x.first}. Five minutes, then tell me how it went.`, acts: [go(5), { do: 'smaller' }] };
+    return { text: brief(`Okay. Let’s not solve all of it. One small move on “${x.short}”: ${x.first}. Five minutes, then tell me how it went.`), acts: [go(5), { do: 'smaller' }] };
   }
 
   // ---------------------------------------------------------------- when it's more than a to-do
@@ -311,8 +314,8 @@ If they told you something new about themselves that a good friend would remembe
   }
   const GONE = /not_granted|sampling_disabled|not_declared|capability|not_available/;
   const note = e => { if (e && GONE.test(e.code || '')) dead = true; };
-  /** What to say when Claude couldn't answer. The quick answer always follows it. */
-  const sorry = code => GONE.test(code) ? 'I can’t reach Claude here, so you get my short version.' : code === 'rate_limited' ? 'Claude’s at its limit for the moment, so here’s my short version.' : code === 'refused' ? 'I can’t help with that one. Back to the thing in front of you.' : 'That didn’t come through, so here’s my short version.';
+  /** What to say when Claude couldn't answer. The quick answer always follows it, `then`, cut so the two together keep to 45 words. */
+  const sorry = (code, then) => { const s = GONE.test(code) ? 'I can’t reach Claude here, so you get my short version.' : code === 'rate_limited' ? 'Claude’s at its limit for the moment, so here’s my short version.' : code === 'refused' ? 'I can’t help with that one. Back to the thing in front of you.' : 'That didn’t come through, so here’s my short version.'; return then && code !== 'refused' ? s + ' ' + brief(then, 45 - nwords(s)) : s; };
 
   /** One small first move for a task, from Claude. */
   async function suggestFirst(t, signal) {

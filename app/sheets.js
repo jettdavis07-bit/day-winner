@@ -70,7 +70,7 @@
     } catch (e) {
       if (ctl !== mine) return; const part = live && live.text; ctl = null; live = null; waiting = null; App.thinking(false);
       if (e.code === 'cancelled') { if (part) Ray.say('ray', part, { acts: [{ do: 'start', mins: 5 }], quick: true }); else short_(); }
-      else if (!answer || o.wall === 'push') { const q = answer || Ray.offline(text, t); Ray.say('ray', (e.code === 'refused' ? Ray.sorry(e.code) : Ray.sorry(e.code) + ' ' + q.text), { acts: q.acts, quick: true }); loud(q.text); }
+      else if (!answer || o.wall === 'push') { const q = answer || Ray.offline(text, t); Ray.say('ray', Ray.sorry(e.code, q.text), { acts: q.acts, quick: true }); loud(q.text); }
     }
     C.save(); redraw();
   }
