@@ -1,11 +1,11 @@
 /* Day winner: the page itself. One screen that always shows the one next thing, under a sky that gets lighter as you do it. */
 (function () {
   'use strict';
-  const C = window.Core, S = C.S, { $, $$, esc, icon, put } = UI, { short, low, cut } = Ray, { b, chips, mic } = Sheets;
+  const C = window.Core, S = C.S, { $, $$, esc, icon, put } = UI, { short, low, cut } = Ray, { b, chips, mic, LOCKS } = Sheets;
   const LINK = 'https://claude.ai/artifact/8QRKRqrhQStJPEJHvqTdCV';
   const root = document.documentElement, body = document.body, clamp = (v, a, z) => Math.min(z, Math.max(a, v));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let scene = null, showing = false, st = '', heroKey = '', lastDay = '', lastMin = -1, lensOpen = false, drift = null, noting = false, rest = null, files = null, desk = null, wokeAt = C.now(), opened = false, settled = false;
+  let scene = null, showing = false, st = '', heroKey = '', lastDay = '', lastMin = -1, lensOpen = false, drift = null, noting = false, rest = null, files = null, cal = null, desk = null, wokeAt = C.now(), opened = false, settled = false;
 
   // ================================================================ where we are in the day
   const minute = () => C.minuteOf(C.now(), C.today());
@@ -96,8 +96,8 @@
   // ================================================================ the one next thing
   const sky = () => DayScene.skyFor(C.today());
   const dateLine = () => `<p class="when"><span>${esc(C.longDay(C.today()))}</span><span class="skyname"><i></i>${esc(sky().name)}</span></p>`;
-  const lens = () => lensOpen ? `<div class="lens" id="lens" role="group" aria-label="How long">${[2, 5, 10, 15, 25, 45, 60, 90].map(n => b('len', n + '', { x: n, on: n === S.main.set.len })).join('')}<span>minutes</span></div>` : '';
-  const goBtn = (label, id, m) => `<div class="split"><button type="button" class="b go main" data-a="startthis" data-x="${esc(id)}" data-n="${m}">${icon('play')}<span>${label}</span></button><button type="button" class="b go more" data-a="lens" aria-expanded="${lensOpen}" aria-label="Change how long">${icon('down')}</button></div>`;
+  const lens = () => lensOpen ? `<div class="lens" id="lens" role="group" aria-label="How long">${[2, 5, 10, 15, 25, 45, 60, 90].map(n => b('len', n + '', { x: n, on: n === S.main.set.len })).join('')}<span>minutes</span></div><div class="lens" role="group" aria-label="If you try to quit early">${LOCKS.map(([v, l]) => b('lock', l, { x: v, on: v === S.main.set.lock })).join('')}</div>` : '';
+  const goBtn = (label, id, m) => `<div class="split"><button type="button" class="b go main" data-a="startthis" data-x="${esc(id)}" data-n="${m}">${icon('play')}<span>${label}</span></button><button type="button" class="b go more" data-a="lens" aria-expanded="${lensOpen}" aria-label="Change how long, or lock it">${icon('down')}</button></div>`;
   const ghost = (a, label, ic, x) => b(a, label, { cls: 'ghost', icon: ic, x });
   const links = l => `<p class="links">${l.filter(Boolean).map(([a, t, x]) => b(a, t, { cls: 'link', x })).join('')}</p>`;
   const oneField = (id, ph, label) => `<form class="one" data-f="one"><label class="vh" for="${id}">${ph}</label><input id="${id}" maxlength="200" placeholder="${ph}" autocomplete="off" enterkeyhint="go">${mic(id)}<button class="b go">${label}</button></form>`;
@@ -113,21 +113,21 @@
     if (st === 'opening') {
       top = dateLine() + title(C.saver.slow ? 'Your days are slow to open' : ['Good morning', 'Good afternoon', 'Good evening'][minute() < 720 ? 0 : minute() < 1020 ? 1 : 2]) + lead(C.saver.slow ? 'You don’t have to wait. Start now, and it all joins up when they arrive.' : ''); act = C.saver.slow ? `<div class="do">${b('startany', `Start ${n} minutes`, { cls: 'go main', icon: 'play' })}</div>` : '';
     } else if (st === 'run' || st === 'rest') {
-      const f = C.find(T.taskId), brk = st === 'rest'; key += T.t0 + (T.run ? '' : 'p');
-      top = `<p class="when"><span>${brk ? 'Properly off. No half-working.' : T.run ? 'Only this' : 'Paused'}</span></p>` + title(brk ? 'Take the break' : T.title || 'One real thing', 'small') + `<p class="clock" id="clock" role="timer"></p>` + (brk ? '' : lead(f && f.t.finish ? `Finished when: ${low(f.t.finish)}.` : ''));
+      const f = C.find(T.taskId), brk = st === 'rest', lock = brk ? '' : C.locked(), step = !brk && f && f.t.subs.find(x => !x.done), ends = C.clock(C.now() + T.target - C.elapsed(T)); key += T.t0 + (T.run ? '' : 'p') + lock;
+      top = `<p class="when"><span>${brk ? 'Properly off. No half-working.' : T.run ? 'Only this' : 'Paused'}</span></p>` + title(brk ? 'Take the break' : T.title || 'One real thing', 'small') + `<p class="clock" id="clock" role="timer"></p>` + (brk ? '' : lead(f && f.t.finish ? `Finished when: ${low(f.t.finish)}.` : '') + lead(step ? `Next step: ${step.text}` : '') + lead(lock === 'hard' ? `Locked until ${ends}.` : ''));
       const row = drift ? `<div class="aside"><span>What was it?</span>${chips('src', [['Phone', 'Phone'], ...S.main.set.sites.slice(0, 3).map(x => [x, x.replace(/\.com$/, '')]), ['A person', 'A person'], ['My own head', 'My own head']])}${b('src', 'Skip', { x: '', cls: 'link' })}</div>`
         : noting ? `<form class="one low" data-f="park"><label class="vh" for="parkit">Out of your head, for later</label><input id="parkit" maxlength="500" placeholder="Out of your head, for later" autocomplete="off">${mic('parkit')}<button class="b go">Park it</button></form>`
-          : links(brk ? [] : [T.run && ['drift', 'I drifted'], ['note', 'Park a thought'], ['hum', 'Sound: ' + (Sound.HUMS.find(h => h[0] === (Sound.humming || '')) || ['', 'Quiet'])[1].split(' ')[0].toLowerCase()]]);
-      act = brk ? `<div class="do">${b('restgo', 'I’m back', { cls: 'go main' })}</div>` : `<div class="do">${T.run ? b('did', 'I finished it', { cls: 'go main', icon: 'check' }) + ghost('pause', 'Pause', 'pause') : b('carry', 'Carry on', { cls: 'go main', icon: 'play' }) + ghost('halt', 'Stop here')}${ghost('stuck', 'I’m stuck', 'talk')}</div>${row}`;
+          : links(brk ? [] : [step && ['stepdone', 'Step done'], T.run && ['drift', 'I drifted'], ['note', 'Park a thought'], ['hum', 'Sound: ' + (Sound.HUMS.find(h => h[0] === (Sound.humming || '')) || ['', 'Quiet'])[1].split(' ')[0].toLowerCase()]]);
+      act = brk ? `<div class="do">${b('restgo', 'I’m back', { cls: 'go main' })}</div>` : `<div class="do">${T.run ? b('did', 'I finished it', { cls: 'go main', icon: 'check' }) + (lock === 'hard' ? '' : lock ? ghost('quit', 'Stop early') : ghost('pause', 'Pause', 'pause')) : b('carry', 'Carry on', { cls: 'go main', icon: 'play' }) + (lock ? '' : ghost('halt', 'Stop here'))}${ghost('stuck', 'I’m stuck', 'talk')}</div>${row}`;
     } else if (st === 'closed') {
       const to = C.nextOpen(), q = C.pick(to), off = to !== C.plus(k, 1), p = C.day(to).plan || {}; key += q ? q.id : '';
       top = dateLine() + title(q ? `${off ? C.near(to, true) : 'Tomorrow'}: ${low1(q.title)}` : 'That’s the day') + lead([off ? 'Tomorrow’s a day off.' : '', q ? (p.cue ? `After ${/^I\b/.test(p.cue) ? p.cue : low(p.cue)}, ${low(Ray.firstMove(q))}.` : `First move: ${low(Ray.firstMove(q))}.`) : 'Nothing picked for tomorrow yet.'].filter(Boolean).join(' '));
-      act = `<div class="do">${ghost('goodnight', Voice.talking ? 'Stop' : `Goodnight from ${Ray.NAME}`, Voice.talking ? 'stop' : 'moon')}${ghost('pickfor', q ? 'Change it' : 'Pick one', '', to)}</div>${night ? `<p class="lead said">${esc(night)}</p>` : ''}${links([['dumplater', 'Something’s on my mind'], ['reopen', 'Reopen today']])}`;
+      act = `<div class="do">${ghost('goodnight', Voice.talking ? 'Stop' : `Goodnight from ${Ray.NAME}`, Voice.talking ? 'stop' : 'moon')}${ghost('pickfor', q ? 'Change it' : 'Pick one', '', to)}</div>${night ? `<p class="lead said">${esc(night)}</p>` : ''}${links([['dumplater', 'Something’s on my mind'], ['report', 'Today’s report'], ['reopen', 'Reopen today']])}`;
     } else if (st === 'off') {
       top = dateLine() + title('Day off') + lead(d.fun || 'Nothing to do here today. The sky’s only for looking at.'); act = `<div class="do">${b('swap', 'I want to do something anyway', { cls: 'ghost' })}${C.ahead().length ? b('day', 'See what’s next', { cls: 'ghost', x: C.nextOpen() }) : ''}</div>`;
     } else if (st === 'won') {
       const big = C.bigOf(d), w = C.worked(d), more = C.openOf(d).sort(C.byTime)[0]; key += more ? more.id : '';
-      top = dateLine() + title('You won today') + lead([big ? `“${short(big.title)}” is done.` : 'Everything on today is done.', w >= 1 ? `${C.dur(w)} of focus.` : '', more ? 'Anything else is extra.' : ''].filter(Boolean).join(' '));
+      top = dateLine() + title('You won today') + (Ray.lineNow() ? `<p class="lead own">${esc(Ray.lineNow())}</p>` : '') + lead([big ? `“${short(big.title)}” is done.` : 'Everything on today is done.', w >= 1 ? `${C.dur(w)} of focus.` : '', more ? 'Anything else is extra.' : ''].filter(Boolean).join(' '));
       const fin = b('finish', 'Finish the day', { cls: more && !evening() ? 'ghost' : 'go main', icon: 'moon' }), ex = more ? b('startthis', `Next: ${esc(cut(short(more.title), 34))}`, { x: more.id, cls: evening() ? 'ghost' : 'go main', icon: 'play' }) : ''; act = `<div class="do">${evening() ? fin + ex : ex + fin}</div>` + links([['share', 'Share this sunrise'], ['swap', 'Pick another one thing']]);
       if (big && big.whole && !big.sorted) act = `<div class="do">${b('restof', `Put the rest on ${esc(C.near(C.nextOpen()))}`, { x: big.id + '|next', cls: 'go main' })}${ghost('restof', 'Later', '', big.id + '|later')}${ghost('restof', 'That was all of it', '', big.id + '|done')}</div>`;
     } else if (st === 'welcome' || st === 'empty') {
@@ -156,7 +156,7 @@
 
   // ================================================================ under the horizon
   function row(t, k) {
-    const now = C.today(), w = C.worked(C.day(k), t.id), meta = t.done ? (w ? C.dur(w) : 'Done') : [t.at ? C.hmText(t.at) : '', C.dur(t.mins), low(C.dueText(t)), t.slips >= 3 ? `moved ${t.slips} times` : ''].filter(Boolean).join(', ');
+    const now = C.today(), w = C.worked(C.day(k), t.id), meta = t.done ? (w ? C.dur(w) : 'Done') : [t.at ? C.hmText(t.at) : '', C.dur(t.mins), t.subs.length ? `${t.subs.filter(x => x.done).length} of ${t.subs.length} steps` : '', low(C.dueText(t)), (C.projOf(t) || {}).name, t.slips >= 3 ? `moved ${t.slips} times` : ''].filter(Boolean).join(', ');
     return `<li class="t${t.big ? ' lead1' : ''}${t.done ? ' ok' : ''}"><button type="button" class="tick" data-a="${t.done ? 'untick' : 'tick'}" data-x="${esc(t.id)}" aria-label="${t.done ? 'Not finished after all' : 'Mark finished'}: ${esc(cut(t.title, 80))}"><i>${icon('check')}</i></button><button type="button" class="tt" data-a="task" data-x="${esc(t.id)}"><b>${esc(t.title)}</b><small>${esc(meta)}</small></button>${t.done || k !== now || C.current() ? '' : `<button type="button" class="ib play" data-a="startthis" data-x="${esc(t.id)}" aria-label="Start: ${esc(cut(t.title, 80))}">${icon('play')}</button>`}</li>`;
   }
   const starLine = () => { const n = stars().length; return n > 1 ? ` ${n} of the stars up there are things you finished.` : n ? ' One of the stars up there is something you finished.' : ''; };
@@ -178,10 +178,13 @@
     if (st === 'welcome' || st === 'empty') return 'Not sure what today’s about? Tell me everything on your mind and I’ll find the one thing in it.';
     if (st === 'back') return 'No catching up to do. One small piece today and you’re back in it.';
     if (late()) return `It’s late. ${s} will go better after sleep, and I can help you put it down.`;
-    if (w >= 1) return `${C.dur(w)} in. Stuck, or do you want a push?`;
-    return `${s} not moving? Tap what’s in the way, or just tell me.`;
+    const n = Ray.me();
+    if (w >= 1) return `${C.dur(w)} in${n ? ', ' + n : ''}. Stuck, or do you want a push?`;
+    return `${n ? n + ', is ' : ''}${s} not moving? Tap what’s in the way, or just tell me.`;
   }
-  const rayCard = () => `<header><span class="orb" aria-hidden="true"></span><h2>${Ray.NAME}</h2></header><p class="hello">${esc(hello())}</p>${st === 'won' ? `<div class="row">${b('pickfor', C.pick(C.nextOpen()) ? 'Change it' : 'Pick it now', { x: C.nextOpen(), cls: 'soft' })}</div>` : st === 'closed' || st === 'off' || !C.pick() ? `<div class="row">${b(st === 'closed' ? 'dumplater' : 'dump', st === 'closed' ? 'Clear my head' : 'Tell Ray everything', { cls: 'soft', icon: 'talk' })}</div>` : Sheets.wallGrid()}
+  /** The day's quote stays put after the pop-up that brought it is gone. */
+  const saying = () => { const q = Ray.quoteFor(); return `<p class="saying">“${esc(q.text)}” <span>${esc(q.by)}</span></p>`; };
+  const rayCard = () => `<header><span class="orb" aria-hidden="true"></span><h2>${Ray.NAME}</h2></header><p class="hello">${esc(hello())}</p>${/^(opening|welcome|closed)$/.test(st) ? '' : saying()}${st === 'won' ? `<div class="row">${b('pickfor', C.pick(C.nextOpen()) ? 'Change it' : 'Pick it now', { x: C.nextOpen(), cls: 'soft' })}</div>` : st === 'closed' || st === 'off' || !C.pick() ? `<div class="row">${b(st === 'closed' ? 'dumplater' : 'dump', st === 'closed' ? 'Clear my head' : 'Tell Ray everything', { cls: 'soft', icon: 'talk' })}</div>` : Sheets.wallGrid()}
       <form class="mix" data-f="talk"><label class="vh" for="ask">Tell ${Ray.NAME} what’s going on</label><input id="ask" maxlength="2000" placeholder="${Voice.mic ? 'Or say it' : 'Or type it'}" autocomplete="off">${mic('ask', true)}<button class="ib send" aria-label="Send">${icon('send')}</button></form>`;
 
   function marble(k, type) {
@@ -203,7 +206,7 @@
   }
   function laterCard() {
     const l = S.main.parked, p = C.projectTasks(), loops = S.main.loops.filter(x => x && x.what);
-    return `<header><h2>Later</h2></header>${l.length + p.length + loops.length ? `<ul class="later">${l.slice().reverse().slice(0, 30).map(x => `<li><span>${esc(x.text)}</span>${b('bring', 'Today', { x: x.id, cls: 'link' })}<button type="button" class="ib tiny" data-a="tdrop" data-x="${esc(x.id)}" aria-label="Let it go: ${esc(cut(x.text, 60))}">${icon('x')}</button></li>`).join('')}${p.slice(0, 30).map(({ t, p: q }) => `<li><span>${esc(t.title)} <small class="dim">${esc(q.name)}</small></span>${b('bring', 'Today', { x: t.id, cls: 'link' })}</li>`).join('')}${loops.map(x => `<li><span>${esc(x.what)}${x.when ? ` <small class="dim">${esc(x.when)}</small>` : ''}</span></li>`).join('')}</ul>` : '<p class="dim pad">Anything that pops up mid-task can wait here, out of your way.</p>'}
+    return `<header><h2>Later</h2>${b('projects', 'Projects', { cls: 'link' })}</header>${l.length + p.length + loops.length ? `<ul class="later">${l.slice().reverse().slice(0, 30).map(x => `<li><span>${esc(x.text)}</span>${b('bring', 'Today', { x: x.id, cls: 'link' })}<button type="button" class="ib tiny" data-a="tdrop" data-x="${esc(x.id)}" aria-label="Let it go: ${esc(cut(x.text, 60))}">${icon('x')}</button></li>`).join('')}${p.slice(0, 30).map(({ t, p: q }) => `<li><span>${esc(t.title)} <small class="dim">${esc(q.name)}</small></span>${b('bring', 'Today', { x: t.id, cls: 'link' })}</li>`).join('')}${loops.map(x => `<li><span>${esc(x.what)}${x.when ? ` <small class="dim">${esc(x.when)}</small>` : ''}</span></li>`).join('')}</ul>` : '<p class="dim pad">Anything that pops up mid-task can wait here, out of your way.</p>'}
       <form class="mix" data-f="parkit"><label class="vh" for="later-in">Something for later</label><input id="later-in" maxlength="500" placeholder="Something for later" autocomplete="off">${mic('later-in')}<button class="ib" aria-label="Add it">${icon('plus')}</button></form>`;
   }
   /** A session that never got saved, or trouble saving. One quiet line at a time. */
@@ -223,7 +226,7 @@
     const was = st; st = where(); body.dataset.st = st; const focus = st === 'run' || st === 'rest', turned = was !== st;
     hero();
     if (!focus) { put($('#today'), todayCard()); put($('#ray'), rayCard()); put($('#suns'), sunsCard()); put($('#ahead'), aheadCard()); put($('#later'), laterCard()); const n = notice(); $('#notice').hidden = !n; put($('#notice'), n); if (document.title !== 'Day winner') document.title = 'Day winner'; }
-    root.classList.toggle('focus', focus); if (focus && turned) scrollTo(0, 0);
+    tellBlocker(); root.classList.toggle('focus', focus); if (focus && turned) scrollTo(0, 0);
     if (turned || layout.k !== heroKey) { layout.k = heroKey; layout(); stir(); }
     if (scene) scene.set({ date: C.today(), home: st === 'opening' ? 0 : 1, ease: true, bow: st !== 'closed' && C.away(true) ? 1 : 0, own: st === 'closed' || st === 'off' ? stars() : [], night: st === 'closed' || (st === 'off' && evening()) ? 1 : 0, place: placeNow() });
     light(ms || (turned ? 1800 : 0));
@@ -233,8 +236,8 @@
     const T = S.main.timer, k = C.today(), m = Math.floor(C.now() / C.MIN);
     if (k !== lastDay) { lastDay = k; night = ''; heroKey = ''; refresh(2000); }
     if (scene && !showing) paint(scene.state.T);
-    if (T && !C.stale(T)) { clockFace(); if (T.run) { light(); if (T.target && C.elapsed(T) >= T.target && !UI.sheet) ring(T); } }
-    if (m !== lastMin) { lastMin = m; refresh(); nudge(); }
+    if (T && !C.stale(T)) { clockFace(); if (T.run) { light(); const up = T.target && C.elapsed(T) >= T.target; if (UI.sheet === 'wait') { if (up) UI.close(true); else UI.draw(); } if (up && !UI.sheet) ring(T); } }
+    hail(); if (m !== lastMin) { lastMin = m; refresh(); nudge(); }
   }
   /** When a press really happened, even if a busy computer only gets round to it later. */
   const pressed = e => { const n = performance.now(), t = e.timeStamp; return t > 0 && t <= n && n - t < 5000 ? t : n; };
@@ -255,7 +258,39 @@
     const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) return;
     UI.open('nudge'); cover();
   }
+  /** The first time they open the page each day, their own line comes to meet them. Once, and never over something they're in the middle of. */
+  let hailed = '';
+  function hail() {
+    const k = C.today(), d = C.day(); if (hailed === k || !opened || !C.saver.sure || window.DAY_HUSH) return;
+    if (st === 'welcome' || d.greeted || d.closed || d.off || S.main.timer || C.level(d) || evening()) { hailed = k; return; }      // new here, or the day is already under way
+    if (showing || UI.sheet || document.hidden || minute() < 300 || C.now() - wokeAt < 1200) return;
+    const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) return;
+    hailed = k; UI.open('morning', { ask: !Ray.me() }); cover();
+  }
   function notify(text) { try { if (desk && desk.notification) Promise.resolve(desk.notification.show({ body: text })).catch(() => {}); } catch (e) { /* only when installed */ } }
+
+  // ================================================================ the blocker, a browser add-on (blocker/ in the repository)
+  /* A page can't shut other sites, so the add-on does it. They only pass short notes, as events on this page's own document:
+       daywinner:page     from here: { on, until, lock, sites } when a session starts, changes or ends, and { ack: [ids] }
+       daywinner:blocker  from the add-on: { hello: true }, and { tries: [{ id, t, site }] } until each one is acknowledged */
+  const send = note => document.dispatchEvent(new CustomEvent('daywinner:page', { detail: JSON.stringify(note) }));
+  function tellBlocker(again) {
+    if (!C.saver.sure) return; const T = C.current(), on = !!(T && T.run && T.kind !== 'rest' && T.target && S.main.set.block && C.elapsed(T) < T.target);
+    const note = { on, lock: on ? C.locked() : '', sites: on ? S.main.set.sites : [] }, key = JSON.stringify([note, on && [T.t0, T.target, T.segs.length]]); if (key === tellBlocker.was && !again) return; tellBlocker.was = key;
+    note.until = on ? Date.now() + T.target - C.elapsed(T) : 0; send(note);
+  }
+  document.addEventListener('daywinner:blocker', e => {
+    let n; try { n = JSON.parse(e.detail); } catch (x) { return; } if (!n || typeof n !== 'object') return;
+    if (!App.blocker) { App.blocker = true; if (UI.sheet === 'settings') UI.draw(); } if (n.hello) tellBlocker(true);
+    if (!Array.isArray(n.tries) || !C.saver.sure) return; const ack = []; let fresh = 0;
+    for (const x of n.tries.slice(0, 200)) {
+      if (!x || typeof x.id !== 'string' || x.id.length > 60) continue; ack.push(x.id);
+      if (!/^[a-z0-9.-]{3,80}$/.test(x.site) || !(x.t > C.now() - 7 * C.DAY && x.t < C.now() + C.MIN)) continue;
+      const d = C.edit(C.ymd(new Date(x.t - S.main.set.roll * C.HOUR))), T = S.main.timer; if (d.logs.some(l => l.id === x.id)) continue;
+      d.logs.push({ id: x.id, t: x.t, type: 'block', src: x.site, text: '', taskId: T ? T.taskId : '' }); fresh++;
+    }
+    if (fresh) C.save(); if (ack.length) send({ ack });
+  });
 
   // ================================================================ the moments
   const pause = ms => new Promise(r => setTimeout(r, ms));
@@ -268,13 +303,13 @@
   }
   const back = (before, ms) => { const f = C.undo(before); return { run: () => { f(); App.refresh(ms); } }; };
   async function win(before) {
-    const undo = before && back(before, 1200); st = 'won'; Sound.win(); const to = evening() ? 1.36 : 1;
+    const undo = before && back(before, 1200); st = 'won'; Sound.win(); $('#shout').textContent = Ray.lineNow(); const to = evening() ? 1.36 : 1;
     await moment(async () => { if (!scene) return; scene.pulse(1); setTimeout(() => { if (scene) UI.sparks(...sunSpot(to)); }, 2100); await scene.go(to, App.still ? 0 : 3400, paint); await pause(App.still ? 0 : 1100); });
-    if (scene) { scene.pulse(0); scene.set({ T: to }); } heroKey = ''; refresh(); UI.announce('You won today.'); if (undo) UI.toast('Done.', undo); opens();
+    if (scene) { scene.pulse(0); scene.set({ T: to }); } heroKey = ''; refresh(); UI.announce('You won today. ' + Ray.lineNow()); if (undo) UI.toast('Done.', undo); opens();
   }
   async function sunset(before) {
     const undo = before && back(before, 1800);
-    Sound.hum(''); Sound.night(); night = '';
+    Sound.hum(''); Sound.night(); night = ''; $('#shout').textContent = '';
     await moment(async () => { if (!scene) return; const T = scene.state.T; scene.set({ own: stars(), home: 1, night: 1 }); if (T < 1) scene.set({ T: clamp(2 - T, 1.36, 1.78) }); await scene.go(1.95, App.still ? 0 : 5200, paint); });
     if (scene) scene.set({ T: 1.95 }); heroKey = ''; refresh(); UI.announce('Day finished.'); if (undo) UI.toast('Day finished.', undo);
   }
@@ -283,15 +318,24 @@
   function opens() { const n = C.suns().length; if (had != null && n > had) { const p = DayScene.PLACES.find(q => q.need && q.need > had && q.need <= n); if (p) setTimeout(() => UI.toast(`${p.name} is open.`, { label: 'Go there', run: () => { S.main.set.place = p.id; C.save(); App.travel(); } }), 1200); } had = n; }
 
   const App = window.App = {
-    LINK, back, install: '', get canSave() { return !!files; }, get still() { return !!S.main.set.calm || reduced.matches; }, row, marble, refresh, sunset,
+    LINK, back, install: '', get canSave() { return !!files; }, get canCal() { return !!cal; }, blocker: false, get still() { return !!S.main.set.calm || reduced.matches; }, row, marble, refresh, sunset,
     act(name, el, e) { const f = ACT[name]; if (f) f(el, e); },
     fit: layout, view: () => scene,
     sheet(name) { if (name) stir(); else setTimeout(tick, 60); },          // after the button that closed it has done its work, or the bell would ring again
     voice(all) { root.classList.toggle('talking', Voice.talking); root.classList.toggle('hearing', !!Voice.hearing); $$('[data-a="mic"]').forEach(n => n.setAttribute('aria-pressed', Voice.hearing === n.dataset.x)); if (scene) scene.pulse(Voice.talking ? 0.8 : 0); if (all) { heroKey && (hero.html = ''); refresh(); UI.draw(); } },
     thinking(v) { root.classList.toggle('thinking', v); },
 
+    /** Is a lock keeping them here? Says so, or starts the two-minute wait. Everything that would end a session early asks this first. */
+    held() {
+      const l = C.locked(), T = S.main.timer; if (!l) return false;
+      if (l === 'hard') { UI.close(true); UI.toast(`Locked until ${C.clock(C.now() + T.target - C.elapsed(T))}. You set it up this way.`); } else { delete T.asked; C.resume(); T.quit = C.now(); C.save(); UI.open('wait'); }
+      return true;
+    },
+    /** Take the lock off this session: they waited it out, or they said something that matters more. */
+    release() { const T = S.main.timer; if (T && T.lock) { T.lock = ''; delete T.quit; C.save(); tellBlocker(); } },
+
     start(t, mins, wall) {
-      if (!t) return UI.open('pick'); const k = C.today(), f = C.find(t.id); C.aside(); if (S.main.timer) C.end();
+      if (!t) return UI.open('pick'); if (App.held()) return; const k = C.today(), f = C.find(t.id); C.aside(); if (S.main.timer) C.end();
       if (f && f.k !== k) C.move(t.id, k, { big: !C.bigOf(C.day(k)) });
       const d = C.edit(k); d.closed = null; d.now = t.big ? '' : t.id; const T = C.begin(t, mins || S.main.set.len); if (wall) T.wall = wall;
       lensOpen = false; drift = null; noting = false; UI.close(true); Sound.start(); if (S.main.set.hum) Sound.hum(S.main.set.hum); C.save(true); refresh(900); UI.announce(`Started. ${C.dur(mins || S.main.set.len)}.`); const n = $('#h1'); if (n) { n.tabIndex = -1; n.focus({ preventScroll: true }); }
@@ -301,15 +345,16 @@
     moved(T, yes) { if (T && T.wall) { Ray.helped(T.wall, yes, Math.round((T.target || 0) / C.MIN)); T.wall = ''; } },
     complete(id, o) {
       const before = C.snapshot(), T = S.main.timer, k = C.today(), had2 = C.level(C.day(k)) === 2; let f = C.find(id);
+      const hard = T && T.taskId === id && C.locked() === 'hard' ? (T.target - C.elapsed(T)) / C.MIN : 0;      // a hard lock outlasts the task: the time that's left goes to the next one
       if (T && T.taskId === id) { C.end(Object.assign({ status: 'done' }, o)); Sound.hum(''); }
       if (!f) { UI.close(true); C.save(true); return refresh(); }
       if (f.k !== k) { C.move(id, k, { big: f.t.big && !C.bigOf(C.day(k)) }); f = C.find(id); }
-      f.t.done = C.now(); const d = C.edit(k); if (d.now === id) d.now = ''; C.save(true);
-      if (!had2 && C.level(d) === 2) return win(before);                          // the big moment once a day, not for every small thing after it
-      Sound.done(); refresh(1400); UI.draw(); UI.toast('Done.', back(before)); opens();
+      f.t.done = C.now(); const d = C.edit(k); if (d.now === id) d.now = ''; if (hard) { const q = C.pick(), t2 = C.begin(q, hard); t2.lock = 'hard'; if (q) { q.big || (d.now = q.id); } else t2.title = 'Anything else that counts'; if (S.main.set.hum) Sound.hum(S.main.set.hum); } C.save(true);
+      if (!had2 && C.level(d) === 2) return win(hard ? null : before);                          // the big moment once a day, not for every small thing after it
+      Sound.done(); refresh(1400); UI.draw(); UI.toast(['Done.', hard ? `Locked until ${C.clock(C.now() + hard * C.MIN)}, so here’s the next one.` : Ray.lineNow()].filter(Boolean).join(' '), hard ? null : back(before)); opens();
     },
-    rest(mins) { C.aside(); if (S.main.timer) { App.moved(S.main.timer, false); C.end(); } Sound.hum(''); C.begin(null, mins, 'rest'); C.save(true); refresh(1500); },
-    postpone(t) { const before = C.snapshot(), to = C.nextOpen(); C.aside(); if (S.main.timer) C.end(); C.move(t.id, to, { big: t.big && !C.bigOf(C.day(to)) }); C.save(true); refresh(); UI.toast(`Moved to ${C.near(to)}.`, back(before)); },
+    rest(mins) { if (App.held()) return; C.aside(); if (S.main.timer) { App.moved(S.main.timer, false); C.end(); } Sound.hum(''); C.begin(null, mins, 'rest'); C.save(true); refresh(1500); },
+    postpone(t) { if (App.held()) return; const before = C.snapshot(), to = C.nextOpen(); C.aside(); if (S.main.timer) C.end(); C.move(t.id, to, { big: t.big && !C.bigOf(C.day(to)) }); C.save(true); refresh(); UI.toast(`Moved to ${C.near(to)}.`, back(before)); },
     shrink(t, piece, mins) { if (!t.whole) t.whole = t.title; t.title = cut(piece, 200); t.mins = mins; t.first = ''; t.sorted = 0; const T = S.main.timer; if (T && T.taskId === t.id) T.title = t.title; C.save(); refresh(); },
     send(id, to) { const before = C.snapshot(); C.move(id, to); C.save(); UI.close(); refresh(); UI.toast(to === 'later' ? 'Parked in Later.' : `Moved to ${C.near(to)}.`, back(before)); },
     travel() { if (scene) { scene.prepare(placeNow()).then(() => { body.classList.add('cross'); setTimeout(() => { scene.set({ place: placeNow() }); body.classList.remove('cross'); }, App.still ? 0 : 420); stir(); }); } },
@@ -317,9 +362,35 @@
     backup: () => JSON.stringify({ app: 'day-winner', exported: new Date(C.now()).toISOString(), data: C.whole() }, null, 1),
     async copy(text, said) { try { await navigator.clipboard.writeText(text); UI.toast(said || 'Copied.'); } catch (e) { UI.open('copy', { text }); } },
     async saveFile(name, data) { if (!files) return; try { await files.save({ filename: name, data }); UI.toast('Saved.'); } catch (e) { if (!e || !/declin|cancel|dismiss|denied/i.test(e.code || '')) UI.toast('That didn’t save. Try once more.'); } },
+    /** A repeating event, put straight into their calendar. Google Calendar is the one a page can write to, and Apple's Calendar app shows it once that account is on the phone.
+        Resolves to { ok, say }: whether it's in, and anything they'd want to know. The saved id is looked up again after the wait, because another device may have changed it. */
+    async calendar(eve, at) {
+      const k = eve ? 'eve' : 'morn', was = App.inCal(k), m = C.hm(at) == null ? 450 : C.hm(at), d = new Date(C.now()); d.setHours(0, m, 0, 0); if (d <= C.now()) { d.setDate(d.getDate() + 1); d.setHours(0, m, 0, 0); }
+      const p = n => String(n).padStart(2, '0'), local = x => `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}T${p(x.getHours())}:${p(x.getMinutes())}:00`, e = new Date(d); e.setHours(d.getHours(), d.getMinutes() + 10);
+      const [what, why] = REMIND[k]; let made;
+      try {
+        const r = await cal.callTool(CAL, 'create_event', { summary: what, description: `${why}\n${LINK}`, startTime: local(d), endTime: local(e), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, recurrenceData: ['RRULE:FREQ=DAILY'], overrideReminders: [{ method: 'popup', minutes: 0 }], availability: 'AVAILABILITY_FREE' });
+        made = (r && r.payload) || {}; if (!made.id && made.event) made = made.event;
+      } catch (x) { return { ok: false, say: calWords(x) }; }
+      const old = [was, App.inCal(k)].filter((x, i, l) => x && (!i || !l[0] || x.id !== l[0].id));
+      S.main.set.cal = Object.assign({}, S.main.set.cal, { [k]: { id: String(made.id || ''), at: `${p(d.getHours())}:${p(d.getMinutes())}` } }); C.save(true);
+      // the new one is in before the old one goes, so a bad connection never leaves them with none
+      let left = ''; for (const o of old) try { if (!o.id) throw 0; await cal.callTool(CAL, 'delete_event', { eventId: o.id }); } catch (x) { if (!gone(x)) left = o.at; }
+      return { ok: true, say: left && `The new time is in. The old one at ${C.hmText(left)} might still be there, so delete it in your calendar if you see two.` };
+    },
+    async uncalendar(eve) {
+      const k = eve ? 'eve' : 'morn', was = App.inCal(k); if (!was) return { ok: true, say: '' };
+      // blank, not missing: bringing back an old copy of your days then can't claim it's still on
+      const forget = () => { const c = App.inCal(k); if (c && c.id === was.id) { S.main.set.cal = Object.assign({}, S.main.set.cal, { [k]: { id: '', at: '' } }); C.save(true); } };
+      if (!was.id) { forget(); return { ok: true, say: 'Delete the event in your calendar to finish taking it off.' }; }
+      try { await cal.callTool(CAL, 'delete_event', { eventId: was.id }); } catch (x) { if (!gone(x)) return { ok: false, say: calWords(x, true) }; }
+      forget(); return { ok: true, say: '' };
+    },
+    /** The reminder that's in their calendar for 'morn' or 'eve', or null. */
+    inCal(k) { const c = (S.main.set.cal || {})[k]; return c && c.at ? c : null; },
     reminder(eve, at) {
       const p = n => String(n).padStart(2, '0'), t = C.hm(at) == null ? 450 : C.hm(at), day = C.plus(C.today(), 1).replace(/-/g, ''), u = new Date(C.now()).toISOString().replace(/[-:]|\.\d+/g, ''), z = s => s.replace(/[\\;,]/g, '\\$&');
-      const what = eve ? 'Finish the day' : 'Bring the sun up', body_ = eve ? 'One minute, then tomorrow is decided.' : 'Your one thing is already on the screen. Five minutes counts.';
+      const [what, body_] = REMIND[eve ? 'eve' : 'morn'];
       App.saveFile('day-winner-reminder.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Day winner//EN', 'BEGIN:VEVENT', `UID:${C.uid()}@daywinner`, `DTSTAMP:${u}`, `DTSTART:${day}T${p(Math.floor(t / 60) % 24)}${p(t % 60)}00`, 'DURATION:PT10M', 'RRULE:FREQ=DAILY', `SUMMARY:${z(what)}`, `DESCRIPTION:${z(body_)}\\n${LINK}`, `URL:${LINK}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${z(what)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n'));
     },
     /** Little pictures of the places. Ones that aren't open yet are still in the dark. */
@@ -342,7 +413,19 @@
       } catch (e) { UI.toast('The picture didn’t come out. Try once more.'); return null; }
     },
   };
-  const pics = {};
+  const pics = {}, CAL = 'Google Calendar', REMIND = { morn: ['Bring the sun up', 'Your one thing is already on the screen. Five minutes counts.'], eve: ['Finish the day', 'One minute, then tomorrow is decided.'] };
+  /** Each way a calendar can refuse has its own fix. Anything unclear may have gone through, so it says to look before trying again. */
+  const gone = x => !!x && x.code === 'tool_error' && /not.?found|deleted|gone|\b4(04|10)\b/i.test(x.message || '');
+  const calWords = (x, off) => {
+    const c = (x && x.code) || '';
+    if (/^(server_not_connected|server_not_found|needs_reauth|selection_required)$/.test(c)) return 'Google Calendar isn’t connected to Claude yet. Connect it in claude.ai under Settings, Connectors, then press this again.';
+    if (/^(not_in_manifest|approval_required|consent_required|not_granted)$/.test(c)) return 'Claude needs your okay to use your calendar here. Press it again and choose Allow. If nothing asks, reload the page first.';
+    if (/^(blocked_by_policy|capability_disabled|capability_removed|held_export)$/.test(c)) return 'Your calendar can’t be reached from here.';
+    if (c === 'rate_limited') return 'Too many tries at once. Give it a minute.';
+    if (c === 'tool_error') return 'Google Calendar said no to that. Try once more in a minute.';
+    if (off) return 'No clear answer came back. Press it again, or delete the event in your calendar.';
+    return 'No clear answer came back. Look in your calendar before you try again, it might be there already.';
+  };
 
   // ================================================================ what presses do
   Object.assign(ACT, {
@@ -352,8 +435,10 @@
     lens: () => { lensOpen = !lensOpen; hero(); layout(); }, len: el => { S.main.set.len = +el.dataset.x; lensOpen = false; const d = C.edit(); if (d.plan) d.plan.len = 0; C.save(); refresh(); layout(); const n = $('.b.main'); if (n) n.focus({ preventScroll: true }); },
     tick: el => App.complete(el.dataset.x), did: () => { const T = S.main.timer; if (T && C.now() - T.t0 > 1000) App.complete(T.taskId); },      // a tap in the first second was meant for Start
     untick: el => { const f = C.find(el.dataset.x); if (!f) return; f.t.done = null; const d = C.day(f.k); if (d.result === 'won') d.result = ''; C.save(); refresh(1200); UI.draw(); },
-    pause: () => { C.hold(); C.save(); Sound.hum(''); refresh(); }, carry: () => { C.resume(); C.save(); Sound.start(); if (S.main.set.hum) Sound.hum(S.main.set.hum); refresh(); },
-    halt: () => { const T = S.main.timer; if (!T) return; if (C.elapsed(T) < 60000) return App.stop(); UI.open('time', { step: 'note' }); },
+    lock: el => { S.main.set.lock = el.dataset.x; C.save(); refresh(); layout(); }, quit: () => { App.held(); },
+    stepdone: () => { const T = C.current(), f = T && C.find(T.taskId), x = f && f.t.subs.find(q => !q.done); if (!x) return; x.done = C.now(); C.stepped(f.t); Sound.done(); C.save(); refresh(); UI.toast('Step done.', { run: () => { x.done = null; C.save(); refresh(); } }); },
+    pause: () => { if (App.held()) return; C.hold(); C.save(); Sound.hum(''); refresh(); }, carry: () => { C.resume(); C.save(); Sound.start(); if (S.main.set.hum) Sound.hum(S.main.set.hum); refresh(); },
+    halt: () => { const T = S.main.timer; if (!T || App.held()) return; C.hold(); if (C.elapsed(T) < 60000) return App.stop(); UI.open('time', { step: 'note' }); },
     drift: () => { const T = S.main.timer; if (!T) return; drift = C.uid(); C.edit(T.day).logs.push({ id: drift, t: C.now(), type: 'drift', src: '', text: '', taskId: T.taskId }); C.save(); refresh(); },
     src: el => { const T = S.main.timer, l = T && C.day(T.day).logs.find(x => x.id === drift), v = el.dataset.x; if (l && v) l.src = v; drift = null; C.save(); refresh(); UI.toast(v === 'Phone' ? 'Another room for the phone. Back to it.' : 'Noted. Back to it.'); },
     note: () => { noting = true; hero(); const n = $('#parkit'); if (n) n.focus(); },
@@ -417,11 +502,13 @@
       if (D.t === 'dueday') { if (e.type !== 'change') return; t.due = C.isDate(v) ? v + 'T' + ((t.due || '').slice(11) || '23:59') : ''; } else if (D.t === 'title') { if (v.trim()) t.title = v.replace(/\s*\n\s*/g, ' '); } else t[D.t] = v;
       return C.save();
     }
+    if (D.p && UI.args) { const p = S.main.projects.find(x => x.id === UI.args.id); if (p && v.trim()) { p[D.p] = v.trim(); C.save(); if (e.type === 'change') refresh(); } return; }
     if (D.d && UI.args) { C.edit(UI.args.k)[D.d] = v; return C.save(); }
     if (D.plan) { if (e.type === 'change' && C.isDate(v)) { el.value = ''; UI.open('day', { k: v }); } return; }
     if (D.file) { if (e.type === 'change' && el.files[0]) readFile(el.files[0]); return; }
     if (D.s) {
-      const s = S.main.set; if (D.s === 'dark') s.theme = v ? 'dark' : ''; else if (/^(wake|wind|bed)$/.test(D.s)) { if (!v) return; s[D.s] = v; } else s[D.s] = v; if (D.s === 'why') s.line = s.line && v ? v : s.line;
+      const s = S.main.set; if (D.s === 'block') { if (C.locked()) { UI.fresh($('#pane')); UI.draw(); return UI.toast('The list is locked until this session ends.'); } s.block = v; C.save(); return tellBlocker(); }
+      if (D.s === 'dark') s.theme = v ? 'dark' : ''; else if (/^(wake|wind|bed)$/.test(D.s)) { if (!v) return; s[D.s] = v; } else s[D.s] = v; if (D.s === 'why') s.line = s.line && v ? v : s.line;
       if (D.s === 'sound') Sound.set(v); if (D.s === 'calm' && scene) { scene.set({ still: App.still }); if (!App.still) stir(); } C.save(); if (scene) paint(scene.state.T);
     }
   }
@@ -457,6 +544,7 @@
     Ray.connect().then(ok => { if (ok) { hero.html = ''; refresh(); UI.draw(); } }); Voice.connect();
     const use = window.claude && window.claude.use; if (use) {
       Promise.resolve(use.call(window.claude, 'downloads')).then(d => { files = d; if (d) UI.draw(); }).catch(() => {});
+      Promise.resolve(use.call(window.claude, 'mcp')).then(m => { cal = m; if (m) UI.draw(); }).catch(() => {});
       Promise.resolve(use.call(window.claude, 'desktop')).then(async d => { desk = d; if (d && d.install) { App.install = await d.install.state(); UI.draw(); } }).catch(() => {});
     }
     await C.open(); joinUp(); Sound.set(S.main.set.sound); had = C.suns().length; refresh(); if (data && data.y) scrollTo(0, data.y); setTimeout(() => { settled = true; }, 600);

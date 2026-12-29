@@ -11,7 +11,7 @@ CHECK = r'''(()=>{ const bad=[], S=Core.S, vis=e=>{const r=e.getBoundingClientRe
  const T=S.main.timer; if(T&&!(Core.elapsed(T)>=0)) bad.push("timer below zero"); return bad; })()'''
 LIST = '''(()=>{ const root=document.querySelector("#sheet").open?document.querySelector("#sheet"):document.body; return [...root.querySelectorAll("button,summary,input,textarea,label.file")].map((e,i)=>{ e.dataset.mk=i; const r=e.getBoundingClientRect(), s=getComputedStyle(e); return r.width&&r.height&&!e.disabled&&s.visibility!=="hidden"&&e.type!=="file"&&!e.closest("claude-share")?[i,e.tagName,e.type||"",e.dataset.a||e.dataset.f||e.id||"",(e.innerText||e.getAttribute("aria-label")||"").slice(0,30)]:null }).filter(Boolean) })()'''
 WORDS = ['Finish the lab report', 'a', 'x' * 180, '<b>hi</b> & "quotes" \' | || \\n', 'call mom; buy milk; the big essay is due friday', '🙂🙂 emoji task', 'ünïcödé 中文 العربية', '   ', '9', 'Email Sam: about (the) thing, please - now']
-seeds = [int(x) for x in sys.argv[1:]]
+seeds = [int(x) for x in sys.argv[1:]]; wrong = 0
 with Browser() as b:
     for seed in seeds:
         R = random.Random(seed); c = Check(f'robot {seed}'); phone = R.random() < .6; p = b.page(*( (R.choice([360, 390, 430]), R.choice([640, 780, 844]), True) if phone else (R.choice([700, 1024, 1366]), R.choice([650, 768]), False)))
@@ -36,4 +36,5 @@ with Browser() as b:
                 if bad: p.wait(.35); bad = [x for x in p.js(CHECK) if x in bad]
                 if bad or p.errors: c.ok(False, f'{q} {p.w}x{p.h} after ' + ' > '.join(log[-7:]), bad + p.errors[:2]); p.errors.clear(); log.append('***')
             except (RuntimeError, LookupError) as e: c.ok(False, 'driver: ' + ' > '.join(log[-5:]), str(e)[:300])
-        c.good = len(log); p.close(); print(f'robot {seed}: {len(log)} steps, {len(c.bad)} problems', flush=True)
+        c.good = len(log); p.close(); print(f'robot {seed}: {len(log)} steps, {len(c.bad)} problems', flush=True); wrong += len(c.bad)
+sys.exit(1 if wrong else 0)

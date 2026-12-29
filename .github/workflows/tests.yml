@@ -1,0 +1,26 @@
+name: Tests
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:      # a newer push replaces the run before it
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux:
+    runs-on: ubuntu-latest      # comes with Chrome
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Run every test
+        run: |
+          python dev/harness.py --example
+          python dev/edge.py &
+          curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:9377/json/version
+          JOBS=2 sh dev/all.sh      # its small machine falls behind with three
