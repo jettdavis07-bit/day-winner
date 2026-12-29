@@ -223,8 +223,8 @@
     /\b(olmek istiyorum|intihar|yasamak istemiyorum)/, /\bbunuh diri\b/, /\b(aku|saya|gue|gw) (ingin|mau|pengen) mati\b/, /tự ?tử|tự ?sát/, /\b(toi|em|minh|con) muon chet\b/, /\bgusto ko(ng)?( na| nang| lang| ng)* mamatay\b/, /\bmagpakamatay/, /\b(marna|mar jana|marna hi) chaht[aei]/, /\b(khudkushi|a+tma?hatya)/,
     /хочу (умереть|сдохнуть|померти)|не хочу (больше )?жит[ьи]|покончи\S* с собо|уби(ть|ю) себя|самоуби|самогуб|суицид/, /想死(?![你我他她])|自[杀殺残殘傷]|不想活|活不下去|[轻輕]生/, /死にたい|消えたい|生きたくない/, /죽고 ?싶(?!은 ?맛)|자살|자해|살기 ?싫/, /انتحار|(اريد|ابغى|بدي|عايز|عاوز) (ان )?(اموت|الموت)|(اقتل|قتل) نفسي|خودکشی|خودكشي/, /आत्महत्या|खुदकुशी|मरना चाहत|जीना नहीं चाहत/, /আত্মহত্যা|মরতে চাই/, /อยากตาย|ฆ่าตัวตาย/,
   ];
-  /** Which of the signs above are in these words. Usually none. */
-  const signs = t => { const p = plain(t).normalize('NFC'), q = tidy(p); return DANGER.concat(ALSO).flatMap((r, i) => (r.test(p) || r.test(q) ? [i] : [])); };
+  /** Which of the signs above are in these words. Usually none. A new line ends a sentence, as a full stop does. */
+  const signs = t => { const p = plain(String(t || '').replace(/\s*[\r\n]+\s*/g, '. ')).normalize('NFC'), q = tidy(p); return DANGER.concat(ALSO).flatMap((r, i) => (r.test(p) || r.test(q) ? [i] : [])); };
   const danger = t => signs(t).length > 0;
   const HEAVY = /\b(hopeless|worthless|hate my ?self|depress\w*|panic attack|can['’]?t stop crying|nothing matters|so alone|can['’]?t (do|take) (this|it) any ?more|hate my life|a burden to|giv(e|ing) up on (life|everything|myself))\b/i;
 

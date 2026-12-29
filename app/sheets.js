@@ -139,7 +139,7 @@
   ACT.walkback = () => { const a = UI.args; if (a.n) return walkAt(a.n - 1); a.id = ''; UI.draw(); };
   ACT.walknext = () => {
     const a = UI.args, q = WALKS.find(x => x.id === a.id).ask[a.n], v = (a.now != null ? a.now : a.said[a.n] || '').trim();
-    careful(v, () => { a.said[a.n] = v || (q.first ? Ray.guess(talkTask().title) : ''); walkAt(a.n + 1); });      // nothing typed is fine: the last one falls back on a guess
+    careful(v, () => { const t = talkTask(); a.said[a.n] = v || (q.first && t ? Ray.guess(t.title) : ''); walkAt(a.n + 1); });      // nothing typed is fine: the last one falls back on a guess
   };
   FORM.walk = () => ACT.walknext();
   ACT.walkgo = () => {
@@ -150,13 +150,18 @@
   };
 
   /** Danger words open the safe screen before anything else happens, whatever box they were in. If it only sounded like danger, they come back to where they were and `go` carries on:
-      nothing typed is lost, and that pop-up doesn't ask about the same kind of words twice. */
+      nothing typed is lost, and that pop-up doesn't ask about the same words twice. `v` is one box, or a list of boxes that are each read by themselves. */
   const careful = (v, go) => {
-    const name = UI.sheet, a = UI.args || {}, signs = Ray.signs(v).filter(n => !(a.fine || []).includes(n)); if (!signs.length) return go();
-    UI.open('safe', { back: () => { a.fine = (a.fine || []).concat(signs); if (name) UI.open(name, a); go(); } });
+    const name = UI.sheet, a = UI.args || {}, bad = [].concat(v).map(x => String(x || '').trim()).filter(x => worry(x, a.fine).length); if (!bad.length) return go();
+    UI.open('safe', { back: () => { a.fine = (a.fine || []).concat(bad); if (name) UI.open(name, a); go(); } });
   };
-  /** `back` picks up where they were, for a task that only sounded like danger: nothing typed is lost. */
-  SHEETS.safe = a => (App.release(), {
+  /** The signs in one box that nobody has answered for yet. `fine` is the exact words they said were fine: those are taken out first, so anything new or changed around them is read again. */
+  const worry = (v, fine) => {
+    const all = Ray.signs(v), had = all.length ? (fine || []).filter(t => v.includes(t)).sort((x, y) => y.length - x.length) : []; if (!had.length) return all;
+    const old = had.flatMap(t => Ray.signs(t)); return all.filter(n => !old.includes(n)).concat(Ray.signs(had.reduce((s, t) => s.split(t).join('\n'), v)));
+  };
+  /** `back` picks up where they were, for a task that only sounded like danger: nothing typed is lost. The lock comes off the session that was running when this opened, once, and not off one that starts later. */
+  SHEETS.safe = a => (a.freed || (a.freed = 1, App.release()), {
     cls: 'mid safe', title: 'I’m really glad you told me',
     body: `<p class="big">I’m an AI, so I can’t keep you safe, and you matter more than anything on this page. Are you in danger right now?</p>
       <ul class="lines"><li><b>In the US, call or text 988.</b><span>Free, any hour, a real person. You can just say “I’m not okay.”</span></li><li><b>If you’re about to be hurt, call 911.</b><span>Anywhere else, your local emergency number. findahelpline.com lists lines by country.</span></li><li><b>Tell one person near you.</b><span>A parent, a friend, a roommate, anyone awake.</span></li></ul>`,
@@ -238,7 +243,12 @@
   ACT.tmore = el => { const T = S.main.timer, n = +el.dataset.x, c = counted().count; UI.close(true); if (!T) return; const at = c ? Math.min(C.elapsed(T), c * C.MIN) : C.elapsed(T); if (c) T.segs = [[T.t0, T.t0 + at]]; T.target = at + n * C.MIN; T.rung = false; C.resume(); App.moved(T, true); C.save(true); App.refresh(); Sound.start(); };
   ACT.tdone = () => { const T = S.main.timer, c = counted(); UI.close(true); App.moved(T, true); App.complete(T.taskId, c); };
   ACT.tnote = () => { const T = S.main.timer; C.hold(); C.save(); const l = T && C.lastBlock(T.taskId); set(null, 'step', 'note'); UI.args.old = l && l.next; const f = UI.$('#tnext'); if (f) f.focus(); };
-  ACT.tstop = () => careful(UI.args.next, () => App.stop(Object.assign({ next: (UI.args.next || '').trim() }, counted())));
+  ACT.tstop = () => { const T = S.main.timer, o = Object.assign({ next: (UI.args.next || '').trim() }, counted()); careful(UI.args.next, () => (T && (S.main.timer || {}).t0 !== T.t0 ? elsewhere(T, o.next) : App.stop(o))); };
+  /** They answered for a session that another device has ended since, while the safe screen was up. Whatever runs now is left alone. The note goes where that session was written down, or into Later. */
+  const elsewhere = (T, next) => {
+    const bl = next && C.edit(T.day).blocks.find(x => x.s === T.t0), kept = bl && (!bl.next || bl.next === next); if (kept) bl.next = next; else if (next) C.park(next);
+    UI.close(true); C.save(); App.refresh(); UI.toast('That session was stopped on another device.' + (next ? kept ? ' Your note is saved with it.' : ' Your note is in Later.' : ''));
+  };
   ACT.tskip = () => App.stop(counted());
 
   SHEETS.rested = () => ({ cls: 'mid', title: 'Break’s over', body: `<p class="big">Ready when you are. Five minutes to get back in.</p>`, foot: b('restgo', 'Start 5 minutes', { cls: 'go', icon: 'play', focus: true }) + b('restmore', '5 more minutes off', { cls: 'soft' }) + b('close', 'Leave it there', { cls: 'link' }),
@@ -308,7 +318,7 @@
   FORM.alsodid = f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return; careful(v, () => { const n = UI.$('#also'); if (n) n.value = ''; did(v); C.save(); UI.draw(); Sound.done(); }); };
   const did = v => { const a = UI.args; a.also = ''; C.add(v, a.k || C.today(), { mins: 15, type: 'prep' }).done = C.now(); };
   ACT.fnextstep = () => {
-    const a = UI.args; careful([a.also, a.mind, a.next].filter(Boolean).join('. '), () => {
+    const a = UI.args; careful([a.also, a.mind, a.next], () => {
       if (gone(a)) return; if ((a.also || '').trim()) { did(a.also.trim()); C.save(); }      // typed, but the plus was never pressed
       a.step = 2; const l = planIdeas(a), big = C.bigOf(C.day(a.to));
       if (a.pick == null || !l.some(x => x.t.id === a.pick)) a.pick = big && l.some(x => x.t.id === big.id) ? big.id : l.length ? l[0].t.id : ''; a.first = null; UI.draw(); UI.$('#sheet-h').focus();
@@ -326,7 +336,7 @@
     try { const s = await Ray.suggestFirst(t); if (UI.args === a) a.first = s; } catch (e) { /* keep what's there */ } a.busy = false; if (UI.args === a) UI.draw();
   };
   ACT.held = el => { if (el.dataset.held) { delete el.dataset.held; return; } if (el.matches(':focus-visible')) return ACT.closeday(); UI.toast('Keep holding until the sun fills up.'); };
-  ACT.closeday = () => { const a = UI.args; if (a && !a.shut) careful([a.next, a.mind, a.other, a.piece, a.cue, a.first].filter(Boolean).join('. '), closeDay); };
+  ACT.closeday = () => { const a = UI.args; if (a && !a.shut) careful([a.next, a.mind, a.other, a.piece, a.cue, a.first], closeDay); };
   const closeDay = () => {
     const a = UI.args; if (!a || a.shut || App.held() || gone(a)) return; a.shut = true;
     C.aside(); if (S.main.timer) C.end(); const k = C.today(), d = C.edit(k), big = C.bigOf(d), before = C.snapshot(), rest = toPlace();
@@ -344,10 +354,13 @@
   /** A new day began while this was still open. It was about the day that's over, so it goes, or its buttons would close the new one. What they'd typed waits in Later. */
   function overnight(k) {
     const a = UI.args; if (!/^(nudge|finish)$/.test(UI.sheet)) return; if (UI.sheet === 'nudge') return UI.close(true);
-    const big = C.bigOf(C.day(k)), last = big && C.lastBlock(big.id), next = a.how === 'part' ? a.next.trim() : '', first = (a.first || '').trim(), cue = a.cue.trim() === (S.main.set.cue || '') ? '' : a.cue.trim(), on = first && !a.other.trim() && (C.find(a.pick) || {}).t;
-    const words = [a.also, a.other, a.piece, on ? '' : first].map(v => (v || '').trim()).concat(Ray.split(a.mind, 500)).filter(Boolean), all = words.concat(next, on ? first : '', cue).filter(Boolean), signs = Ray.signs(all.join('\n')).filter(n => !(a.fine || []).includes(n));
-    const keep = () => { if (next && big) { if (last) last.next = next; else big.first = next; } if (on) on.first = first; if (cue) S.main.set.cue = cue; words.forEach(C.park); C.save(); App.refresh(); if (words.length) UI.toast('It’s a new day. What you typed is in Later.'); };
-    UI.close(true); if (signs.length) UI.open('safe', { back: keep }); else if (all.length) keep();
+    const tr = v => (v || '').trim(), next = a.how === 'part' ? tr(a.next) : '', first = tr(a.first), cue = tr(a.cue) === (S.main.set.cue || '') ? '' : tr(a.cue), raw = [a.also, a.other, a.piece, a.mind, next, first, cue].map(tr).filter(Boolean), bad = raw.filter(v => worry(v, a.fine).length);      // read as they were typed, each box by itself
+    const keep = () => {      // looked up now and not before the safe screen: another device may have moved things since
+      const big = C.bigOf(C.day(k)), last = big && C.lastBlock(big.id), on = first && !tr(a.other) && (C.find(a.pick) || {}).t, draft = next && !big && !Object.keys(S.days).some(q => (S.days[q].blocks || []).some(x => x.next === next));
+      const words = [a.also, a.other, a.piece, on ? '' : first, draft ? next : ''].map(tr).concat(Ray.split(a.mind, 500)).filter(Boolean);
+      if (next && big) { if (last) last.next = next; else big.first = next; } if (on) on.first = first; if (cue) S.main.set.cue = cue; words.forEach(C.park); C.save(); App.refresh(); if (words.length) UI.toast('It’s a new day. What you typed is in Later.');
+    };
+    UI.close(true); if (bad.length) UI.open('safe', { back: keep }); else if (raw.length) keep();
   }
 
   // ================================================================ choosing and changing tasks
