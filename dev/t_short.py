@@ -1,6 +1,6 @@
 """A short window, or a phone on its side: while a session runs, is the main button on the screen without scrolling, and do the words stay clear of the settings button?
-python dev/x_short.py            every short size          python dev/x_short.py 844x390 pics=tag     one size, with pictures"""
-from x_lib import *
+python dev/t_short.py            every short size          python dev/t_short.py 844x390 pics=tag     one size, with pictures"""
+from t_floors import *
 args = [a for a in sys.argv[1:] if '=' not in a]; opt = dict(a.split('=') for a in sys.argv[1:] if '=' in a); c = Check('short windows')
 SIZES = [size(a) for a in args] or [(844, 390), (667, 375), (640, 360), (932, 430), (1280, 500), (640, 400), (1024, 540)]
 SEE = '''(() => { const r = e => { const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.right), Math.round(b.bottom)]; }, hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];

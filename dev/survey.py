@@ -1,6 +1,6 @@
 """Walks every state or every pop-up at one window size and lists whatever breaks a hard floor. A survey, not a pass-or-fail test.
-python dev/x_survey.py 390x844 states [name ...]     python dev/x_survey.py 390x844 pops [name ...]     add zoom=2, text=2 (the browser's own text size doubled) or shots=1"""
-from x_lib import *
+python dev/survey.py 390x844 states [name ...]     python dev/survey.py 390x844 pops [name ...]     add zoom=2, text=2 (the browser's own text size doubled) or shots=1"""
+from t_floors import *
 args = [a for a in sys.argv[1:] if '=' not in a]; opt = dict(a.split('=') for a in sys.argv[1:] if '=' in a)
 (w, h), part, only = size(args[0]), args[1], args[2:]; zoom = float(opt.get('zoom', 1)); text = float(opt.get('text', 1)); tag = f'{w}x{h}' + (f'z{zoom:g}' if zoom != 1 else '') + (f't{text:g}' if text != 1 else ''); shots = []
 def big(p):

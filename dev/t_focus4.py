@@ -1,6 +1,6 @@
 """By keyboard: after a press that redraws its own button, is focus on what took its place (or the heading over it), and never on nothing?
-Also: Escape gives focus back to what opened a pop-up, and Tab never leaves an open pop-up. python dev/x_focus.py"""
-from x_lib import *
+Also: Escape gives focus back to what opened a pop-up, and Tab never leaves an open pop-up. python dev/t_focus4.py"""
+from t_floors import *
 c = Check('keyboard focus')
 AT = '''(() => { const e = document.activeElement; return !e || e === document.body ? 'nothing' : e.tagName.toLowerCase() + (e.dataset.a ? ' ' + e.dataset.a + (e.dataset.x ? ' ' + e.dataset.x : '') : e.id ? ' #' + e.id : ' ' + e.innerText.trim().slice(0, 20)) + (e.closest('#sheet') ? ' (pop-up)' : ''); })()'''
 def press(p, sel, want, what):

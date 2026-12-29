@@ -1,6 +1,6 @@
 """The day page mixes each day's sky colour into its paper. This works the mixes out by hand (oklab, as the browser does) for every sky of two years and gives the worst contrast of each pair of colours the page uses.
-python dev/x_tints.py            prints the worst pairs, and fails under 4.5:1 (3:1 for ticks, rings and lines, which are shapes and not words)"""
-from x_lib import *
+python dev/t_tints.py            prints the worst pairs, and fails under 4.5:1 (3:1 for ticks, rings and lines, which are shapes and not words)"""
+from t_floors import *
 c = Check('day page tints')
 JS = r'''(() => {
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), css = s => (s.match(/[\d.]+/g) || []).slice(0, 3).map(v => v / 255);

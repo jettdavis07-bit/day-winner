@@ -85,6 +85,16 @@ t_fit.py 1280x800
 t_calm.py
 t_calm2.py
 t_long.py
+t_targets.py 390x844
+t_targets.py 1280x800
+t_short.py 844x390 640x360
+t_short.py 667x375 1280x500
+t_short.py 640x400 1024x540
+t_focus4.py
+t_contrast.py day
+t_ring.py
+t_tints.py
+t_kbd.py hero
 t_read.py 390x844 day
 t_read.py 390x844 late
 t_read.py 390x844 work

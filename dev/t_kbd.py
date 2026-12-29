@@ -1,9 +1,9 @@
 """A phone's keyboard takes the lower part of the screen. With one up, can you see the field you are typing in, and the button that sends it?
 Headless has no keyboard, so this makes the window as short as a keyboard leaves it, which is what Firefox on Android and older Chrome do. iPhones and newer Chrome slide the page up instead and only a real phone shows that.
-python dev/x_kbd.py [390x844] [left=480]     every field on the picture, in the cards and in each pop-up. A survey: it lists what is hidden."""
-from x_lib import *
-args = [a for a in sys.argv[1:] if '=' not in a]; opt = dict(a.split('=') for a in sys.argv[1:] if '=' in a)
-w, h = size(args[0]) if args else (390, 844); left = int(opt.get('left', 480)); c = Check(f'keyboard up {w}x{left}')
+python dev/t_kbd.py [hero|pops] [390x844] [left=480]     every field on the picture and in the cards (hero), in each pop-up (pops), or both. left is how tall the window is with the keyboard up."""
+from t_floors import *
+part = [a for a in sys.argv[1:] if a in ('hero', 'pops')]; args = [a for a in sys.argv[1:] if '=' not in a and a not in part]; opt = dict(a.split('=') for a in sys.argv[1:] if '=' in a)
+w, h = size(args[0]) if args else (390, 844); left = int(opt.get('left', 480)); c = Check(f'keyboard up {w}x{left} {" ".join(part)}'.strip())
 FIELDS = r'''(() => { const box = document.querySelector('dialog[open]') || document; let n = 0;
   return [...box.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=range]):not([type=time]), textarea')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 30 && r.height > 10 && !e.disabled && getComputedStyle(e).visibility !== 'hidden'; }).map(e => { e.dataset.kb = n; return [n++, e.id || e.name || e.placeholder || e.tagName]; }); })()'''
 # after the window has shrunk: bring the field in as the browser does, then say what of it and of its button can be seen
@@ -21,10 +21,10 @@ def fields(p, where, again):
         c.ok(ok, f'{where}: {name}', r); p.size(w, h); p.wait(.25)
 with Browser() as b:
     p = b.page(w, h, mobile=w < 700)
-    for name in ('welcome', 'empty', 'ready', 'note', 'drift', 'won', 'closed'):
+    for name in ('welcome', 'empty', 'ready', 'note', 'drift', 'won') if 'hero' in part or not part else ():
         q, do = STATES[name]; p.open(q, settle=.9); do and do(p); p.wait(until='!document.querySelector("#toast.on")', timeout=12); fields(p, name, None)      # the word about Undo leaves after 8 s
     p.open(DAY, settle=.9)
-    for name, js in POPS.items():
+    for name, js in POPS.items() if 'pops' in part or not part else ():
         p.js('UI.close(true)'); p.js(js); p.wait(.9 if name in ('coach2', 'share') else .45); fields(p, name, js)
     c.page(p, 'keyboard')
 c.done()

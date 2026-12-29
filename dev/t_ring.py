@@ -1,6 +1,6 @@
 """Can keyboard focus be seen? The ring (or a field's border) against the plain colour around it, 3:1 or better, at night and on the day page, on cards and in pop-ups. On the picture it checks the ring is the light one or the dark one to suit what is behind it.
-python dev/x_ring.py [pics=tag]"""
-from x_lib import *
+python dev/t_ring.py [pics=tag]"""
+from t_floors import *
 opt = dict(a.split('=') for a in sys.argv[1:] if '=' in a); c = Check('focus ring')
 RING = r'''(sel => { const e = document.querySelector(sel); if (!e) return 'not there: ' + sel; e.focus(); const a = document.activeElement;
   const rgb = s => { const m = (s.match(/[\d.]+/g) || []).map(Number); return [m[0], m[1], m[2], m[3] == null ? 1 : m[3]]; }, over = (f, b) => [0, 1, 2].map(i => f[i] * f[3] + b[i] * (1 - f[3]));

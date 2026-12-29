@@ -1,4 +1,4 @@
-"""python dev/x_keys.py 1280x800 "query" step ...   Walks the page by keyboard and prints where focus is after each step.
+"""python dev/keys.py 1280x800 "query" step ...   Walks the page by keyboard and prints where focus is after each step.
 Steps: tab[N], back[N] (shift+tab), enter, space, esc, js:<code>, wait:<s>, where (only print). Each line: what has focus, and whether a ring or border shows it."""
 import sys, json; sys.path.insert(0, 'dev'); from cdp import Browser
 w, h = map(int, sys.argv[1].split('x'))

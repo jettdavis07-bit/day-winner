@@ -1,4 +1,4 @@
-"""Shared by the dev/x_*.py layout and accessibility checks: one look at what is on the screen right now, and how to reach every state and pop-up.
+"""Not a test. Shared by the layout and accessibility tests (t_targets, t_short, t_focus4, t_contrast, t_ring, t_tints, t_kbd) and by dev/survey.py: one look at what is on the screen right now, and how to reach every state and pop-up.
 
 AUDIT is page code that returns a list of [kind, what, numbers] for everything on screen that breaks a hard floor in the handbook:
   wide     the page scrolls sideways            off      something visible pokes out of the window

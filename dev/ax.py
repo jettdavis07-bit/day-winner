@@ -1,4 +1,4 @@
-"""python dev/x_ax.py 390x844 "query" [js ...]   Prints the page as a screen reader gets it: role, name, state, in reading order. '@sel' clicks, a number waits."""
+"""python dev/ax.py 390x844 "query" [js ...]   Prints the page as a screen reader gets it: role, name, state, in reading order. '@sel' clicks, a number waits."""
 import sys, json; sys.path.insert(0, 'dev'); from cdp import Browser
 w, h = map(int, sys.argv[1].split('x'))
 SKIP = {'generic', 'none', 'InlineTextBox', 'LineBreak', 'presentation'}

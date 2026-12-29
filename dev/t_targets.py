@@ -1,6 +1,6 @@
 """Is every button, link and field at least 44 by 44 px to press? Looks at the small remove buttons, the short text links and the links inside sentences, on the page and in the pop-ups that have them.
-python dev/x_targets.py 390x844"""
-from x_lib import *
+python dev/t_targets.py 390x844"""
+from t_floors import *
 w, h = size(sys.argv[1]); c = Check('targets 44 px ' + sys.argv[1])
 MORE = '&patch=' + ';'.join(['const t=store["day-"+dk(0)].tasks[0]', 't.subs=[{id:"s1",text:"Find the prompt",done:null},{id:"s2",text:"Copy the question",done:null}]', 't.links=[{url:"https://example.com/course",name:"Course page"}]',
     'store.coach.about=[{id:"a1",text:"Works best after a walk",t:1}]', 'store["day-"+dk(1)].tasks[0].slips=3'])
