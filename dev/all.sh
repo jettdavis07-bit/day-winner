@@ -104,6 +104,11 @@ t_read.py 1280x800 late
 t_read.py 1280x800 work
 t_read.py 1280x800 skies
 t_read.py 1280x800 skies2
+t_places.py 390x844
+t_places.py 1280x800
+t_heads.py
+t_toast.py 390x844
+t_toast.py 1280x800
 t_monkey.py 101
 t_monkey.py 102
 LIST
