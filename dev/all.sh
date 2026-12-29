@@ -29,8 +29,12 @@ t_ray.py
 t_talk.py
 t_words.py
 t_danger.py
-t_safe1.py a
-t_safe1.py b
+t_safe1.py a 0/2
+t_safe1.py a 1/2
+t_safe1.py b 0/4
+t_safe1.py b 1/4
+t_safe1.py b 2/4
+t_safe1.py b 3/4
 t_safe2.py
 t_safe3.py
 t_safe4.py

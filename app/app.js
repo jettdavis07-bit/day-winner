@@ -166,7 +166,7 @@
     return `<header><h2>Today</h2><span class="dim">${esc(sub)}</span></header>
       ${l.length ? `<ul class="tasks">${l.map(t => row(t, k)).join('')}</ul>` : `<p class="dim pad">${d.closed ? 'Everything’s put away.' + starLine() : d.off ? 'Day off. Nothing belongs here.' : st === 'opening' ? 'Your list is on its way.' : 'Pick the one thing up there first. Smaller stuff can sit here beside it.'}</p>`}
       ${d.closed ? '' : `<form class="mix" data-f="add"><label class="vh" for="add">Add something small</label><input id="add" maxlength="200" placeholder="Add something small" autocomplete="off">${mic('add')}<button class="ib" aria-label="Add it">${icon('plus')}</button></form>`}
-      ${over.length && !d.off ? `<details id="left"><summary>${C.many(over.length, 'thing')} still open from before${icon('down')}</summary><ul class="place">${over.slice(0, 12).map(({ t, k: q }) => `<li><div class="pt"><b>${esc(t.title)}</b><span class="dim">${esc([C.dueText(t), 'from ' + C.near(q)].filter(Boolean).join(', '))}</span></div><div class="seg">${b('bring', 'Today', { x: t.id })}${b('tolater', 'Later', { x: t.id })}${b('tdrop', 'Let it go', { x: t.id })}</div></li>`).join('')}</ul></details>` : ''}
+      ${over.length && !d.off ? (() => { const row = ({ t, k: q }) => `<li><div class="pt"><b>${esc(t.title)}</b><span class="dim">${esc([C.dueText(t), 'from ' + C.near(q)].filter(Boolean).join(', '))}</span></div><div class="seg">${b('bring', 'Today', { x: t.id })}${b('tolater', 'Later', { x: t.id })}${b('tdrop', 'Let it go', { x: t.id })}</div></li>`, more = over.slice(12); return `<details id="left"><summary>${C.many(over.length, 'thing')} still open from before${icon('down')}</summary><ul class="place">${over.slice(0, 12).map(row).join('')}</ul>${more.length ? `<details id="left-more"><summary>${C.many(more.length, 'more thing')}${icon('down')}</summary><ul class="place">${more.map(row).join('')}</ul></details>` : ''}</details>`; })() : ''}
       ${d.closed || d.off || /^(won|opening)$/.test(st) || (evening() && st !== 'empty') ? '' : b('finish', 'Finish the day', { cls: 'soft wide', icon: 'moon' })}`;
   }
   function hello() {
@@ -202,7 +202,7 @@
     const l = C.ahead().slice(0, 10), offer = S.main.starter === 'offer' && l.length;
     return `<header><h2>Coming up</h2></header>${offer ? `<p class="note">These came from your notes on December 23, and the times are guesses. Change anything. ${b('gotit', 'Got it', { cls: 'link inl' })}</p>` : ''}
       ${l.length ? `<ol class="days">${l.map(k => { const d = S.days[k], t = C.pick(k), n = C.openOf(d).length - 1; return `<li><button type="button" data-a="day" data-x="${k}"><span class="dn">${esc(C.near(k, true))}</span><span class="dt"><b>${d.off && !t ? 'Day off' : esc(t ? t.title : 'All done')}</b><small>${esc(d.off && !t ? d.fun : [t && C.dueText(t), n > 0 ? C.many(n, 'more thing') : ''].filter(Boolean).join(', '))}</small></span>${icon('chev')}</button></li>`; }).join('')}</ol>` : '<p class="dim pad">Nothing set yet. When you finish the day, tomorrow’s one thing lands here.</p>'}
-      <label class="b soft day"><span>Plan another day</span><input type="date" id="planday" min="${C.today()}" data-plan="1" aria-label="Plan another day"></label>`;
+      <label class="b soft day"><span>Plan another day</span><input type="date" id="planday" data-plan="1" aria-label="Plan another day"></label>`;
   }
   function laterCard() {
     const l = S.main.parked, p = C.projectTasks(), loops = S.main.loops.filter(x => x && x.what);
@@ -521,13 +521,13 @@
     if (D.m && UI.args) { UI.args[D.m] = v; if (D.m === 'other') { const on = !!v.trim(), flip = on !== !!UI.args.typed; UI.args.typed = on; if (on) UI.args.pick = ''; if (flip || e.type === 'change') { UI.args.first = null; UI.draw(); } } return; }
     if (D.t && UI.args) {
       const f = C.find(UI.args.id); if (!f) return; const t = f.t;
-      if (D.t === 'move') { if (e.type === 'change' && C.isDate(v) && v >= C.today()) App.send(t.id, v); return; }      // typed on a keyboard, 2027 passes through the year 2 first
+      if (D.t === 'move') { if (e.type === 'change' && C.isDate(v) && +v.slice(0, 4) >= 1000) App.send(t.id, v); return; }      // typed on a keyboard, 2027 passes through the year 2 first; a finished past day is a real move
       if (D.t === 'dueday') { if (e.type !== 'change') return; t.due = C.isDate(v) ? v + 'T' + ((t.due || '').slice(11) || '23:59') : ''; } else if (D.t === 'title') { if (v.trim()) t.title = v.replace(/\s*\n\s*/g, ' '); } else t[D.t] = v;
       return C.save();
     }
     if (D.p && UI.args) { const p = S.main.projects.find(x => x.id === UI.args.id); if (p && v.trim()) { C.rename(p, v.trim()); const h = $('#sheet-h'); if (h) h.textContent = p.name; C.save(); if (e.type === 'change') refresh(); } return; }
     if (D.d && UI.args) { C.edit(UI.args.k)[D.d] = v; return C.save(); }
-    if (D.plan) { if (e.type === 'change' && C.isDate(v) && v >= C.today()) { el.value = ''; UI.open('day', { k: v }); } return; }
+    if (D.plan) { if (e.type === 'change' && C.isDate(v) && +v.slice(0, 4) >= 1000) { el.value = ''; UI.open('day', { k: v }); } return; }
     if (D.file) { const file = el.files[0]; if (e.type === 'change' && file) { el.value = ''; readFile(file); } return; }      // emptied, so the same file can be picked again once it's fixed
     if (D.s) {
       const s = S.main.set; if (D.s === 'block') { if (C.locked()) { UI.fresh($('#pane')); UI.draw(); return UI.toast('The list is locked until this session ends.'); } s.block = v; C.save(); return tellBlocker(); }

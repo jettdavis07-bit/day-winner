@@ -107,7 +107,18 @@ HIT = r"""(() => {
 # Every word under the horizon or in the open pop-up, against the plain colour behind it: [words, ratio, needed, size, colour, behind]. Pictures and gradients behind words are left to t_read.py.
 CONTRAST = r"""(() => {
   const out = [], sheet = document.querySelector('#sheet[open]'), roots = sheet ? [sheet] : [document.querySelector('#ground'), document.querySelector('#toast.on')].filter(Boolean);
-  const rgb = s => { const m = (s.match(/[\d.]+/g) || []).map(Number); return m.length < 3 ? null : [m[0], m[1], m[2], m[3] == null ? 1 : m[3]]; };
+  const rgb = s => {      // newer Chrome reports color-mix() as oklab(), whose first number is not red
+    if (!s) return null; let m;
+    if ((m = /oklab\(\s*([\d.]+)\s+([-\d.]+)\s+([-\d.]+)(?:\s*\/\s*([\d.]+%?))?\s*\)/.exec(s))) {
+      const L = +m[1], A = +m[2], B = +m[3], a = m[4] == null ? 1 : m[4].endsWith('%') ? parseFloat(m[4]) / 100 : +m[4];
+      const l = (L + .3963377774 * A + .2158037573 * B) ** 3, M = (L - .1055613458 * A - .0638541728 * B) ** 3, S = (L - .0894841775 * A - 1.291485548 * B) ** 3;
+      const lin = [4.0767416621 * l - 3.3077115913 * M + .2309699292 * S, -1.2684380046 * l + 2.6097574011 * M - .3413193965 * S, -.0041960863 * l - .7034186147 * M + 1.707614701 * S].map(v => Math.min(1, Math.max(0, v)));
+      const gam = v => v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055;
+      return [gam(lin[0]) * 255, gam(lin[1]) * 255, gam(lin[2]) * 255, a];
+    }
+    if ((m = /color\(\s*srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\s*\)/.exec(s))) return [+m[1] * 255, +m[2] * 255, +m[3] * 255, m[4] == null ? 1 : +m[4]];
+    m = (s.match(/[\d.]+/g) || []).map(Number); return m.length < 3 ? null : [m[0], m[1], m[2], m[3] == null ? 1 : m[3]];
+  };
   const over = (f, b) => [0, 1, 2].map(i => f[i] * f[3] + b[i] * (1 - f[3]));
   const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
   const behind = e => { const l = []; let pic = false; for (let a = e; a; a = a.parentElement) { const s = getComputedStyle(a), c = rgb(s.backgroundColor); if (s.backgroundImage !== 'none' && !a.matches('html, body, .ground')) pic = true; if (c && c[3] > 0) { l.push(c); if (c[3] === 1) break; } } let b = rgb(getComputedStyle(document.documentElement).backgroundColor) || [255, 255, 255, 1]; b = [b[0], b[1], b[2]]; for (const c of l.reverse()) b = over(c, [...b, 1]); return pic ? null : b; };

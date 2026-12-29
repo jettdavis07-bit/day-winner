@@ -287,7 +287,7 @@ If they told you something new about themselves that a good friend would remembe
     let say = String(text || '').replace(/\[\[([^\]]*)\]\]?/g, (_, s) => {
       s = s.trim(); let m;
       if (/^safe\b/i.test(s)) safe = true; else if (/^none\b/i.test(s)) none = true;
-      else if ((m = /^go\s+(\d+)\s*(?:min\w*)?\s*(?:\|\s*([\s\S]*))?$/i.exec(s))) acts.push(go(clamp(+m[1], 2, 90), '', cut(m[2], 140)));
+      else if ((m = /^go\s+(\d+)\s*(?:min\w*)?\s*(?:\|\s*([\s\S]*))?$/i.exec(s))) acts.push(go(clamp(+m[1], 1, 90), '', cut(m[2], 140)));
       else if ((m = /^smaller\s*\|\s*([\s\S]+)$/i.exec(s))) acts.push({ do: 'smaller', title: cut(m[1], 140) });
       else if ((m = /^rest\s+(\d+)/i.exec(s))) acts.push({ do: 'rest', mins: clamp(+m[1], 5, 60) });
       else if (/^later\b/i.test(s)) acts.push({ do: 'later' });
