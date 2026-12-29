@@ -182,7 +182,7 @@ class Page(Link):
         near = self.last and abs(r['x'] - self.last[0]) + abs(r['y'] - self.last[1]) < 24
         slow = ready and self.js('!!window.NOGPU')      # ready=False presses at once, whatever the page is doing
         if slow and (near or self.js(f'!!document.querySelector({json.dumps(sel)}).closest("#sheet")')): self.calm(); self.wait(.5); r = self.box(sel)
-        for _ in range(30 if slow else 0):      # and a button can still be gliding into place: a person would let it land
+        for _ in range(30 if ready else 0):      # and a button can still be gliding into place: a person would let it land. On any computer, or the press can hit the button that slides in under it
             was = r; self.js('await new Promise(r => { let n = 0; requestAnimationFrame(function f() { ++n < 8 ? requestAnimationFrame(f) : r(); }); })'); r = self.box(sel)      # eight drawn frames apart, because between two frames everything looks still
             if abs(r['x'] - was['x']) + abs(r['y'] - was['y']) < 1: break
         self.last = (r['x'], r['y']); self.at(r['x'], r['y'], hold); return self
