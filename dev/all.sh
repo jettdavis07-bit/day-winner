@@ -1,6 +1,6 @@
 #!/bin/sh
 # Every check, three at a time so none of them starves. Start the shared test browser first: python dev/edge.py
-#   sh dev/all.sh                 everything, 10 to 15 minutes
+#   sh dev/all.sh                 everything, 20 to 30 minutes
 #   sh dev/all.sh t_pop t_ext     only these
 # One line per script, plus a line for each failure, and the failed scripts again at the end. Exits with 1 if anything failed.
 #   JOBS=2 sh dev/all.sh          two at a time, for a small computer
@@ -26,6 +26,42 @@ t_coach1.py
 t_coach2.py
 t_coach3.py
 t_ray.py
+t_talk.py
+t_words.py
+t_danger.py
+t_safe1.py a
+t_safe1.py b
+t_safe2.py
+t_safe3.py
+t_safe4.py
+t_morning.py
+t_morning2.py
+t_morning3.py
+t_early.py
+t_night1.py
+t_night2.py
+t_night3.py
+t_night4.py
+t_won.py
+t_loop1.py
+t_loop2.py
+t_loop3.py
+t_loop4.py
+t_found.py a
+t_found.py b
+t_found.py c
+t_found.py d
+t_found.py e
+t_two1.py
+t_two2.py
+t_kept1.py
+t_kept2.py
+t_back1.py
+t_back2.py
+t_back3.py
+t_older.py
+t_projects.py
+t_dates.py
 t_days1.py
 t_days2.py
 t_days3.py
@@ -33,6 +69,7 @@ t_pop.py
 t_cal.py
 t_plan.py
 t_lock.py
+t_block.py
 t_scroll.py 1280x631
 t_jump.py 1280x631
 t_ext.py

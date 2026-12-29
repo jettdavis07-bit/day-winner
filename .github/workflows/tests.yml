@@ -10,7 +10,7 @@ concurrency:      # a newer push replaces the run before it
 jobs:
   linux:
     runs-on: ubuntu-latest      # comes with Chrome
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v7
         with:
