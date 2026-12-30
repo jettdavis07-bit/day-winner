@@ -2,7 +2,7 @@
 from t_lib import *
 Q = 'now=2026-12-26T08:10'
 c = Check('backup')
-FILE = '''window.GIVE = async text => { UI.close(true); UI.open("settings"); const dt = new DataTransfer(); dt.items.add(new File([text], "copy.json", {type:"application/json"})); const i = document.querySelector("#s-file"); i.files = dt.files; i.dispatchEvent(new Event("change", {bubbles:true})); await new Promise(r => setTimeout(r, 250)); return UI.sheet; };
+FILE = '''window.GIVE = async text => { UI.close(true); UI.open("settings"); const toast = document.querySelector("#toast"); if (toast) { toast.classList.remove("on"); toast.replaceChildren(); } const dt = new DataTransfer(); dt.items.add(new File([text], "copy.json", {type:"application/json"})); const i = document.querySelector("#s-file"); i.files = dt.files; i.dispatchEvent(new Event("change", {bubbles:true})); const t0 = Date.now(); while (Date.now() - t0 < 4000 && UI.sheet === "settings" && !((document.querySelector("#toast") || {}).innerText || "")) await new Promise(r => setTimeout(r, 40)); return UI.sheet; };      // readFile is async: wait until it opens the copy or says it isn’t one
 window.BIDS = () => { const n = {}; const put = (id, k) => (n[id] = n[id] || []).push(k); for (const k in Core.S.days) Core.S.days[k].tasks.forEach(t => put(t.id, k)); Core.S.main.parked.forEach(p => put(p.id, "later")); Core.S.main.projects.forEach(p => p.tasks.forEach(t => put(t.id, "project"))); return Object.entries(n).filter(x => x[1].length > 1); };'''
 with Browser() as b:
     # the round trip, into an empty account
