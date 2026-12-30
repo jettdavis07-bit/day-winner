@@ -241,7 +241,7 @@ dialog.sheet::backdrop { background: rgba(3, 15, 20, .6); }
 .sheet.wide > #pane { max-width: 920px; }
 .sheet.side { padding: 14px; place-items: stretch end; }
 .sheet.side > #pane { max-width: 480px; height: 100%; animation-name: slide; }
-@keyframes pop { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+@keyframes pop { from { opacity: 0; transform: translateY(18px); } }      /* no scale: a 44 px close button has to stay 44 px while the sheet opens */
 @keyframes slide { from { opacity: 0; transform: translateX(40px); } }
 .hd { display: flex; align-items: center; gap: 12px; padding: 18px 16px 10px 26px; flex: none; }
 .hd h2 { flex: 1; min-width: 0; font-size: clamp(1.4rem, 1.2rem + .8vw, 1.72rem); overflow-wrap: anywhere; }
