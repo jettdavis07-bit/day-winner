@@ -450,9 +450,11 @@
   function aside() { const t = S.main.timer; if (t && t.kind !== 'rest' && stale(t)) { hold(t); if (S.main.stray) S.main.strays.push(Object.assign(t, { id: named(t) })); else S.main.stray = t; S.main.timer = null; } }
   /** That one's answered. The next in line, if there is one. */
   const asked = () => { S.main.stray = S.main.strays.shift() || null; };
-  /** Paused on another day, or its bell went and nobody came back. A break from last night is just over, there's nothing to ask about it. */
+  /** Paused on another day, or its bell went and nobody came back. A break from last night is just over, there's nothing to ask about it.
+      Stopping just after four holds the clock so they can leave a way back in: that pause is not "nobody came back". */
   function stale(t) {
-    if (!t) return false; const other = t.day !== today(); if (!t.run) return other;
+    if (!t) return false; const other = t.day !== today();
+    if (!t.run) { if (!other) return false; if (t.kind === 'rest') return true; const last = t.segs.length ? t.segs[t.segs.length - 1][1] : t.t0 || 0; return now() - last > 15 * MIN; }
     const over = elapsed(t) - (t.target || 90 * MIN); return over > 3 * HOUR || (other && over > 15 * MIN);
   }
 

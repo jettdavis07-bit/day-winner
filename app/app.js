@@ -5,7 +5,7 @@
   const LINK = 'https://claude.ai/artifact/8QRKRqrhQStJPEJHvqTdCV';
   const root = document.documentElement, body = document.body, clamp = (v, a, z) => Math.min(z, Math.max(a, v));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let scene = null, showing = false, st = '', heroKey = '', lastDay = '', lastMin = -1, lensOpen = false, drift = null, noting = false, noted = '', rest = null, files = null, cal = null, desk = null, wokeAt = C.now(), opened = false, settled = false;
+  let scene = null, showing = false, st = '', heroKey = '', lastDay = '', lastMin = -1, lensOpen = false, drift = null, noting = false, noted = '', rest = null, files = null, cal = null, desk = null, wokeAt = C.now(), opened = false, upAt = 0, settled = false;
 
   // ================================================================ where we are in the day
   const minute = () => C.minuteOf(C.now(), C.today());
@@ -166,7 +166,7 @@
     return `<header><h2>Today</h2><span class="dim">${esc(sub)}</span></header>
       ${l.length ? `<ul class="tasks">${l.map(t => row(t, k)).join('')}</ul>` : `<p class="dim pad">${d.closed ? 'Everything’s put away.' + starLine() : d.off ? 'Day off. Nothing belongs here.' : st === 'opening' ? 'Your list is on its way.' : 'Pick the one thing up there first. Smaller stuff can sit here beside it.'}</p>`}
       ${d.closed ? '' : `<form class="mix" data-f="add"><label class="vh" for="add">Add something small</label><input id="add" maxlength="200" placeholder="Add something small" autocomplete="off">${mic('add')}<button class="ib" aria-label="Add it">${icon('plus')}</button></form>`}
-      ${over.length && !d.off ? `<details id="left"><summary>${C.many(over.length, 'thing')} still open from before${icon('down')}</summary><ul class="place">${over.slice(0, 12).map(({ t, k: q }) => `<li><div class="pt"><b>${esc(t.title)}</b><span class="dim">${esc([C.dueText(t), 'from ' + C.near(q)].filter(Boolean).join(', '))}</span></div><div class="seg">${b('bring', 'Today', { x: t.id })}${b('tolater', 'Later', { x: t.id })}${b('tdrop', 'Let it go', { x: t.id })}</div></li>`).join('')}</ul></details>` : ''}
+      ${over.length && !d.off ? (() => { const row = ({ t, k: q }) => `<li><div class="pt"><b>${esc(t.title)}</b><span class="dim">${esc([C.dueText(t), 'from ' + C.near(q)].filter(Boolean).join(', '))}</span></div><div class="seg">${b('bring', 'Today', { x: t.id })}${b('tolater', 'Later', { x: t.id })}${b('tdrop', 'Let it go', { x: t.id })}</div></li>`, more = over.slice(12); return `<details id="left"><summary>${C.many(over.length, 'thing')} still open from before${icon('down')}</summary><ul class="place">${over.slice(0, 12).map(row).join('')}</ul>${more.length ? `<details id="left-more"><summary>${C.many(more.length, 'more thing')}${icon('down')}</summary><ul class="place">${more.map(row).join('')}</ul></details>` : ''}</details>`; })() : ''}
       ${d.closed || d.off || /^(won|opening)$/.test(st) || (evening() && st !== 'empty') ? '' : b('finish', 'Finish the day', { cls: 'soft wide', icon: 'moon' })}`;
   }
   function hello() {
@@ -202,7 +202,7 @@
     const l = C.ahead().slice(0, 10), offer = S.main.starter === 'offer' && l.length;
     return `<header><h2>Coming up</h2></header>${offer ? `<p class="note">These came from your notes on December 23, and the times are guesses. Change anything. ${b('gotit', 'Got it', { cls: 'link inl' })}</p>` : ''}
       ${l.length ? `<ol class="days">${l.map(k => { const d = S.days[k], t = C.pick(k), n = C.openOf(d).length - 1; return `<li><button type="button" data-a="day" data-x="${k}"><span class="dn">${esc(C.near(k, true))}</span><span class="dt"><b>${d.off && !t ? 'Day off' : esc(t ? t.title : 'All done')}</b><small>${esc(d.off && !t ? d.fun : [t && C.dueText(t), n > 0 ? C.many(n, 'more thing') : ''].filter(Boolean).join(', '))}</small></span>${icon('chev')}</button></li>`; }).join('')}</ol>` : '<p class="dim pad">Nothing set yet. When you finish the day, tomorrow’s one thing lands here.</p>'}
-      <label class="b soft day"><span>Plan another day</span><input type="date" id="planday" min="${C.today()}" data-plan="1" aria-label="Plan another day"></label>`;
+      <label class="b soft day"><span>Plan another day</span><input type="date" id="planday" data-plan="1" aria-label="Plan another day"></label>`;
   }
   function laterCard() {
     const l = S.main.parked, p = C.projectTasks(), loops = S.main.loops.filter(x => x && x.what);
@@ -223,7 +223,7 @@
   // ================================================================ keeping the page true
   function refresh(ms) {
     if (showing) return;                                                       // a win or a sunset has the screen
-    if (!opened && C.saver.mode !== 'opening') { opened = true; ms = 2600; }
+    if (!opened && C.saver.mode !== 'opening') { opened = true; upAt = C.now(); ms = 2600; }
     const was = st; st = where(); if (noting && st !== 'run') thought(); body.dataset.st = st; const focus = st === 'run' || st === 'rest', turned = was !== st;
     hero();
     if (!focus) { put($('#today'), todayCard()); put($('#ray'), rayCard()); put($('#suns'), sunsCard()); put($('#ahead'), aheadCard()); put($('#later'), laterCard()); const n = notice(); $('#notice').hidden = !n; put($('#notice'), n); if (document.title !== 'Day winner') document.title = 'Day winner'; }
@@ -277,7 +277,7 @@
   function hail() {
     const k = C.today(), d = C.day(), T = C.current(); if (hailed === k || !opened || !C.saver.sure || window.DAY_HUSH || (T && T.day !== k)) return;      // still up from last night: this morning's hello waits
     if (st === 'welcome' || d.greeted || d.closed || d.off || T || C.level(d) || evening()) { hailed = k; return; }      // new here, or the day is already under way
-    if (showing || UI.sheet || busy() || document.hidden || minute() < 300 || C.now() - wokeAt < 1200) return;
+    if (showing || UI.sheet || busy() || document.hidden || minute() < 300 || C.now() - wokeAt < 1200 || !upAt || C.now() - upAt < 1200) return;      // a slow open still gets a moment on the page before the greeting
     const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) return;
     hailed = k; UI.open('morning', { k, ask: !Ray.me() }); cover();
   }
@@ -521,13 +521,13 @@
     if (D.m && UI.args) { UI.args[D.m] = v; if (D.m === 'other') { const on = !!v.trim(), flip = on !== !!UI.args.typed; UI.args.typed = on; if (on) UI.args.pick = ''; if (flip || e.type === 'change') { UI.args.first = null; UI.draw(); } } return; }
     if (D.t && UI.args) {
       const f = C.find(UI.args.id); if (!f) return; const t = f.t;
-      if (D.t === 'move') { if (e.type === 'change' && C.isDate(v) && v >= C.today()) App.send(t.id, v); return; }      // typed on a keyboard, 2027 passes through the year 2 first
+      if (D.t === 'move') { if (e.type === 'change' && C.isDate(v) && +v.slice(0, 4) >= 1000) App.send(t.id, v); return; }      // typed on a keyboard, 2027 passes through the year 2 first; a finished past day is a real move
       if (D.t === 'dueday') { if (e.type !== 'change') return; t.due = C.isDate(v) ? v + 'T' + ((t.due || '').slice(11) || '23:59') : ''; } else if (D.t === 'title') { if (v.trim()) t.title = v.replace(/\s*\n\s*/g, ' '); } else t[D.t] = v;
       return C.save();
     }
     if (D.p && UI.args) { const p = S.main.projects.find(x => x.id === UI.args.id); if (p && v.trim()) { C.rename(p, v.trim()); const h = $('#sheet-h'); if (h) h.textContent = p.name; C.save(); if (e.type === 'change') refresh(); } return; }
     if (D.d && UI.args) { C.edit(UI.args.k)[D.d] = v; return C.save(); }
-    if (D.plan) { if (e.type === 'change' && C.isDate(v) && v >= C.today()) { el.value = ''; UI.open('day', { k: v }); } return; }
+    if (D.plan) { if (e.type === 'change' && C.isDate(v) && +v.slice(0, 4) >= 1000) { el.value = ''; UI.open('day', { k: v }); } return; }
     if (D.file) { const file = el.files[0]; if (e.type === 'change' && file) { el.value = ''; readFile(file); } return; }      // emptied, so the same file can be picked again once it's fixed
     if (D.s) {
       const s = S.main.set; if (D.s === 'block') { if (C.locked()) { UI.fresh($('#pane')); UI.draw(); return UI.toast('The list is locked until this session ends.'); } s.block = v; C.save(); return tellBlocker(); }
@@ -571,7 +571,7 @@
       Promise.resolve(use.call(window.claude, 'mcp')).then(m => { cal = m; if (m) UI.draw(); }).catch(() => {});
       Promise.resolve(use.call(window.claude, 'desktop')).then(async d => { desk = d; if (d && d.install) { App.install = await d.install.state(); UI.draw(); } }).catch(() => {});
     }
-    await C.open(); joinUp(); Sound.set(S.main.set.sound); had = C.suns().length; refresh(); setTimeout(hail, Math.max(0, 1210 - (C.now() - wokeAt))); if (data && data.y) scrollTo(0, data.y); setTimeout(() => { settled = true; }, 600);
+    await C.open(); joinUp(); Sound.set(S.main.set.sound); had = C.suns().length; refresh(); setTimeout(hail, Math.max(0, 1210 - (C.now() - wokeAt), 1210 - (C.now() - (upAt || C.now())))); if (data && data.y) scrollTo(0, data.y); setTimeout(() => { settled = true; }, 600);
     setTimeout(() => { if (scene) App.pics(); }, 4200);
   }
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ y: scrollY }));
