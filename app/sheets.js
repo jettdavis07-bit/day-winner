@@ -357,8 +357,10 @@
     const tr = v => (v || '').trim(), next = a.how === 'part' ? tr(a.next) : '', first = tr(a.first), cue = tr(a.cue) === (S.main.set.cue || '') ? '' : tr(a.cue), raw = [a.also, a.other, a.piece, a.mind, next, first, cue].map(tr).filter(Boolean), bad = raw.filter(v => worry(v, a.fine).length);      // read as they were typed, each box by itself
     const keep = () => {      // looked up now and not before the safe screen: another device may have moved things since
       const big = C.bigOf(C.day(k)), last = big && C.lastBlock(big.id), on = first && !tr(a.other) && (C.find(a.pick) || {}).t, draft = next && !big && !Object.keys(S.days).some(q => (S.days[q].blocks || []).some(x => x.next === next));
-      const words = [a.also, a.other, a.piece, on ? '' : first, draft ? next : ''].map(tr).concat(Ray.split(a.mind, 500)).filter(Boolean);
-      if (next && big) { if (last) last.next = next; else big.first = next; } if (on) on.first = first; if (cue) S.main.set.cue = cue; words.forEach(C.park); C.save(); App.refresh(); if (words.length) UI.toast('It’s a new day. What you typed is in Later.');
+      const held = v => worry(tr(v), a.fine).length;      // exact words already answered for stay kept; anything still unread as danger is never stored, even after "I'm safe"
+      const mind = Ray.split(a.mind, 500).filter(s => !held(a.mind) || !Ray.danger(s) && !held(s));      // a hot box is split, so a safe line beside a warning is still kept
+      const words = [held(a.also) ? '' : a.also, held(a.other) ? '' : a.other, held(a.piece) ? '' : a.piece, on || held(first) ? '' : first, draft && !held(next) ? next : ''].map(tr).concat(mind).filter(Boolean);
+      if (next && big && !held(next)) { if (last) last.next = next; else big.first = next; } if (on && !held(first)) on.first = first; if (cue && !held(cue)) S.main.set.cue = cue; words.forEach(C.park); C.save(); App.refresh(); if (words.length) UI.toast('It’s a new day. What you typed is in Later.');
     };
     UI.close(true); if (bad.length) UI.open('safe', { back: keep }); else if (raw.length) keep();
   }
