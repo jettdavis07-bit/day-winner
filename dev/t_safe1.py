@@ -49,5 +49,5 @@ with Browser() as b:
             if send and p.js('UI.sheet') and box not in ('#fmind', '#dump'):      # back in the box they were in: carry on as they meant to
                 p.click(send) if p.js('!!document.querySelector(%s)' % json.dumps(send)) else None; p.wait(.4); c.ok(p.js('UI.sheet') != 'safe', f'{name}: the same words are not asked about twice', p.js('UI.sheet'))
             got = p.js(found); c.ok(any(words[:40] in str(x) for x in got), f'{name}: “{words}” is kept', got); c.ok(sum(words in str(x) for x in got) <= 1, f'{name}: once', got)
-        c.page(p, name)
+        p.saved(); c.page(p, name)      # the next place opens in the same browser: anything still unsaved here would rightly be brought back there, and look like it was kept twice
 c.done()
