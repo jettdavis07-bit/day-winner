@@ -5,7 +5,9 @@ c = Check('pressing as it arrives'); seen = {}
 with Browser() as b:
     for w, h in ((390, 844), (1280, 800)):
         p = b.page(w, h, mobile=w < 700)
+        # The page brings a session back if it's left before the session is saved, as it should. So each round saves first, or the next one opens on the last one's session.
         for wait in (0, .15, .3, .45, .6, .75, .9, 1.1, 1.4):
+            if p.js('!!window.Core'): p.saved()
             p.open('data=lived&greet=1&now=2026-12-26T08:10'); p.wait(until='document.body.dataset.st==="ready"'); r = p.js('(()=>{const r=document.querySelector(".b.main").getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()'); time.sleep(wait); p.at(*r); time.sleep(.35); s = p.js('[document.body.dataset.st, UI.sheet, performance.now()|0]')
             if s[0] != 'run': p.settle('UI.sheet==="morning"||document.body.dataset.st==="run"', 3); s = p.js('[document.body.dataset.st, UI.sheet]')
             kind = 'started' if s[0] == 'run' else 'pop-up' if s[1] == 'morning' else 'closed'; seen.setdefault(w, []).append((wait, kind))

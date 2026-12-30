@@ -21,6 +21,7 @@ with Browser() as b:
     n = p.js('Core.S.main.set.tone = "hype"; Ray.quick("big", Core.pick()).text.split(/\\s+/).filter(Boolean).length')
     text = p.js('Core.S.main.set.tone = "hype"; Ray.quick("big", Core.pick()).text')
     c.ok(n <= 45, 'a loud “too big” answer stays within 45 words', {'n': n, 'text': text})
+    one = p.js('Ray.parse("Open it.\\n[[go 1 | Open the folder]]")'); c.ok(one and one['acts'] and one['acts'][0]['mins'] == 1, 'a one-minute start stays one minute', one)
     c.page(p, 'hype')
 
     p.open('data=lived&now=2026-12-26T09:40&claude=db', settle=1)
