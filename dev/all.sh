@@ -121,7 +121,10 @@ if [ $# -eq 0 ] && [ -n "${SHARD:-}" ]; then
   case "$want$total" in *[!0-9]*|'') echo "SHARD must look like 2/5"; exit 1;; esac
   [ "$want" -ge 1 ] && [ "$want" -le "$total" ] || { echo "SHARD must look like 2/5"; exit 1; }
   cat <<'SHARDS' > "$OUT/shards"
-1 t_safe1.py b
+1 t_safe1.py b 0/4
+2 t_safe1.py b 1/4
+3 t_safe1.py b 2/4
+4 t_safe1.py b 3/4
 1 t_read.py 1280x800 skies2
 1 t_night3.py
 1 t_ray.py
@@ -197,7 +200,8 @@ if [ $# -eq 0 ] && [ -n "${SHARD:-}" ]; then
 4 t_talk.py
 4 t_jump.py 1280x631
 4 t_back3.py
-5 t_safe1.py a
+5 t_safe1.py a 0/2
+2 t_safe1.py a 1/2
 5 t_morning3.py
 5 t_read.py 1280x800 day
 5 t_short.py 640x400 1024x540
