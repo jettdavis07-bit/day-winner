@@ -5,6 +5,7 @@ mode = sys.argv[1]; date = sys.argv[2] if len(sys.argv) > 2 else '2026-12-29'; c
 Q = f'data=lived&now={date}T08:10&patch=store.main.set.theme="{"light" if mode == "day" else "dark"}";const t=store["day-"+dk(0)].tasks[0];t.subs=[{{id:"s1",text:"Find the prompt",done:null}},{{id:"s2",text:"Copy it",done:1}}];t.links=[{{url:"https://example.com/c",name:"Course page"}}];store.coach.about=[{{id:"a1",text:"Works best after a walk",t:1}}]'
 def look(p, where):
     if p.js('!!document.querySelector("#sheet[open] #pane")'): p.wait(until='getComputedStyle(document.querySelector("#sheet[open] #pane")).opacity === "1"', timeout=4)
+    if p.js('!!document.querySelector("#toast.on")'): p.wait(until='getComputedStyle(document.querySelector("#toast")).opacity === "1"', timeout=4)
     bad = p.js(CONTRAST); c.ok(not bad, where, bad[:5])
 with Browser() as b:
     p = b.page(1280, 800); p.open(Q, settle=1.2); p.wait(1.8)      # the page's colours take 1.6 s to turn

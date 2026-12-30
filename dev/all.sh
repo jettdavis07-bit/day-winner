@@ -110,6 +110,11 @@ t_read.py 1280x800 late
 t_read.py 1280x800 work
 t_read.py 1280x800 skies
 t_read.py 1280x800 skies2
+t_places.py 390x844
+t_places.py 1280x800
+t_heads.py
+t_toast.py 390x844
+t_toast.py 1280x800
 t_monkey.py 101
 t_monkey.py 102
 LIST
@@ -220,6 +225,11 @@ if [ $# -eq 0 ] && [ -n "${SHARD:-}" ]; then
 5 t_found.py c
 5 t_focus3.py
 5 t_tints.py
+1 t_heads.py
+2 t_toast.py 1280x800
+3 t_toast.py 390x844
+4 t_places.py 390x844
+5 t_places.py 1280x800
 SHARDS
   [ "$total" -eq 5 ] || { echo "this tree is split into 5 shards"; exit 1; }
   awk '{ $1=""; sub(/^ /,""); print }' "$OUT/shards" | sort > "$OUT/mapped"
