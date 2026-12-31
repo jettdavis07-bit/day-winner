@@ -445,7 +445,7 @@
     k=mix(k,vec2(k.x*.42+k.y*.35,k.y*2.3),STREAK)+vec2(TIME*.0060,TIME*.0012)+SEED*.37;
     k=k*1.45+fbm3(k*1.1+4.)*.9;
     float n=fbm(k); cov=smoothstep(.90-CLOUD,1.26-CLOUD,n+.09*(1.-e))*step(.02,CLOUD);
-    cov*=smoothstep(.015,.11,y)*(1.-.45*smoothstep(.75,1.1,e));
+    cov*=RICH*smoothstep(.015,.11,y)*(1.-.45*smoothstep(.75,1.1,e));
     cov*=1.-.78*(CALM>1.5?smoothstep(.50,.74,p.y):CALM*smoothstep(.20,-.70,p.x/(R.x/R.y*.5))*smoothstep(.30,.62,p.y));
     vec2 to=normalize(vec2(SUN.x-p.x,(g.y-p.y)*1.7)+1e-4);
     float l=clamp(.42+(n-fbm(k+vec2(to.x,-to.y)*.20))*2.7,0.,1.)+exp(-r*2.4)*.42*(1.-cov*.5);
@@ -674,6 +674,7 @@
       const c = canvas.cloneNode(false); if (canvas.parentNode) canvas.parentNode.replaceChild(c, canvas); canvas = c; api.canvas = c; flat = c.getContext('2d'); draw(); reveal();
     }
     function reveal() { if (!shown) { shown = true; since = performance.now(); markReady(api); } }
+    const canFill = () => rich > 0 || !anim || (staged && performance.now() - since < 3000);      // let the first clouds fade in during sunrise
     const early = () => staged && performance.now() - since < 400;      // the page is still fading the picture in, so whatever arrives now needs no fade of its own
 
     // ---- drawing
@@ -729,7 +730,7 @@
     }
     function paint(slot, target, s, w, h) {
       const place = placeOf(s.place), land = !target && bare ? null : landFor(slot, s, w, h), sky = skyFor(s.date), kind = SKIES[sky.sky], pal = paletteAt(s.T, sky.mood);
-      const full = target ? done(mainFor(place)) : !bare && (rich > 0 || !anim || early()) && whole(place), pr = mainFor(place, !full), asp = w / h, day = clamp(pal.light * 1.4, 0, 1), crop = !target && s.crop;
+      const full = target ? done(mainFor(place)) : !bare && canFill() && whole(place), pr = mainFor(place, !full), asp = w / h, day = clamp(pal.light * 1.4, 0, 1), crop = !target && s.crop;
       if (!target) rich = !full ? 0 : st.still || (rich === 0 && early()) ? 1 : rich; const extras = target ? 1 : rich, risen = target ? 1 : up; if (full && !target && !bare && !noted) { noted = true; visited(); }
       gl.bindFramebuffer(gl.FRAMEBUFFER, target); gl.viewport(0, 0, w, h); gl.useProgram(pr.p);
       if (crop) { gl.enable(gl.SCISSOR_TEST); gl.scissor(0, Math.floor(crop[0] * h), w, Math.ceil((crop[1] - crop[0]) * h)); }   // only the part that shows
@@ -741,7 +742,7 @@
       for (const k in map) put(pr, map[k], lin(pal[k]));
       put(pr, 'cPage', lin(s.page));
       put(pr, 'STARS', pal.stars); put(pr, 'GLOW', pal.glowAmt); put(pr, 'LIGHT', pal.light); put(pr, 'MIST', clamp(pal.mist * kind.mist, 0, 1.6));
-      put(pr, 'RICH', extras); put(pr, 'CLOUD', kind.cloud * (0.62 + 0.38 * day) * (0.4 + 0.6 * extras)); put(pr, 'STREAK', kind.streak); put(pr, 'HOME', s.home); put(pr, 'PULSE', s.pulse);
+      put(pr, 'RICH', extras); put(pr, 'CLOUD', kind.cloud * (0.62 + 0.38 * day)); put(pr, 'STREAK', kind.streak); put(pr, 'HOME', s.home); put(pr, 'PULSE', s.pulse);
       put(pr, 'MOON', moonPhase(s.date)); put(pr, 'MOONX', (s.moonAt - 0.5) * asp); put(pr, 'MOONY', s.moonY); put(pr, 'FADE', s.fade); put(pr, 'RARE', sky.rare ? 1 : 0);
       put(pr, 'CALM', s.calm); put(pr, 'CABINX', (s.cabin - 0.5) * asp); put(pr, 'SMOKE', place.id === 'lake' ? s.home * risen : 0); put(pr, 'UP', risen); put(pr, 'BOW', s.bow || 0);
       const sea = seasonFor(s.date, place.id); put(pr, 'WHITE', sea.white); put(pr, 'SNOWF', sea.falling * extras); put(pr, 'LEAF', sea.leaf);
@@ -797,11 +798,11 @@
       if (liftTo != null) { if (Math.abs(st.lift - liftTo) > 0.002) st.lift += (liftTo - st.lift) * Math.min(1, dt * 2.2); else { st.lift = liftTo; liftTo = null; } }
       if (!bare && up < 1 && !landed) landed = now;
       if (!bare && up < 1) up = st.still ? 1 : clamp((now - landed) / 900, 0.02, 1);      // by the clock, so a slow computer doesn't stretch it
-      if (filling()) rich = Math.min(1, rich + dt / 1.8);
+      if (filling()) rich = Math.min(1, rich + dt / (staged && anim ? 0.65 : 1.8));
       st.pulse = Math.abs(st.pulse - pulseTo) > 0.004 ? st.pulse + (pulseTo - st.pulse) * Math.min(1, dt * 5) : pulseTo;
       if (homeTo != null) { if (Math.abs(st.home - homeTo) > 0.004) st.home += (homeTo - st.home) * Math.min(1, dt * 1.6); else { st.home = homeTo; homeTo = null; } }
     }
-    const filling = () => !bare && rich < 1 && (rich > 0 || !anim) && mainFor(placeOf(st.place)).u;      // the swap costs a short hitch, so it waits for a sunrise to finish
+    const filling = () => !bare && rich < 1 && canFill() && mainFor(placeOf(st.place)).u;
     const busy = () => anim || bare || up < 1 || filling() || liftTo != null || homeTo != null || Math.abs(st.pulse - pulseTo) > 0.004;
     function loop() {
       cancelAnimationFrame(raf);
