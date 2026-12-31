@@ -1,11 +1,11 @@
 /* Day winner: the page itself. One screen that always shows the one next thing, under a sky that gets lighter as you do it. */
 (function () {
   'use strict';
-  const C = window.Core, S = C.S, { $, $$, esc, icon, put } = UI, { short, low, cut } = Ray, { b, chips, mic, LOCKS } = Sheets;
+  const C = window.Core, S = C.S, { $, $$, esc, icon, put } = UI, { short, low, cut } = Ray, { b, chips, mic, careful, LOCKS } = Sheets;
   const LINK = 'https://claude.ai/artifact/8QRKRqrhQStJPEJHvqTdCV';
   const root = document.documentElement, body = document.body, clamp = (v, a, z) => Math.min(z, Math.max(a, v));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let scene = null, showing = false, st = '', heroKey = '', lastDay = '', lastMin = -1, lensOpen = false, drift = null, noting = false, rest = null, files = null, cal = null, desk = null, wokeAt = C.now(), opened = false, settled = false;
+  let scene = null, showing = false, st = '', heroKey = '', lastDay = '', lastMin = -1, lensOpen = false, drift = null, noting = false, noted = '', rest = null, files = null, cal = null, desk = null, wokeAt = C.now(), opened = false, upAt = 0, settled = false;
 
   // ================================================================ where we are in the day
   const minute = () => C.minuteOf(C.now(), C.today());
@@ -103,7 +103,7 @@
   const oneField = (id, ph, label) => `<form class="one" data-f="one"><label class="vh" for="${id}">${ph}</label><input id="${id}" maxlength="200" placeholder="${ph}" autocomplete="off" enterkeyhint="go">${mic(id)}<button class="b go">${label}</button></form>`;
 
   function firstLine(t, d) {
-    const w = C.worked(d, t.id), f = Ray.firstMove(t), p = d.plan || {}, due = C.dueIn(t) < 4 ? C.dueText(t) + '.' : '', chose = d.ready && C.ymd(new Date(d.ready - S.main.set.roll * C.HOUR)) < C.today() && !w && t.big ? 'You chose this last night.' : '';
+    const w = C.worked(d, t.id), f = Ray.firstMove(t), p = d.plan || {}, due = C.dueIn(t) < 4 ? C.dueText(t) + '.' : '', on = d.ready ? C.ymd(new Date(d.ready - S.main.set.roll * C.HOUR)) : C.today(), ago = C.between(on, C.today()), chose = ago > 0 && !w && t.big && (!p.id || p.id === t.id) ? `You chose this ${ago > 1 ? 'on ' + C.near(on) : C.minuteOf(d.ready, on) >= 1020 ? 'last night' : 'yesterday'}.` : '';
     const cue = p.cue && t.big && !w ? `After ${/^I\b/.test(p.cue) ? p.cue : low(p.cue)}, ${low(f)}.` : w ? `${C.dur(w)} in. Pick up here: ${low(f)}.` : `First move: ${low(f)}.`;
     return [chose, cue, due].filter(Boolean).join(' ');
   }
@@ -111,7 +111,7 @@
     const d = C.day(), k = C.today(), t = C.pick(), n = S.main.set.len, T = S.main.timer; let top = '', act = '', key = st;
     const title = (s, c) => `<h1 id="h1" class="${String(s).length > 54 ? 'long' : ''} ${c || ''}">${esc(s)}</h1>`, lead = s => (s ? `<p class="lead">${esc(s)}</p>` : '');
     if (st === 'opening') {
-      top = dateLine() + title(C.saver.slow ? 'Your days are slow to open' : ['Good morning', 'Good afternoon', 'Good evening'][minute() < 720 ? 0 : minute() < 1020 ? 1 : 2]) + lead(C.saver.slow ? 'You don’t have to wait. Start now, and it all joins up when they arrive.' : ''); act = C.saver.slow ? `<div class="do">${b('startany', `Start ${n} minutes`, { cls: 'go main', icon: 'play' })}</div>` : '';
+      top = dateLine() + title(C.saver.slow ? 'Your days are slow to open' : ['Good morning', 'Good afternoon', 'Good evening'][minute() < 720 ? 0 : minute() < 1020 ? 1 : 2]) + lead(C.saver.slow ? 'You can start now, and it all joins up when they arrive.' : ''); act = C.saver.slow ? `<div class="do">${b('startany', `Start ${n} minutes`, { cls: 'go main', icon: 'play' })}</div>` : '';
     } else if (st === 'run' || st === 'rest') {
       const f = C.find(T.taskId), brk = st === 'rest', lock = brk ? '' : C.locked(), step = !brk && f && f.t.subs.find(x => !x.done), ends = C.clock(C.now() + T.target - C.elapsed(T)); key += T.t0 + (T.run ? '' : 'p') + lock;
       top = `<p class="when"><span>${brk ? 'Properly off. No half-working.' : T.run ? 'Only this' : 'Paused'}</span></p>` + title(brk ? 'Take the break' : T.title || 'One real thing', 'small') + `<p class="clock" id="clock" role="timer"></p>` + (brk ? '' : lead(f && f.t.finish ? `Finished when: ${low(f.t.finish)}.` : '') + lead(step ? `Next step: ${step.text}` : '') + lead(lock === 'hard' ? `Locked until ${ends}.` : ''));
@@ -135,9 +135,9 @@
       top = dateLine() + title(st === 'welcome' ? 'Do one real thing and watch the sun come up' : gap ? 'Good to see you' : 'What would make today a win?') + lead(st === 'welcome' ? 'What have you been putting off? Five minutes of it is enough to start.' : gap ? 'Nothing’s lost. What’s the one thing today?' : '');
       act = oneField('one', 'The one thing', st === 'welcome' ? `Start ${n} min` : 'That’s the one') + (l.length ? `<div class="picks">${l.map(x => b('choose1', esc(cut(x.t.title, 60)), { x: x.t.id, cls: 'chip' })).join('')}</div>` : '') + links([['dump', 'Too much in my head'], ['dayoff1', 'Today’s a day off']]);
     } else {
-      const w = C.worked(d, t.id), gap = st === 'back', m = d.plan && d.plan.len && t.big && !w ? d.plan.len : n; key += t.id;
+      const w = C.worked(d, t.id), gap = st === 'back', m = (t.big && !w && +(d.plan || {}).len) || n; key += t.id;
       top = dateLine() + title(gap ? 'Good to see you' : t.title) + lead(gap ? `Nothing’s lost. “${short(t.title)}” is right here. ${firstLine(t, d)}` : firstLine(t, d));
-      const start = late() ? ghost('startthis', `Start ${m} minutes`, 'play', t.id) : goBtn(w ? `Carry on, ${m} min` : `Start ${m} minutes`, t.id, m), end = evening() ? b('finish', 'Finish the day', { cls: late() ? 'go main' : 'ghost', icon: 'moon' }) : '';
+      const start = late() ? b('startthis', `Start ${m} minutes`, { cls: 'ghost', icon: 'play', x: t.id, n: m }) : goBtn(w ? `Carry on, ${m} min` : `Start ${m} minutes`, t.id, m), end = evening() ? b('finish', 'Finish the day', { cls: late() ? 'go main' : 'ghost', icon: 'moon' }) : '';
       act = `<div class="do">${late() ? end + start : start + end}${gap ? ghost('shrink', 'Make it smaller') : ghost('stuck', 'I’m stuck', 'talk')}</div>${late() ? '' : lens()}${links([['swap', 'Something else'], ['tick', 'I already did it', t.id]])}`;
     }
     const el = $('#hero'), html = `<div class="in${key === heroKey || !settled ? '' : ' fresh'}"><div class="top">${top}</div><div class="act">${act}</div></div>`;
@@ -164,10 +164,10 @@
     const k = C.today(), d = C.day(), l = C.live(d).slice().sort((x, y) => (x.done ? 1 : 0) - (y.done ? 1 : 0) || (y.big ? 1 : 0) - (x.big ? 1 : 0) || C.byTime(x, y)), open = l.filter(t => !t.done), plan = open.reduce((n, t) => n + Math.max(5, t.mins - C.worked(d, t.id)), 0), left = C.setting('bed') - 60 - minute(), over = C.leftovers();
     const sub = d.closed ? 'Closed' : !open.length ? '' : plan > left + 20 && left > 30 ? `${C.dur(plan)} planned, about ${C.dur(Math.round(left / 15) * 15)} of day left` : `${C.dur(plan)} planned`;
     return `<header><h2>Today</h2><span class="dim">${esc(sub)}</span></header>
-      ${l.length ? `<ul class="tasks">${l.map(t => row(t, k)).join('')}</ul>` : `<p class="dim pad">${d.closed ? 'Everything’s put away.' + starLine() : d.off ? 'Day off. Nothing belongs here.' : 'Pick the one thing up there first. Smaller stuff can sit here beside it.'}</p>`}
+      ${l.length ? `<ul class="tasks">${l.map(t => row(t, k)).join('')}</ul>` : `<p class="dim pad">${d.closed ? 'Everything’s put away.' + starLine() : d.off ? 'Day off. Nothing belongs here.' : st === 'opening' ? 'Your list is on its way.' : 'Pick the one thing up there first. Smaller stuff can sit here beside it.'}</p>`}
       ${d.closed ? '' : `<form class="mix" data-f="add"><label class="vh" for="add">Add something small</label><input id="add" maxlength="200" placeholder="Add something small" autocomplete="off">${mic('add')}<button class="ib" aria-label="Add it">${icon('plus')}</button></form>`}
-      ${over.length && !d.off ? `<details id="left"><summary>${C.many(over.length, 'thing')} still open from before${icon('down')}</summary><ul class="place">${over.slice(0, 12).map(({ t, k: q }) => `<li><div class="pt"><b>${esc(t.title)}</b><span class="dim">${esc([C.dueText(t), 'from ' + C.near(q)].filter(Boolean).join(', '))}</span></div><div class="seg">${b('bring', 'Today', { x: t.id })}${b('tolater', 'Later', { x: t.id })}${b('tdrop', 'Let it go', { x: t.id })}</div></li>`).join('')}</ul></details>` : ''}
-      ${d.closed || d.off || st === 'won' || evening() ? '' : b('finish', 'Finish the day', { cls: 'soft wide', icon: 'moon' })}`;
+      ${over.length && !d.off ? (() => { const row = ({ t, k: q }) => `<li><div class="pt"><b>${esc(t.title)}</b><span class="dim">${esc([C.dueText(t), 'from ' + C.near(q)].filter(Boolean).join(', '))}</span></div><div class="seg">${b('bring', 'Today', { x: t.id })}${b('tolater', 'Later', { x: t.id })}${b('tdrop', 'Let it go', { x: t.id })}</div></li>`, more = over.slice(12); return `<details id="left"><summary>${C.many(over.length, 'thing')} still open from before${icon('down')}</summary><ul class="place">${over.slice(0, 12).map(row).join('')}</ul>${more.length ? `<details id="left-more"><summary>${C.many(more.length, 'more thing')}${icon('down')}</summary><ul class="place">${more.map(row).join('')}</ul></details>` : ''}</details>`; })() : ''}
+      ${d.closed || d.off || /^(won|opening)$/.test(st) || (evening() && st !== 'empty') ? '' : b('finish', 'Finish the day', { cls: 'soft wide', icon: 'moon' })}`;
   }
   function hello() {
     const t = C.pick(), s = t ? `“${short(t.title)}”` : '', w = C.worked(C.day());
@@ -202,17 +202,18 @@
     const l = C.ahead().slice(0, 10), offer = S.main.starter === 'offer' && l.length;
     return `<header><h2>Coming up</h2></header>${offer ? `<p class="note">These came from your notes on December 23, and the times are guesses. Change anything. ${b('gotit', 'Got it', { cls: 'link inl' })}</p>` : ''}
       ${l.length ? `<ol class="days">${l.map(k => { const d = S.days[k], t = C.pick(k), n = C.openOf(d).length - 1; return `<li><button type="button" data-a="day" data-x="${k}"><span class="dn">${esc(C.near(k, true))}</span><span class="dt"><b>${d.off && !t ? 'Day off' : esc(t ? t.title : 'All done')}</b><small>${esc(d.off && !t ? d.fun : [t && C.dueText(t), n > 0 ? C.many(n, 'more thing') : ''].filter(Boolean).join(', '))}</small></span>${icon('chev')}</button></li>`; }).join('')}</ol>` : '<p class="dim pad">Nothing set yet. When you finish the day, tomorrow’s one thing lands here.</p>'}
-      <label class="b soft day"><span>Plan another day</span><input type="date" id="planday" min="${C.today()}" data-plan="1" aria-label="Plan another day"></label>`;
+      <label class="b soft day"><span>Plan another day</span><input type="date" id="planday" data-plan="1" aria-label="Plan another day"></label>`;
   }
   function laterCard() {
     const l = S.main.parked, p = C.projectTasks(), loops = S.main.loops.filter(x => x && x.what);
-    return `<header><h2>Later</h2>${b('projects', 'Projects', { cls: 'link' })}</header>${l.length + p.length + loops.length ? `<ul class="later">${l.slice().reverse().slice(0, 30).map(x => `<li><span>${esc(x.text)}</span>${b('bring', 'Today', { x: x.id, cls: 'link' })}<button type="button" class="ib tiny" data-a="tdrop" data-x="${esc(x.id)}" aria-label="Let it go: ${esc(cut(x.text, 60))}">${icon('x')}</button></li>`).join('')}${p.slice(0, 30).map(({ t, p: q }) => `<li><span>${esc(t.title)} <small class="dim">${esc(q.name)}</small></span>${b('bring', 'Today', { x: t.id, cls: 'link' })}</li>`).join('')}${loops.map(x => `<li><span>${esc(x.what)}${x.when ? ` <small class="dim">${esc(x.when)}</small>` : ''}</span></li>`).join('')}</ul>` : '<p class="dim pad">Anything that pops up mid-task can wait here, out of your way.</p>'}
+    const own = l.slice().reverse().map(x => `<li><span>${esc(x.text)}</span>${b('bring', 'Today', { x: x.id, cls: 'link' })}<button type="button" class="ib tiny" data-a="tdrop" data-x="${esc(x.id)}" aria-label="Let it go: ${esc(cut(x.text, 60))}">${icon('x')}</button></li>`), theirs = p.map(({ t, p: q }) => `<li><span>${esc(t.title)} <small class="dim">${esc(q.name)}</small></span>${b('bring', 'Today', { x: t.id, cls: 'link' })}</li>`), more = own.slice(30).concat(theirs.slice(30));
+    return `<header><h2>Later</h2>${b('projects', 'Projects', { cls: 'link' })}</header>${l.length + p.length + loops.length ? `<ul class="later">${own.slice(0, 30).concat(theirs.slice(0, 30)).join('')}${loops.map(x => `<li><span>${esc(x.what)}${x.when ? ` <small class="dim">${esc(x.when)}</small>` : ''}</span></li>`).join('')}</ul>${more.length ? `<details id="later-more"><summary>${C.many(more.length, 'more thing')}${icon('down')}</summary><ul class="later">${more.join('')}</ul></details>` : ''}` : '<p class="dim pad">Anything that pops up mid-task can wait here, out of your way.</p>'}
       <form class="mix" data-f="parkit"><label class="vh" for="later-in">Something for later</label><input id="later-in" maxlength="500" placeholder="Something for later" autocomplete="off">${mic('later-in')}<button class="ib" aria-label="Add it">${icon('plus')}</button></form>`;
   }
   /** A session that never got saved, or trouble saving. One quiet line at a time. */
   function notice() {
     const T = S.main.stray || S.main.timer, tr = C.saver.trouble;
-    if (T && (T === S.main.stray || C.stale(T))) { const m = Math.max(1, Math.round(Math.min(C.elapsed(T), T.target || Infinity) / C.MIN)); return `<p><b>${C.dur(m)} on “${esc(short(T.title))}” from ${esc(C.near(T.day))} never got saved.</b> Did you do it?</p><div class="row">${b('oldyes', 'Yes, count it', { x: m, cls: 'go' })}${b('oldno', 'No', { cls: 'soft' })}</div>`; }
+    if (T && T.kind !== 'rest' && (T === S.main.stray || C.stale(T))) { const m = Math.max(1, Math.round(Math.min(C.elapsed(T), T.target || Infinity) / C.MIN)); return `<p><b>${C.dur(m)} on “${esc(short(T.title))}” from ${esc(C.near(T.day))} never got saved.</b> Did you do it?</p><div class="row">${b('oldyes', 'Yes, count it', { x: m, cls: 'go' })}${b('oldno', 'No', { cls: 'soft' })}</div>`; }
     if (tr === 'offline') return '<p>Not saved yet. I’ll keep trying, and nothing’s lost in the meantime.</p>';
     if (tr === 'full') return `<p>There’s no room to save. Keep a copy before you close this.</p><div class="row">${b(App.canSave ? 'backup' : 'copyall', 'Save a copy', { cls: 'soft' })}</div>`;
     if (tr === 'closed') return '<p>Your saved days can’t be reached right now. What you do stays in this browser and joins them later.</p>';
@@ -222,8 +223,8 @@
   // ================================================================ keeping the page true
   function refresh(ms) {
     if (showing) return;                                                       // a win or a sunset has the screen
-    if (!opened && C.saver.mode !== 'opening') { opened = true; ms = 2600; }
-    const was = st; st = where(); body.dataset.st = st; const focus = st === 'run' || st === 'rest', turned = was !== st;
+    if (!opened && C.saver.mode !== 'opening') { opened = true; upAt = C.now(); ms = 2600; }
+    const was = st; st = where(); if (noting && st !== 'run') thought(); body.dataset.st = st; const focus = st === 'run' || st === 'rest', turned = was !== st;
     hero();
     if (!focus) { put($('#today'), todayCard()); put($('#ray'), rayCard()); put($('#suns'), sunsCard()); put($('#ahead'), aheadCard()); put($('#later'), laterCard()); const n = notice(); $('#notice').hidden = !n; put($('#notice'), n); if (document.title !== 'Day winner') document.title = 'Day winner'; }
     tellBlocker(); root.classList.toggle('focus', focus); if (focus && turned) scrollTo(0, 0);
@@ -231,41 +232,57 @@
     if (scene) scene.set({ date: C.today(), home: st === 'opening' ? 0 : 1, ease: true, bow: st !== 'closed' && C.away(true) ? 1 : 0, own: st === 'closed' || st === 'off' ? stars() : [], night: st === 'closed' || (st === 'off' && evening()) ? 1 : 0, place: placeNow() });
     light(ms || (turned ? 1800 : 0));
   }
+  /** They were in the middle of parking something when they pressed something else, or the session ended. It goes where it was going. */
+  function thought() { const v = noted.trim(); noting = false; noted = ''; if (v) careful(v, () => { C.park(v); C.save(); refresh(); UI.toast(st === 'run' ? 'Parked. Back to it.' : 'Parked in Later.'); }); }
   const placeNow = () => { const p = DayScene.PLACES.find(x => x.id === S.main.set.place); return p && p.need <= C.suns().length ? p.id : 'lake'; };
+  /** Yesterday's morning pop-up would start yesterday's thing. Sheets.overnight and tick() see to the others. */
+  function bygone() { if (UI.sheet === 'morning') { UI.args.past = true; UI.close(true); } }
   function tick() {
     const T = S.main.timer, k = C.today(), m = Math.floor(C.now() / C.MIN);
-    if (k !== lastDay) { lastDay = k; night = ''; heroKey = ''; refresh(2000); }
+    if (k !== lastDay) { Sheets.overnight(lastDay); lastDay = k; night = ''; heroKey = ''; bygone(); refresh(2000); }
     if (scene && !showing) paint(scene.state.T);
-    if (T && !C.stale(T)) { clockFace(); if (T.run) { light(); const up = T.target && C.elapsed(T) >= T.target; if (UI.sheet === 'wait') { if (up) UI.close(true); else UI.draw(); } if (up && !UI.sheet) ring(T); } }
+    if (T && T.run > C.now() + 2 * C.MIN) T.run = C.now();                       // the computer's clock was set back: a session, and its lock, can't start in the future
+    if (T && !C.stale(T)) { clockFace(); if (T.run) { light(); const up = T.target && C.elapsed(T) >= T.target; if (UI.sheet === 'wait') { if (up) UI.close(true); else UI.draw(); } else if (UI.sheet === 'time') aged(); if (up && !UI.sheet) ring(T); } }
+    else if (/^(time|wait|rested)$/.test(UI.sheet) && !answering(T)) { if (T && UI.args.step === 'note') ACT.tstop(); else UI.close(true); }      // nobody came back to it: the page asks about it instead
     hail(); if (m !== lastMin) { lastMin = m; refresh(); nudge(); }
   }
+  /** They stopped the clock and are on the last question. Turning into tomorrow at four in the morning doesn't take that away, only three hours without a touch does. */
+  let touched = 0; const answering = T => !!T && !T.run && UI.sheet === 'time' && C.now() - Math.max(touched, T.segs.length ? T.segs[T.segs.length - 1][1] : 0) < 3 * C.HOUR;
+  for (const n of ['pointerdown', 'keydown', 'input']) document.addEventListener(n, () => { touched = C.now(); }, true);
   /** When a press really happened, even if a busy computer only gets round to it later. */
   const pressed = e => { const n = performance.now(), t = e.timeStamp; return t > 0 && t <= n && n - t < 5000 ? t : n; };
   /** Once what just changed is on the screen. Waits count from here, so a slow computer gets the same care. */
   const onceSeen = f => requestAnimationFrame(() => requestAnimationFrame(f));
-  let shield = 0;                                                            // a pop-up that opened by itself ignores a tap meant for what was under it
-  const cover = () => { shield = performance.now() + 1500; onceSeen(() => { shield = performance.now() + 450; }); };
+  let shield = 0, typedAt = -1e9, hush = 0;                               // a pop-up that opened by itself ignores a tap meant for what was under it
+  const cover = () => { if (performance.now() - typedAt < 5000) hush = performance.now() + 1500; shield = performance.now() + 1500; onceSeen(() => { shield = performance.now() + 450; }); };
   /** Time's up. If they came back long after the bell, the box asks before counting anything. */
   function ring(T) {
     const again = T.rung; T.rung = true; C.save(); if (!again || C.elapsed(T) - T.target < 20000) { Sound.time(); if (document.hidden) notify(T.kind === 'rest' ? 'Break’s over. Ready when you are.' : `That’s ${C.dur(T.target / C.MIN)} on “${short(T.title)}”.`); }
     UI.open(T.kind === 'rest' ? 'rested' : 'time'); cover(); UI.announce('Time’s up.');
   }
+  /** The bell's pop-up has been up for a while. Once it's long after the bell it turns into the question, and a press meant for the old button doesn't answer it. */
+  function aged() { const asks = () => !!$('#pane [data-a=tcount]'), was = asks(); UI.draw(); if (asks() !== was) cover(); }
+  /** In the middle of a press, or just after it. A pop-up that opens by itself waits, so the press lands on what they aimed at. */
+  let hand = 0, lifted = -1e9; const busy = () => { const n = performance.now(); return (hand && n - hand < 5000) || n - lifted < 400; };
+  document.addEventListener('pointerdown', () => { hand = performance.now(); }, true);
+  document.addEventListener('keydown', e => { if (!e.repeat && /^(Enter| )$/.test(e.key)) hand = performance.now(); }, true);
+  for (const n of ['pointerup', 'pointercancel', 'keyup']) document.addEventListener(n, () => { if (hand) { hand = 0; lifted = performance.now(); } }, true);
   /** At the end of the day the page asks once, on its own, and takes no for an answer. */
   function nudge() {
     const d = C.day(), n = d.nudged || 0, dueAgain = n && late() && C.minuteOf(n, C.today()) < C.setting('bed') - 25 && C.now() - n > 45 * C.MIN;
-    if (!opened || showing || UI.sheet || (S.main.timer && !C.stale(S.main.timer)) || document.hidden || d.closed || d.off || !evening() || (n && !dueAgain) || C.now() - wokeAt < 4500) return;
+    if (!opened || showing || UI.sheet || busy() || (S.main.timer && !C.stale(S.main.timer)) || document.hidden || d.closed || d.off || !evening() || (n && !dueAgain) || C.now() - wokeAt < 4500) return;
     if (!C.live(d).length && !C.level(d)) return;                              // nothing happened here today, so nothing to close
     const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) return;
-    UI.open('nudge'); cover();
+    UI.open('nudge', { k: C.today() }); cover();
   }
   /** The first time they open the page each day, their own line comes to meet them. Once, and never over something they're in the middle of. */
   let hailed = '';
   function hail() {
-    const k = C.today(), d = C.day(); if (hailed === k || !opened || !C.saver.sure || window.DAY_HUSH) return;
-    if (st === 'welcome' || d.greeted || d.closed || d.off || S.main.timer || C.level(d) || evening()) { hailed = k; return; }      // new here, or the day is already under way
-    if (showing || UI.sheet || document.hidden || minute() < 300 || C.now() - wokeAt < 1200) return;
+    const k = C.today(), d = C.day(), T = C.current(); if (hailed === k || !opened || !C.saver.sure || window.DAY_HUSH || (T && T.day !== k)) return;      // still up from last night: this morning's hello waits
+    if (st === 'welcome' || d.greeted || d.closed || d.off || T || C.level(d) || evening()) { hailed = k; return; }      // new here, or the day is already under way
+    if (showing || UI.sheet || busy() || document.hidden || minute() < 300 || C.now() - wokeAt < 1200 || !upAt || C.now() - upAt < 1200) return;      // a slow open still gets a moment on the page before the greeting
     const a = document.activeElement; if (a && /INPUT|TEXTAREA/.test(a.tagName) && a.value) return;
-    hailed = k; UI.open('morning', { ask: !Ray.me() }); cover();
+    hailed = k; UI.open('morning', { k, ask: !Ray.me() }); cover();
   }
   function notify(text) { try { if (desk && desk.notification) Promise.resolve(desk.notification.show({ body: text })).catch(() => {}); } catch (e) { /* only when installed */ } }
 
@@ -285,7 +302,7 @@
     if (!Array.isArray(n.tries) || !C.saver.sure) return; const ack = []; let fresh = 0;
     for (const x of n.tries.slice(0, 200)) {
       if (!x || typeof x.id !== 'string' || x.id.length > 60) continue; ack.push(x.id);
-      if (!/^[a-z0-9.-]{3,80}$/.test(x.site) || !(x.t > C.now() - 7 * C.DAY && x.t < C.now() + C.MIN)) continue;
+      if (typeof x.site !== 'string' || typeof x.t !== 'number' || !/^[a-z0-9.-]{3,80}$/.test(x.site) || !(x.t > C.now() - 7 * C.DAY && x.t < C.now() + C.MIN)) continue;
       const d = C.edit(C.ymd(new Date(x.t - S.main.set.roll * C.HOUR))), T = S.main.timer; if (d.logs.some(l => l.id === x.id)) continue;
       d.logs.push({ id: x.id, t: x.t, type: 'block', src: x.site, text: '', taskId: T ? T.taskId : '' }); fresh++;
     }
@@ -301,7 +318,7 @@
     showing = true; began = performance.now(); UI.close(true); body.classList.add('moment'); body.dataset.st = 'show'; root.classList.add('focus'); scrollTo(0, 0); layout(); stir();
     const cut_ = new Promise(r => { skip = r; }); await Promise.race([run(), cut_]); skip = null; showing = false; layout.k = ''; body.classList.remove('moment');
   }
-  const back = (before, ms) => { const f = C.undo(before); return { run: () => { f(); App.refresh(ms); } }; };
+  const back = (before, ms) => { const f = C.undo(before); return { run: () => { f(); App.refresh(ms); UI.draw(); } }; };
   async function win(before) {
     const undo = before && back(before, 1200); st = 'won'; Sound.win(); $('#shout').textContent = Ray.lineNow(); const to = evening() ? 1.36 : 1;
     await moment(async () => { if (!scene) return; scene.pulse(1); setTimeout(() => { if (scene) UI.sparks(...sunSpot(to)); }, 2100); await scene.go(to, App.still ? 0 : 3400, paint); await pause(App.still ? 0 : 1100); });
@@ -338,20 +355,21 @@
       if (!t) return UI.open('pick'); if (App.held()) return; const k = C.today(), f = C.find(t.id); C.aside(); if (S.main.timer) C.end();
       if (f && f.k !== k) C.move(t.id, k, { big: !C.bigOf(C.day(k)) });
       const d = C.edit(k); d.closed = null; d.now = t.big ? '' : t.id; const T = C.begin(t, mins || S.main.set.len); if (wall) T.wall = wall;
-      lensOpen = false; drift = null; noting = false; UI.close(true); Sound.start(); if (S.main.set.hum) Sound.hum(S.main.set.hum); C.save(true); refresh(900); UI.announce(`Started. ${C.dur(mins || S.main.set.len)}.`); const n = $('#h1'); if (n) { n.tabIndex = -1; n.focus({ preventScroll: true }); }
+      lensOpen = false; drift = null; noting = false; noted = ''; UI.close(true); Sound.start(); if (S.main.set.hum) Sound.hum(S.main.set.hum); C.save(true); refresh(900); UI.announce(`Started. ${C.dur(mins || S.main.set.len)}.`); const n = $('#h1'); if (n) { n.tabIndex = -1; n.focus({ preventScroll: true }); }
     },
     /** End the session without finishing the task. Any session counts as showing up. */
     stop(o) { const T = S.main.timer; if (T) App.moved(T, C.elapsed(T) >= (T.target || 0) * 0.6); const x = C.end(Object.assign({ status: 'partly' }, o)); Sound.hum(''); UI.close(true); C.edit().now = ''; C.save(true); refresh(1200); if (x) UI.toast(`${C.dur(x.mins)}. Today counts.`); opens(); },
     moved(T, yes) { if (T && T.wall) { Ray.helped(T.wall, yes, Math.round((T.target || 0) / C.MIN)); T.wall = ''; } },
     complete(id, o) {
-      const before = C.snapshot(), T = S.main.timer, k = C.today(), had2 = C.level(C.day(k)) === 2; let f = C.find(id);
+      const before = C.snapshot(), T = S.main.timer; let f = C.find(id); const k = T && T.taskId === id && f && f.k === T.day && C.current() === T ? T.day : C.today(), had2 = C.level(C.day(k)) === 2;      // finished at ten past four, it still belongs to the night it began
       const hard = T && T.taskId === id && C.locked() === 'hard' ? (T.target - C.elapsed(T)) / C.MIN : 0;      // a hard lock outlasts the task: the time that's left goes to the next one
       if (T && T.taskId === id) { C.end(Object.assign({ status: 'done' }, o)); Sound.hum(''); }
-      if (!f) { UI.close(true); C.save(true); return refresh(); }
+      const onward = () => { const q = C.pick(), t2 = C.begin(q, hard); t2.lock = 'hard'; if (q) { q.big || (C.edit().now = q.id); } else t2.title = 'Anything else that counts'; if (S.main.set.hum) Sound.hum(S.main.set.hum); }, until = hard ? `Locked until ${C.clock(C.now() + hard * C.MIN)}` : '';
+      if (!f) { if (hard) onward(); UI.close(true); C.save(true); refresh(); if (hard) UI.toast(until + '. You set it up this way.'); return; }
       if (f.k !== k) { C.move(id, k, { big: f.t.big && !C.bigOf(C.day(k)) }); f = C.find(id); }
-      f.t.done = C.now(); const d = C.edit(k); if (d.now === id) d.now = ''; if (hard) { const q = C.pick(), t2 = C.begin(q, hard); t2.lock = 'hard'; if (q) { q.big || (d.now = q.id); } else t2.title = 'Anything else that counts'; if (S.main.set.hum) Sound.hum(S.main.set.hum); } C.save(true);
+      f.t.done = C.now(); const d = C.edit(k); if (d.now === id) d.now = ''; if (hard) onward(); C.save(true);
       if (!had2 && C.level(d) === 2) return win(hard ? null : before);                          // the big moment once a day, not for every small thing after it
-      Sound.done(); refresh(1400); UI.draw(); UI.toast(['Done.', hard ? `Locked until ${C.clock(C.now() + hard * C.MIN)}, so here’s the next one.` : Ray.lineNow()].filter(Boolean).join(' '), hard ? null : back(before)); opens();
+      Sound.done(); refresh(1400); UI.draw(); UI.toast(['Done.', hard ? until + ', so here’s the next one.' : Ray.lineNow()].filter(Boolean).join(' '), hard ? null : back(before)); opens();
     },
     rest(mins) { if (App.held()) return; C.aside(); if (S.main.timer) { App.moved(S.main.timer, false); C.end(); } Sound.hum(''); C.begin(null, mins, 'rest'); C.save(true); refresh(1500); },
     postpone(t) { if (App.held()) return; const before = C.snapshot(), to = C.nextOpen(); C.aside(); if (S.main.timer) C.end(); C.move(t.id, to, { big: t.big && !C.bigOf(C.day(to)) }); C.save(true); refresh(); UI.toast(`Moved to ${C.near(to)}.`, back(before)); },
@@ -389,8 +407,8 @@
     /** The reminder that's in their calendar for 'morn' or 'eve', or null. */
     inCal(k) { const c = (S.main.set.cal || {})[k]; return c && c.at ? c : null; },
     reminder(eve, at) {
-      const p = n => String(n).padStart(2, '0'), t = C.hm(at) == null ? 450 : C.hm(at), day = C.plus(C.today(), 1).replace(/-/g, ''), u = new Date(C.now()).toISOString().replace(/[-:]|\.\d+/g, ''), z = s => s.replace(/[\\;,]/g, '\\$&');
-      const [what, body_] = REMIND[eve ? 'eve' : 'morn'];
+      const p = n => String(n).padStart(2, '0'), t = C.hm(at) == null ? 450 : C.hm(at), d = new Date(C.now()), u = new Date(C.now()).toISOString().replace(/[-:]|\.\d+/g, ''), z = s => s.replace(/[\\;,]/g, '\\$&');
+      d.setHours(0, t, 0, 0); if (d <= C.now()) d.setDate(d.getDate() + 1); const day = C.ymd(d).replace(/-/g, ''), [what, body_] = REMIND[eve ? 'eve' : 'morn'];      // the next time that hour comes round, like the calendar above
       App.saveFile('day-winner-reminder.ics', ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Day winner//EN', 'BEGIN:VEVENT', `UID:${C.uid()}@daywinner`, `DTSTAMP:${u}`, `DTSTART:${day}T${p(Math.floor(t / 60) % 24)}${p(t % 60)}00`, 'DURATION:PT10M', 'RRULE:FREQ=DAILY', `SUMMARY:${z(what)}`, `DESCRIPTION:${z(body_)}\\n${LINK}`, `URL:${LINK}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${z(what)}`, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n'));
     },
     /** Little pictures of the places. Ones that aren't open yet are still in the dark. */
@@ -402,7 +420,7 @@
     async card() {
       const k = C.today(), n = C.suns().length, lv = C.level(C.day()), W = 1080, H = 1350, name = sky().name, place = DayScene.PLACES.find(p => p.id === placeNow()).name;
       try {
-        await Promise.all(['700 96px "National Park"', '500 40px "National Park"'].map(f => document.fonts.load(f)));
+        await Promise.all(['700 96px "National Park"', '500 40px "National Park"'].map(f => document.fonts.load(f).catch(() => {})));      // no font, still a picture
         const c = scene ? await scene.snap({ date: k, place: placeNow(), T: lv === 2 ? 0.66 : 0.47, horizon: 0.36, sunAt: 0.62, cabin: 0.26, moonAt: 0.85, calm: 2, lift: 1 }, W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H }), g = c.getContext('2d');
         let q = g.createLinearGradient(0, 0, 0, 460); q.addColorStop(0, 'rgba(4,20,28,.62)'); q.addColorStop(1, 'rgba(4,20,28,0)'); g.fillStyle = q; g.fillRect(0, 0, W, 460);
         q = g.createLinearGradient(0, H - 330, 0, H); q.addColorStop(0, 'rgba(4,20,28,0)'); q.addColorStop(1, 'rgba(4,20,28,.72)'); g.fillStyle = q; g.fillRect(0, H - 330, W, 330);
@@ -436,8 +454,8 @@
     tick: el => App.complete(el.dataset.x), did: () => { const T = S.main.timer; if (T && C.now() - T.t0 > 1000) App.complete(T.taskId); },      // a tap in the first second was meant for Start
     untick: el => { const f = C.find(el.dataset.x); if (!f) return; f.t.done = null; const d = C.day(f.k); if (d.result === 'won') d.result = ''; C.save(); refresh(1200); UI.draw(); },
     lock: el => { S.main.set.lock = el.dataset.x; C.save(); refresh(); layout(); }, quit: () => { App.held(); },
-    stepdone: () => { const T = C.current(), f = T && C.find(T.taskId), x = f && f.t.subs.find(q => !q.done); if (!x) return; x.done = C.now(); C.stepped(f.t); Sound.done(); C.save(); refresh(); UI.toast('Step done.', { run: () => { x.done = null; C.save(); refresh(); } }); },
-    pause: () => { if (App.held()) return; C.hold(); C.save(); Sound.hum(''); refresh(); }, carry: () => { C.resume(); C.save(); Sound.start(); if (S.main.set.hum) Sound.hum(S.main.set.hum); refresh(); },
+    stepdone: () => { const T = C.current(), f = T && C.find(T.taskId), x = f && f.t.subs.find(q => !q.done), before = C.snapshot(); if (!x) return; x.done = C.now(); C.stepped(f.t); Sound.done(); C.save(); refresh(); UI.toast('Step done.', back(before)); },
+    pause: () => { if (App.held()) return; C.hold(); C.save(); Sound.hum(''); refresh(); }, carry: () => { const T = S.main.timer; if (T) delete T.asked; C.resume(); C.save(); Sound.start(); if (S.main.set.hum) Sound.hum(S.main.set.hum); refresh(); },
     halt: () => { const T = S.main.timer; if (!T || App.held()) return; C.hold(); if (C.elapsed(T) < 60000) return App.stop(); UI.open('time', { step: 'note' }); },
     drift: () => { const T = S.main.timer; if (!T) return; drift = C.uid(); C.edit(T.day).logs.push({ id: drift, t: C.now(), type: 'drift', src: '', text: '', taskId: T.taskId }); C.save(); refresh(); },
     src: el => { const T = S.main.timer, l = T && C.day(T.day).logs.find(x => x.id === drift), v = el.dataset.x; if (l && v) l.src = v; drift = null; C.save(); refresh(); UI.toast(v === 'Phone' ? 'Another room for the phone. Back to it.' : 'Noted. Back to it.'); },
@@ -446,24 +464,28 @@
     choose1: el => { C.setBig(el.dataset.x, C.today()); C.save(); refresh(); }, dayoff1: () => { C.edit().off = true; C.save(); refresh(1800); UI.toast('Day off. Enjoy it.', { run: () => { C.edit().off = false; C.save(); refresh(); } }); },
     bring: el => { const before = C.snapshot(); C.move(el.dataset.x, C.today(), { big: !C.bigOf(C.day()) }); C.save(); refresh(); UI.toast('On today.', back(before)); }, tolater: el => App.send(el.dataset.x, 'later'),
     dumplater: () => UI.open('dump', { k: C.nextOpen() }), reopen: () => { const d = C.edit(); d.closed = null; d.result = ''; d.nudged = C.now(); C.save(); refresh(2000); },
-    restof: el => { const [id, v] = el.dataset.x.split('|'), f = C.find(id); if (!f) return; const t = f.t; t.sorted = 1; if (v === 'next') C.add(t.whole, C.nextOpen(), { big: !C.bigOf(C.day(C.nextOpen())), due: t.due, finish: t.finish, mins: 45 }); else if (v === 'later') C.park(t.whole); C.save(); heroKey = ''; refresh(); if (v !== 'done') UI.toast(v === 'next' ? `The rest is on ${C.near(C.nextOpen())}.` : 'The rest is in Later.'); },
-    oldyes: el => { const before = C.snapshot(), T = S.main.stray || S.main.timer; App.moved(T, true); C.end({ of: T, status: 'partly', count: +el.dataset.x }); S.main.stray = null; C.save(true); refresh(); UI.toast('Counted.', back(before)); opens(); }, oldno: () => { const before = C.snapshot(); if (S.main.stray) S.main.stray = null; else S.main.timer = null; C.save(true); refresh(); UI.toast('Left out.', back(before)); },
+    restof: el => { const [id, v] = el.dataset.x.split('|'), f = C.find(id); if (!f) return; if (v === 'done') f.t.sorted = 1; else C.move(id + C.REST, v === 'next' ? C.nextOpen() : 'later'); C.save(); heroKey = ''; refresh(); if (v !== 'done') UI.toast(v === 'next' ? `The rest is on ${C.near(C.nextOpen())}.` : 'The rest is in Later.'); },
+    oldyes: el => { const before = C.snapshot(), T = S.main.stray || S.main.timer; App.moved(T, true); C.end({ of: T, status: 'partly', count: +el.dataset.x }); C.asked(); C.save(true); refresh(); UI.toast('Counted.', back(before)); opens(); }, oldno: () => { const before = C.snapshot(); if (S.main.stray) C.asked(); else S.main.timer = null; C.save(true); refresh(); UI.toast('Left out.', back(before)); },
     gotit: () => { S.main.starter = 'kept'; C.save(); refresh(); },
     goodnight: async () => { if (Voice.talking) return Voice.hush(); night = 'One second.'; hero(); layout(); App.thinking(true); const text = await Ray.goodnight({ onText: s => { night = s; const n = $('.said'); if (n) n.textContent = s; } }).catch(() => Ray.goodnightPlain()); App.thinking(false); night = text; hero(); layout(); Voice.say(text); },
     install: async () => { try { if (App.install === 'installed') await desk.install.open?.(); else { await desk.install.request(); App.install = await desk.install.state(); UI.draw(); } } catch (e) { /* they said no */ } },
     putback: () => { const before = C.snapshot(), a = UI.args; try { C.bringBack(a.data); C.save(true); UI.close(); had = null; heroKey = ''; refresh(1500); had = C.suns().length; UI.toast('Your days are back.', back(before)); } catch (e) { UI.toast('That file couldn’t be read.'); } },
   });
-  /** Words that sound like danger get the safe screen first. If it was only a task, it carries on from there. */
-  const careful = (v, go) => (Ray.danger(v) ? UI.open('safe', { back: go }) : go());
   Object.assign(FORM, {
     one: f => { const v = f.querySelector('input').value.trim(); if (!v) { f.querySelector('input').focus(); return; } careful(v, () => { const t = C.add(v, C.today(), { big: true, mins: 45 }); if (st === 'welcome') App.start(t); else { C.save(); refresh(); } }); },
     add: f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return i.focus(); careful(v, () => { const n = $('#add'); if (n) n.value = ''; C.add(v, C.today(), C.bigOf(C.day()) ? { mins: 15, type: 'prep' } : { big: true, mins: 45 }); C.save(); refresh(); }); },
-    park: f => { const v = f.querySelector('input').value.trim(); noting = false; if (v) careful(v, () => { C.park(v); C.save(); UI.toast('Parked. Back to it.'); }); refresh(); hero(); },
+    park: f => { const v = f.querySelector('input').value.trim(); noting = false; noted = ''; if (v) careful(v, () => { C.park(v); C.save(); UI.toast('Parked. Back to it.'); }); refresh(); hero(); },
     parkit: f => { const i = f.querySelector('input'), v = i.value.trim(); if (!v) return i.focus(); careful(v, () => { const n = $('#later-in'); if (n) n.value = ''; C.park(v); C.save(); refresh(); }); },
   });
   UI.SHEETS.copy = a => ({ cls: 'mid', title: 'Copy this', body: `<div class="mix"><textarea rows="8" readonly data-focus aria-label="Text to copy">${esc(a.text)}</textarea></div>`, after: x => { const n = $('textarea', x); if (n) { n.focus(); n.select(); } } });
   UI.SHEETS.putback = a => ({ cls: 'mid', title: 'Bring these days back?', body: `<p class="big">${C.many(a.n, 'day')} from ${esc(a.from)}.</p><p class="dim">Days in the file replace the same days here. Everything else stays.</p>`, foot: b('putback', 'Bring them back', { cls: 'go' }) + b('close', 'Leave it', { cls: 'soft' }) });
 
+  /** A press by keyboard that redrew its own button leaves focus on nothing. It goes to the same thing in its new place, or the button's other half, or the heading over it. */
+  const HALF = { pause: 'carry', carry: 'pause', drift: 'src', src: 'drift' };
+  function land(home, was) {
+    const x = was.dataset.x, n = (x && $$('[data-x]', home).find(q => q.dataset.x === x)) || $(`[data-a="${HALF[was.dataset.a]}"]`, home) || $('h1, h2', home);
+    if (n) { if (n.tagName !== 'BUTTON') n.tabIndex = -1; n.focus({ preventScroll: true }); }
+  }
   let press = null, tap = null;
   /** Two quick taps in one place are one tap. A button that only just appeared under the finger waits until it has been seen, and until the tapping stops. */
   function again(el, e, at) {
@@ -483,29 +505,33 @@
       const a = from.el, same = n => n.dataset.a === a.dataset.a && (n.dataset.x || '') === (a.dataset.x || '') && n.offsetParent;
       const now = document.contains(a) ? a : a.dataset.a ? Array.from(document.querySelectorAll('[data-a]')).find(same) : null; if (now && !again(now, e, at)) now.click(); return;
     }
-    const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; Sound.wake(); App.act(el.dataset.a, el, e);
-    if (el.dataset.a !== 'stuck' && st === 'run' && noting && el.dataset.a !== 'note' && el.dataset.a !== 'mic') { noting = false; hero(); }
+    const el = e.target.closest('[data-a]'); if (!el || el.disabled) return; const home = e.detail ? null : el.closest('#hero, .card'); Sound.wake(); App.act(el.dataset.a, el, e);
+    if (el.dataset.a !== 'stuck' && st === 'run' && noting && el.dataset.a !== 'note' && el.dataset.a !== 'mic' && !el.closest('#sheet')) { thought(); hero(); }
+    if (home && document.activeElement === body && !document.contains(el)) land(home, el);
   });
   document.addEventListener('submit', e => { e.preventDefault(); const f = FORM[e.target.dataset.f]; if (f) { Sound.wake(); if (Voice.hearing) Voice.done(); f(e.target, e); } });
   document.addEventListener('keydown', e => {
+    const at = pressed(e), field = /INPUT|TEXTAREA/.test(e.target.tagName); if (field) typedAt = at;
+    if (at < hush) { hush = at + 700; if (!field && /^(Enter| )$/.test(e.key)) return e.preventDefault(); }      // still typing when a pop-up opened by itself: the space bar isn't an answer to it
     if (e.repeat && e.key === 'Enter' && e.target.closest('button,[data-a]')) return e.preventDefault();      // holding Enter is one press
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.target.id === 'say') { e.preventDefault(); e.target.form.requestSubmit(); }
-    if (e.key === 'Escape' && noting) { noting = false; hero(); }
+    if (e.key === 'Escape' && noting) { noting = false; noted = ''; hero(); }
     if (skip && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); skip(); }
   });
   function bind(e) {
-    const el = e.target, D = el.dataset; if (!D) return; const v = el.type === 'checkbox' ? el.checked : el.value;
+    const el = e.target, D = el.dataset; if (!D) return; if (el.id === 'parkit') noted = el.value; const v = el.type === 'checkbox' ? el.checked : el.value;
+    if (e.type === 'change' && (D.t || D.s || D.d || D.p) && /^text/.test(el.type) && UI.sheet !== 'safe') { let ok = false; careful(v, () => { ok = true; }); if (!ok) return cover(); }      // these save as they're typed, so danger words are looked for once they move on
     if (D.m && UI.args) { UI.args[D.m] = v; if (D.m === 'other') { const on = !!v.trim(), flip = on !== !!UI.args.typed; UI.args.typed = on; if (on) UI.args.pick = ''; if (flip || e.type === 'change') { UI.args.first = null; UI.draw(); } } return; }
     if (D.t && UI.args) {
       const f = C.find(UI.args.id); if (!f) return; const t = f.t;
-      if (D.t === 'move') { if (e.type === 'change' && C.isDate(v)) App.send(t.id, v); return; }
+      if (D.t === 'move') { if (e.type === 'change' && C.isDate(v) && +v.slice(0, 4) >= 1000) App.send(t.id, v); return; }      // typed on a keyboard, 2027 passes through the year 2 first; a finished past day is a real move
       if (D.t === 'dueday') { if (e.type !== 'change') return; t.due = C.isDate(v) ? v + 'T' + ((t.due || '').slice(11) || '23:59') : ''; } else if (D.t === 'title') { if (v.trim()) t.title = v.replace(/\s*\n\s*/g, ' '); } else t[D.t] = v;
       return C.save();
     }
-    if (D.p && UI.args) { const p = S.main.projects.find(x => x.id === UI.args.id); if (p && v.trim()) { p[D.p] = v.trim(); C.save(); if (e.type === 'change') refresh(); } return; }
+    if (D.p && UI.args) { const p = S.main.projects.find(x => x.id === UI.args.id); if (p && v.trim()) { C.rename(p, v.trim()); const h = $('#sheet-h'); if (h) h.textContent = p.name; C.save(); if (e.type === 'change') refresh(); } return; }
     if (D.d && UI.args) { C.edit(UI.args.k)[D.d] = v; return C.save(); }
-    if (D.plan) { if (e.type === 'change' && C.isDate(v)) { el.value = ''; UI.open('day', { k: v }); } return; }
-    if (D.file) { if (e.type === 'change' && el.files[0]) readFile(el.files[0]); return; }
+    if (D.plan) { if (e.type === 'change' && C.isDate(v) && +v.slice(0, 4) >= 1000) { el.value = ''; UI.open('day', { k: v }); } return; }
+    if (D.file) { const file = el.files[0]; if (e.type === 'change' && file) { el.value = ''; readFile(file); } return; }      // emptied, so the same file can be picked again once it's fixed
     if (D.s) {
       const s = S.main.set; if (D.s === 'block') { if (C.locked()) { UI.fresh($('#pane')); UI.draw(); return UI.toast('The list is locked until this session ends.'); } s.block = v; C.save(); return tellBlocker(); }
       if (D.s === 'dark') s.theme = v ? 'dark' : ''; else if (/^(wake|wind|bed)$/.test(D.s)) { if (!v) return; s[D.s] = v; } else s[D.s] = v; if (D.s === 'why') s.line = s.line && v ? v : s.line;
@@ -536,7 +562,8 @@
       scene = DayScene.create($('#scene'), { fps: 30 }); scene.set({ date: C.today(), T: Math.min(0.14, aim()), home: 0, still: App.still, fade: 0 }); layout(); scene.start(); refresh(App.still ? 0 : 1800);
       scene.ready.then(() => { root.classList.add('seen'); setTimeout(() => { seen = true; if (scene) paint(scene.state.T); }, App.still ? 0 : 450); });
     } catch (e) { console.warn('Day winner scene: ' + (e && e.message)); scene = null; paint(aim()); } }, 0));
-    C.onChange(why => { if (why === 'mine') return; if (why === 'theirs') joinUp(); if (scene && scene.state.still !== App.still) scene.set({ still: App.still }); Sound.set(S.main.set.sound); refresh(); if (UI.sheet && why === 'theirs') UI.draw(); });
+    C.onChange(why => { if (why === 'mine') return; if (why === 'theirs') { joinUp(); const T = S.main.timer; if (/^(time|wait|rested)$/.test(UI.sheet) && !(T && (UI.sheet === 'wait' ? T.quit : T.rung || !T.run))) UI.close(true); if (UI.sheet === 'morning' && C.current()) UI.close(true); }      // another device answered it already
+      if (scene && scene.state.still !== App.still) scene.set({ still: App.still }); Sound.set(S.main.set.sound); refresh(); if (UI.sheet && why === 'theirs' && !/^(date|time)$/.test((document.activeElement || {}).type)) UI.draw(); });      // drawing it again would send them back to the start of a date they're halfway through
     setInterval(tick, 1000);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layout());
     // how fast this machine draws decides how sharp the picture is
@@ -547,7 +574,7 @@
       Promise.resolve(use.call(window.claude, 'mcp')).then(m => { cal = m; if (m) UI.draw(); }).catch(() => {});
       Promise.resolve(use.call(window.claude, 'desktop')).then(async d => { desk = d; if (d && d.install) { App.install = await d.install.state(); UI.draw(); } }).catch(() => {});
     }
-    await C.open(); joinUp(); Sound.set(S.main.set.sound); had = C.suns().length; refresh(); if (data && data.y) scrollTo(0, data.y); setTimeout(() => { settled = true; }, 600);
+    await C.open(); joinUp(); Sound.set(S.main.set.sound); had = C.suns().length; refresh(); setTimeout(hail, Math.max(0, 1210 - (C.now() - wokeAt), 1210 - (C.now() - (upAt || C.now())))); if (data && data.y) scrollTo(0, data.y); setTimeout(() => { settled = true; }, 600);
     setTimeout(() => { if (scene) App.pics(); }, 4200);
   }
   const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => ({ y: scrollY }));

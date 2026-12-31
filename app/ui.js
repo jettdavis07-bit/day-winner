@@ -30,20 +30,23 @@
   const icon = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 
   // ---------------------------------------------------------------- drawing
-  const drawn = new WeakMap();
+  const drawn = new WeakMap(), owes = new WeakSet(); let swapping = false;
+  // taking a box away while someone types in it makes the browser say they've moved on. They haven't: the new box says so when they do
+  window.addEventListener('change', e => { if (swapping) e.stopImmediatePropagation(); else owes.delete(e.target); }, true);
+  window.addEventListener('blur', e => { const i = e.target; if (!swapping && owes.has(i)) { owes.delete(i); i.dispatchEvent(new Event('change', { bubbles: true })); } }, true);
   /** Rewrite part of the page only if it changed. Half-typed words, focus and open drawers survive it. */
   function put(el, html) {
     if (!el || drawn.get(el) === html) return false;
     const a = document.activeElement, inside = a && a !== el && el.contains(a);
     const mark = inside ? (a.id ? '#' + CSS.escape(a.id) : a.dataset && a.dataset.a ? `[data-a="${CSS.escape(a.dataset.a)}"]${a.dataset.x ? `[data-x="${CSS.escape(a.dataset.x)}"]` : ''}` : '') : '';
-    const sel = inside && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null, typed = {}, wide = {}, top = el.scrollTop;
-    $$('input,textarea', el).forEach(i => { if (i.id && i.type !== 'checkbox' && i.type !== 'radio' && i.value !== i.defaultValue) typed[i.id] = [i.value, i.defaultValue]; });
+    const sel = inside && a.selectionStart != null ? [a.selectionStart, a.selectionEnd] : null, typed = {}, wide = {}, top = el.scrollTop, deep = inside ? a.scrollTop : 0, mid = inside && /^text/.test(a.type) && (owes.has(a) || a.value !== a.defaultValue);
+    $$('input,textarea', el).forEach(i => { if (i.id && i.type !== 'checkbox' && i.type !== 'radio' && i.type !== 'file' && i.value !== i.defaultValue) typed[i.id] = [i.value, i.defaultValue]; });
     $$('details[id]', el).forEach(d => { wide[d.id] = d.open; });
-    el.innerHTML = html; drawn.set(el, html);
+    swapping = true; try { el.innerHTML = html; } finally { swapping = false; } drawn.set(el, html);
     for (const id in typed) { const i = document.getElementById(id); if (i && i.defaultValue === typed[id][1]) i.value = typed[id][0]; }
     for (const id in wide) { const d = document.getElementById(id); if (d) d.open = wide[id]; }
     if (mark) { const b = $(mark, el) || (box && box.contains(el) ? $('#sheet-h', el) : null); if (b) {      // the thing they were on is gone: land on the pop-up's title
-      b.focus({ preventScroll: true }); if (sel && b.setSelectionRange) try { b.setSelectionRange(sel[0], sel[1]); } catch (e) { /* not a text field */ } } }
+      b.focus({ preventScroll: true }); if (mid && b.id === a.id) owes.add(b); if (sel && b.setSelectionRange) try { b.setSelectionRange(sel[0], sel[1]); } catch (e) { /* not a text field */ } b.scrollTop = deep; } }
     el.scrollTop = top; return true;
   }
   const fresh = el => drawn.delete(el);
@@ -66,7 +69,7 @@
   function draw() {
     if (!cur) return; const s = SHEETS[cur.name](cur.args) || {}, was = $('.bd', pane), step = s.step || ''; cur.top = cur.step === step && was ? was.scrollTop : 0; cur.step = step; cur.end = !!s.end; box.className = 'sheet ' + (s.cls || ''); box.dataset.name = cur.name; cur.lock = !!s.lock; if (s.gone) cur.gone = s.gone;
     box.setAttribute('aria-labelledby', 'sheet-h');
-    const moved = put(pane, `<header class="hd">${s.lead || ''}<h2 id="sheet-h" tabindex="-1">${s.title}</h2>${s.tools || ''}${s.lock ? '' : `<button type="button" class="ib" data-a="close" aria-label="Close">${icon('x')}</button>`}</header><div class="bd">${s.body || ''}</div>${s.foot ? `<footer class="ft">${s.foot}</footer>` : ''}`);
+    const moved = put(pane, `<header class="hd" role="none">${s.lead || ''}<h2 id="sheet-h" tabindex="-1">${s.title}</h2>${s.tools || ''}${s.lock ? '' : `<button type="button" class="ib" data-a="close" aria-label="Close">${icon('x')}</button>`}</header><div class="bd">${s.body || ''}</div>${s.foot ? `<footer class="ft" role="none">${s.foot}</footer>` : ''}`);
     for (const t of pane.querySelectorAll('textarea')) for (const k of ['data-gramm', 'data-gramm_editor', 'data-enable-grammarly']) t.setAttribute(k, 'false');      // its badge covers the microphone and the send button
     if (moved) place(); if (s.after) s.after(box);
   }

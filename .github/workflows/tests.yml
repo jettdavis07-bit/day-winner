@@ -8,9 +8,14 @@ concurrency:      # a newer push replaces the run before it
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  linux:
+  shard:
+    name: linux shard ${{ matrix.shard }}
     runs-on: ubuntu-latest      # comes with Chrome
-    timeout-minutes: 45
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -18,9 +23,30 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.13'
-      - name: Run every test
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/google-chrome
+            ~/.cache/chromium
+            ~/.cache/ms-playwright
+          key: ${{ runner.os }}-test-deps-${{ hashFiles('.github/workflows/tests.yml', 'dev/all.sh') }}
+          restore-keys: |
+            ${{ runner.os }}-test-deps-
+      - name: Run this shard
         run: |
           python dev/harness.py --example
           python dev/edge.py &
           curl --silent --show-error --fail --retry 30 --retry-delay 1 --retry-connrefused http://127.0.0.1:9377/json/version
-          JOBS=2 sh dev/all.sh      # its small machine falls behind with three
+          SHARD=${{ matrix.shard }}/5 JOBS=2 sh dev/all.sh      # its small machine falls behind with three
+  linux:
+    name: linux
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require every shard
+        run: |
+          echo "linux shards: ${{ needs.shard.result }}"
+          test "${{ needs.shard.result }}" = "success"
