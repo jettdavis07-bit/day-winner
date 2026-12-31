@@ -38,12 +38,16 @@ with Browser() as b:
         p = b.page(1024, 768); p.open('data=lived&now=2026-12-26T08:10', settle=.6); p.js('for (let i = 1; i <= 14; i++) Core.add("Older thing " + i, "2026-12-01", {mins: 15}); Core.save(); App.refresh()'); p.wait(.3); p.js('document.querySelector("#left").open = true'); n = p.js('document.querySelectorAll("#left > ul.place > li").length'); more = p.js('document.querySelector("#left-more") && document.querySelectorAll("#left-more li").length'); c.ok(n == 12 and more >= 2, 'more than twelve leftovers stay reachable', [p.js('Core.leftovers().length'), n, more]); p.close()
     if part == 'd':      # 6. a press that began before the greeting still counts
         for w, h, m in ((390, 844, True), (1280, 800, False)):
-            for early in (0, 60, 120):
-                p = b.page(w, h, mobile=m); p.js('0'); p.do('Page.navigate', url='about:blank'); p.open('data=lived&now=2026-12-26T08:10&greet=1'); p.wait(until='document.querySelector("#hero .b.main") && Core.saver.sure && UI.sheet !== "morning"', timeout=8); r = p.box('#hero .b.main'); x, y = r['x'], r['y']
-                born = p.js('performance.now()'); p.js('new Promise(r => setTimeout(r, Math.max(0, %d - (performance.now() - %d))))' % (1150 - early, born))
+            LOOK = 'data=lived&now=2026-12-26T08:10&greet=1'; p = b.page(w, h, mobile=m); p.open(LOOK); comes = p.js('await new Promise(r => { const f = () => UI.sheet === "morning" ? r(performance.now()) : requestAnimationFrame(f); f(); })'); p.close()      # when the greeting arrives on this computer, if nobody touches anything
+            for early in (60, 200, 350):
+                for more in (0, 250, 500):      # on a busy computer it can beat the press. Then there's nothing to test, so try again a little sooner
+                    p = b.page(w, h, mobile=m); p.open(LOOK); p.wait(until='document.querySelector("#hero .b.main") && Core.saver.sure', timeout=8); r = p.box('#hero .b.main'); x, y = r['x'], r['y']; p.js('await new Promise(r => setTimeout(r, Math.max(0, %d - performance.now())))' % (comes - early - more))
+                    if p.js('UI.sheet') == '': break
+                    p.close()
+                else: c.ok(False, '%d wide: the greeting came before every press' % w); continue
                 if m: p.do('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x, 'y': y}]); p.wait(.4); p.do('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
                 else: p.do('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y); p.do('Input.dispatchMouseEvent', type='mousePressed', x=x, y=y, button='left', clickCount=1); p.wait(.4); p.do('Input.dispatchMouseEvent', type='mouseReleased', x=x, y=y, button='left', clickCount=1)
-                p.wait(.6); s, sh = p.js('document.body.dataset.st'), p.js('UI.sheet'); c.ok(s == 'run' , '%d wide, pressing as it arrives (%d)' % (w, early), [s, sh, round(born)]); c.page(p); p.close()
+                p.wait(.6); s, sh = p.js('document.body.dataset.st'), p.js('UI.sheet'); c.ok(s == 'run', '%d wide, pressing %d ms before the greeting' % (w, early), [s, sh, round(comes)]); c.page(p); p.close()
     if part == 'e':      # 7. closing yesterday's pop-up isn't an answer for today, and 9. small things
         p = b.page(1024, 768); p.open('data=lived&now=2026-12-26T08:10&greet=1'); p.wait(until='UI.sheet === "morning"', timeout=8); p.js('SKIP(new Date("2026-12-27T07:30").getTime() - DAY_CLOCK()); UI.close(true)'); p.wait(.2); c.ok(not p.js('(Core.S.days["2026-12-27"] || {}).greeted'), 'closing yesterday’s greeting doesn’t use up today’s'); p.wait(until='UI.sheet === "morning"', timeout=6); c.ok(True, 'and today’s comes'); c.page(p); p.close()
         p = b.page(1024, 768); p.open('data=lived&now=2026-12-27T03:57&greet=1', settle=.6); p.js('App.start(Core.pick(), 15)'); p.wait(.3); p.later('2026-12-27T04:05'); p.wait(1.5); p.js('App.stop()'); p.wait(.4); p.later('2026-12-27T07:30'); p.wait(2.6); c.ok(p.js('UI.sheet') == 'morning', 'a session over 4 am doesn’t cost them the greeting', [p.js('UI.sheet'), p.js('Core.day().greeted'), p.js('Core.level(Core.day())')]); c.page(p); p.close()

@@ -82,27 +82,29 @@
       out.set.len = Math.min(180, Math.max(1, +out.set.len || 5));
       if (!isObj(out.run)) out.run = base.run;
       for (const k of ['timer', 'stray']) if (out[k] && !(isObj(out[k]) && Array.isArray(out[k].segs))) out[k] = null;
-      out.strays = out.strays.filter(x => isObj(x) && Array.isArray(x.segs));
+      out.strays = out.strays.filter(x => isObj(x) && Array.isArray(x.segs)); inLine(out);
       out.projects = out.projects.filter(isObj).map(p => Object.assign({ id: uid(), name: '', archived: false }, p, { tasks: (Array.isArray(p.tasks) ? p.tasks : []).filter(isObj).map(fillTask) }));
-      out.parked = out.parked.filter(isObj).map((p, i) => (typeof p.text === 'string' && p.id ? p : Object.assign({}, p, { text: text(p.text), id: p.id || 'x' + i + text(p.text).slice(0, 24) })));
+      out.parked = out.parked.filter(isObj).map((p, i) => (typeof p.text === 'string' && p.id ? p : Object.assign({}, p, { text: text(p.text), id: p.id || 'x' + i + text(p.text).slice(0, 24) }))).map((p, i) => (isObj(p.task) ? Object.assign({}, p, { task: fillTask(Object.assign({}, p.task, p.task.id ? {} : { id: p.id }), i) }) : p));
     } else if (id !== 'coach') {
       out.tasks = out.tasks.filter(isObj).map(fillTask);
       out.blocks = out.blocks.filter(isObj); out.logs = out.logs.filter(Boolean);
     } else { out.msgs = out.msgs.filter(m => isObj(m) && typeof m.text === 'string').map(m => (!m.acts || (Array.isArray(m.acts) && m.acts.every(isObj)) ? m : Object.assign({}, m, { acts: [] }))); out.about = out.about.filter(m => isObj(m) && m.id && typeof m.text === 'string'); if (!isObj(out.helped)) out.helped = {}; }
     return out;
   }
+  /** Whoever is first in line gets asked about. A tab still on the earlier version answers for one session and doesn't know there's another behind it. */
+  const inLine = m => { if (!m.stray && m.strays.length) { m.stray = m.strays[0]; m.strays = m.strays.slice(1); } return m; };
   const text = v => (typeof v === 'string' ? v : v == null || typeof v === 'object' ? '' : String(v));
   /** One odd field never stops the page from opening. Ids made up here are the same every time, so nothing looks changed. */
   const fillTask = (t, i) => {
     const o = Object.assign(clone(TASK), t); for (const k in TASK) if (typeof TASK[k] === 'string') o[k] = text(o[k]); else if (Array.isArray(TASK[k]) && !Array.isArray(o[k])) o[k] = [];
-    o.subs = o.subs.filter(x => isObj(x) && x.id && typeof x.text === 'string'); o.links = o.links.filter(Boolean);
-    if (!o.id) o.id = 'x' + (+i || 0) + o.title.slice(0, 24); o.mins = Math.max(1, +o.mins || 30); return o;
+    o.subs = o.subs.filter(x => isObj(x) && x.id && typeof x.text === 'string'); o.links = o.links.filter(Boolean); if ('whole' in o) o.whole = text(o.whole);
+    o.id = text(o.id) || 'x' + (+i || 0) + o.title.slice(0, 24); o.mins = Math.max(1, +o.mins || 30); return o;
   };
 
   // ---------------------------------------------------------------- the state
   const S = { main: blankMain(), days: {}, coach: blankCoach() };
   const docOf = id => id === 'main' ? S.main : id === 'coach' ? S.coach : S.days[id.slice(4)];
-  const setDoc = (id, v) => { if (id === 'main') S.main = v; else if (id === 'coach') S.coach = v; else S.days[id.slice(4)] = v; };
+  const setDoc = (id, v) => { if (id === 'main') S.main = inLine(v); else if (id === 'coach') S.coach = v; else S.days[id.slice(4)] = v; };
   const ids = () => ['main', 'coach', ...Object.keys(S.days).map(k => 'day-' + k)];
 
   /** Three-way merge: keep what changed here, take what changed elsewhere. Lists of things with ids merge one by one, and so do lists of words. */
@@ -118,7 +120,7 @@
         else if (!(k in theirs)) { if (!(k in b0) || !same(b0[k], mine[k])) out[k] = mine[k]; }
         else out[k] = merge(b0[k], mine[k], theirs[k]);
       }
-      return out;
+      return +mine.raw && +theirs.raw && Array.isArray(mine.segs) && Array.isArray(theirs.segs) && +mine.raw !== +theirs.raw && +mine.raw !== +b0.raw && +theirs.raw !== +b0.raw ? longer(out, mine, theirs) : out;
     }
     if (hasIds(mine) && hasIds(theirs)) {
       const by = l => new Map((hasIds(l) ? l : []).map(x => [x.id, x])), B = by(base), M = by(mine), T = by(theirs), out = [];
@@ -130,6 +132,13 @@
     return mine;
   }
 
+  /** Two devices each wrote down the same session. The longer count stands, whole, and nothing said about it on the other one is lost. */
+  function longer(out, mine, theirs) {
+    const [l, o] = +mine.raw > +theirs.raw ? [mine, theirs] : [theirs, mine]; for (const k of ['s', 'e', 'segs', 'raw', 'mins', 'planned']) if (k in l) out[k] = l[k];
+    for (const k in out) if (out[k] === '' || out[k] == null) out[k] = l[k] || o[k] || out[k];
+    if (l.next) out.next = l.next; if (mine.status === 'done' || theirs.status === 'done') out.status = 'done'; return out;
+  }
+
   /** Where every task is: id to [[day, 'later' or 'in:' and its project, task], ...]. */
   function places(main, days) {
     const m = new Map(), put = (id, k, t) => { if (!m.has(id)) m.set(id, []); m.get(id).push([k, t]); };
@@ -137,14 +146,14 @@
   }
   const homeOf = (main, days, k) => days[k] || main.projects.find(p => 'in:' + p.id === k);
   const without = (main, days, id, k) => { if (k === 'later') main.parked = main.parked.filter(p => p.id !== id); else { const h = homeOf(main, days, k); h.tasks = h.tasks.filter(t => t.id !== id); } };
-  /** Each task as the store last had it, so that when one turns up in two places it's clear what was written where. */
-  const asSaved = new Map(), learn = d => { (d.tasks || []).forEach(t => asSaved.set(t.id, t)); (d.parked || []).forEach(p => { if (isObj(p.task)) asSaved.set(p.id, p.task); }); (d.projects || []).forEach(p => p.tasks.forEach(t => asSaved.set(t.id, t))); };
+  /** Each task as the store last had it, and where, so that when one turns up in two places it's clear what was written and which way it moved. */
+  const asSaved = new Map(), learn = (id, d) => { (d.tasks || []).forEach(t => asSaved.set(t.id, [id.slice(4), t])); (d.parked || []).forEach(p => asSaved.set(p.id, ['later', p.task])); (d.projects || []).forEach(p => p.tasks.forEach(t => asSaved.set(t.id, ['in:' + p.id, t]))); };
   const WORDS = ['title', 'first', 'finish', 'note', 'place', 'at', 'due', 'mins', 'proj', 'links', 'subs'];
-  /** Moved here and edited there at the same moment can leave one task in two places. Keep the finished one, else the later day, and bring along what was written on the other. */
+  /** Moved here and edited there at the same moment can leave one task in two places. Keep the finished one, else the one that moved, else the later day, and bring along what was written on the other. */
   function onePlace(main, days) {
     const all = places(main, days), of = x => (x[0] === 'later' ? x[1].task : x[1]);
     for (const [id, l] of all) if (l.length > 1) {
-      const b = asSaved.get(id) || TASK, d = l.filter(x => days[x[0]]), keep = d.find(x => x[1].done) || d[d.length - 1] || l.find(x => x[0] !== 'in:' + b.proj) || l[0], k = of(keep);      // moved from one project to another: the new one
+      const [from, t0] = asSaved.get(id) || [], b = isObj(t0) ? t0 : TASK, went = l.filter(x => x[0] !== from), c = went.length ? went : l, keep = l.find(x => days[x[0]] && x[1].done) || c.filter(x => days[x[0]]).pop() || c[0], k = of(keep);
       l.forEach(x => { if (x === keep) return; const t = of(x); if (isObj(k) && isObj(t)) for (const f of WORDS) if (f in t) k[f] = clone(merge(b[f], k[f], t[f])); without(main, days, id, x[0]); });
       if (keep[0] === 'later' && isObj(k)) keep[1].text = k.title;
     }
@@ -181,8 +190,9 @@
   }
   function recall() {
     for (const e of left().docs) if (known(e[0])) try {
-      const [id, , , t] = e, was = fill(id, e[1]), mine = fill(id, e[2]), theirs = docOf(id) || blank(id), newer = (theirs.saved || 0) > t; joined.add(key(e)); learn(was);      // newer: saved again since, from another device, so that wins
-      setDoc(id, oneBig(clone(newer ? merge(was, theirs, mine) : merge(was, mine, theirs)), theirs)); if (!saver.sure) early.set(id, [t, clone(docOf(id))]);
+      const [id, , , t] = e, was = fill(id, e[1]), mine = fill(id, e[2]), theirs = docOf(id) || blank(id), newer = (theirs.saved || 0) > t; joined.add(key(e)); learn(id, was);      // newer: saved again since, from another device, so that wins
+      if (!saver.sure && !base[id]) { base[id] = was; setDoc(id, oneBig(clone(merge(blank(id), theirs, mine)), theirs)); }      // the browser's own copy lacks this one, which says nothing about the store. What it had when this was written is the best there is until it answers
+      else setDoc(id, oneBig(clone(newer ? merge(was, theirs, mine) : merge(was, mine, theirs)), theirs)); if (!saver.sure) early.set(id, [t, clone(docOf(id))]);
     } catch (x) { /* this one can't be read, the others can */ }
   }
   /** Work done while the store couldn't be reached is added to what's there, never over it. */
@@ -231,6 +241,7 @@
     const cached = !!(snap.metadata && snap.metadata.fromCache);
     if (cached && (saver.sure || !snap.docs.length)) return;        // a saved copy proves nothing about what's missing
     const seen = new Set(); let mixed = false, news = false; if (!cached) behind = false;
+    const had = Object.assign({}, base); let learnt = false;
     for (const d of snap.docs) {
       if (!known(d.id)) continue;
       seen.add(d.id);
@@ -240,7 +251,7 @@
       if (sent && sent.id === d.id && same(fill(d.id, sent.body), theirs)) { base[d.id] = theirs; continue; }      // our own save, heard back before it was confirmed
       const mine = docOf(d.id) || blank(d.id), was = early.get(d.id), newer = was && (theirs.saved || 0) > was[0] && same(mine, was[1]);      // newer: as in recall()
       if (docOf(d.id) && !same(mine, b)) mixed = true;       // changed here and elsewhere
-      learn(b); news = true; setDoc(d.id, oneBig(clone(newer ? merge(b, theirs, mine) : merge(b, mine, theirs)), theirs)); base[d.id] = theirs;
+      if (!learnt) { learnt = true; for (const id in had) learn(id, had[id]); } news = true; setDoc(d.id, oneBig(clone(newer ? merge(b, theirs, mine) : merge(b, mine, theirs)), theirs)); base[d.id] = theirs;
     }
     if (cached) { recall(); if (dirty().length) onePlace(S.main, S.days); }
     if (!cached) {
@@ -435,7 +446,7 @@
   /** Stop the timer and write down what happened. `count` caps the minutes when the bell went a while ago.
       A timer nobody came back to never counts for more than was planned, however long it sat there. */
   function end(o) {
-    o = o || {}; const t = o.of || S.main.timer; if (!t) return null; const old = stale(t);
+    o = o || {}; const t = o.of || S.main.timer; if (!t) return null; const old = !!t.run && stale(t);      // stopped by hand before four in the morning turned the day over: they were there, so every minute counts
     hold(t); if (t === S.main.timer) S.main.timer = null;
     let left = o.count != null ? o.count * MIN : old ? t.target || 25 * MIN : Infinity;
     const segs = []; for (const [a, b] of t.segs) { if (left <= 0) break; const len = Math.min(b - a, left); segs.push([a, a + len]); left -= len; }
@@ -516,15 +527,19 @@
       save();
     };
   }
-  /** Bring a saved copy back. Its days replace the same days here; everything else is added to what's here. */
+  /** Bring a saved copy back. Its days replace the same days here; everything else is added to what's here. If the page can't be drawn with it, nothing changes. */
   function bringBack(all) {
     if (!isObj(all) || !isObj(all.days)) throw new Error('not a Day winner file');
-    const main = Object.assign({}, all), waits = new Set(S.main.parked.map(p => p.id)), came = new Set(); delete main.days; delete main.coach; delete main.timer; delete main.stray; delete main.strays;
+    const was = clone(S);
+    try { bringIn(all); tell('back'); } catch (e) { S.main = was.main; S.coach = was.coach; for (const k of Object.keys(S.days)) delete S.days[k]; Object.assign(S.days, was.days); try { tell('back'); } catch (x) { /* it will draw again in a moment */ } throw e; }
+  }
+  function bringIn(all) {
+    const main = Object.assign({}, all), at = places(S.main, S.days), came = new Set(); delete main.days; delete main.coach; delete main.timer; delete main.stray; delete main.strays;
     S.main = clone(merge(blankMain(), S.main, fill('main', main))); if (isObj(all.coach)) S.coach = clone(merge(blankCoach(), S.coach, fill('coach', all.coach)));
     S.coach.msgs.sort((a, b) => (a.t || 0) - (b.t || 0));                         // old talk goes before new talk, and it's the oldest that gets cleared first
     for (const k in all.days) if (isDate(k) && isObj(all.days[k])) { S.days[k] = fill('day-' + k, clone(all.days[k])); came.add(k); }
     // a task that has moved since the copy was made stays where it is now
-    for (const [id, l] of places(S.main, S.days)) if (l.length > 1) { const here = l.find(x => (x[0] === 'later' ? waits.has(id) : !came.has(x[0]))); if (here) l.forEach(x => { if (x !== here) without(S.main, S.days, id, x[0]); }); }
+    for (const [id, l] of places(S.main, S.days)) if (l.length > 1) { const was = (at.get(id) || [[]])[0][0], here = l.find(x => x[0] === was && !came.has(was)); if (here) l.forEach(x => { if (x !== here) without(S.main, S.days, id, x[0]); }); }
     onePlace(S.main, S.days);
   }
 

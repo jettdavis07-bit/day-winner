@@ -59,6 +59,10 @@ t_found.py b
 t_found.py c
 t_found.py d
 t_found.py e
+t_found2.py a
+t_found2.py b
+t_found2.py c
+t_join1.py
 t_two1.py
 t_two2.py
 t_kept1.py
@@ -230,6 +234,10 @@ if [ $# -eq 0 ] && [ -n "${SHARD:-}" ]; then
 3 t_toast.py 390x844
 4 t_places.py 390x844
 5 t_places.py 1280x800
+1 t_found2.py a
+3 t_found2.py b
+4 t_found2.py c
+2 t_join1.py
 SHARDS
   [ "$total" -eq 5 ] || { echo "this tree is split into 5 shards"; exit 1; }
   awk '{ $1=""; sub(/^ /,""); print }' "$OUT/shards" | sort > "$OUT/mapped"

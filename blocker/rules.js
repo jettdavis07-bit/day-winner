@@ -9,7 +9,7 @@
   /** The note from the page, checked. Null means nothing is blocked. */
   function clean(note, now) {
     if (!note || note.on !== true || !(note.until > now) || !Array.isArray(note.sites)) return null;
-    const sites = [...new Set(note.sites.filter(s => typeof s === 'string').map(s => s.toLowerCase().replace(/^www\./, '')).filter(s => s.length <= 80 && SITE.test(s) && !NEVER.test(s)).flatMap(s => MOVED[s] ? [s, MOVED[s]] : [s]))].slice(0, 200);
+    const asked = [...new Set(note.sites.filter(s => typeof s === 'string').map(s => s.toLowerCase().replace(/^www\./, '')).filter(s => s.length <= 80 && SITE.test(s) && !NEVER.test(s)))].slice(0, 200), sites = [...new Set(asked.flatMap(s => MOVED[s] ? [s, MOVED[s]] : [s]))];      // counted before the new names go in, so none of theirs is pushed out
     return sites.length ? { until: Math.min(note.until, now + LONGEST), lock: /^(soft|hard)$/.test(note.lock) ? note.lock : '', sites } : null;
   }
   /** The listed site an address belongs to, or ''. "x.com" covers "www.x.com" but not "netflix.com". */

@@ -243,9 +243,12 @@
     if (scene && !showing) paint(scene.state.T);
     if (T && T.run > C.now() + 2 * C.MIN) T.run = C.now();                       // the computer's clock was set back: a session, and its lock, can't start in the future
     if (T && !C.stale(T)) { clockFace(); if (T.run) { light(); const up = T.target && C.elapsed(T) >= T.target; if (UI.sheet === 'wait') { if (up) UI.close(true); else UI.draw(); } else if (UI.sheet === 'time') aged(); if (up && !UI.sheet) ring(T); } }
-    else if (/^(time|wait|rested)$/.test(UI.sheet)) { if (T && UI.args.step === 'note') ACT.tstop(); else UI.close(true); }      // nobody came back to it: the page asks about it instead
+    else if (/^(time|wait|rested)$/.test(UI.sheet) && !answering(T)) { if (T && UI.args.step === 'note') ACT.tstop(); else UI.close(true); }      // nobody came back to it: the page asks about it instead
     hail(); if (m !== lastMin) { lastMin = m; refresh(); nudge(); }
   }
+  /** They stopped the clock and are on the last question. Turning into tomorrow at four in the morning doesn't take that away, only three hours without a touch does. */
+  let touched = 0; const answering = T => !!T && !T.run && UI.sheet === 'time' && C.now() - Math.max(touched, T.segs.length ? T.segs[T.segs.length - 1][1] : 0) < 3 * C.HOUR;
+  for (const n of ['pointerdown', 'keydown', 'input']) document.addEventListener(n, () => { touched = C.now(); }, true);
   /** When a press really happened, even if a busy computer only gets round to it later. */
   const pressed = e => { const n = performance.now(), t = e.timeStamp; return t > 0 && t <= n && n - t < 5000 ? t : n; };
   /** Once what just changed is on the screen. Waits count from here, so a slow computer gets the same care. */

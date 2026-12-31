@@ -332,8 +332,11 @@
   ACT.fpiece = () => { set(null, 'piece', ''); const n = UI.$('#fpiece'); if (n) n.focus(); };
   ACT.fcue = el => set(el, 'cue', el.dataset.x);
   ACT.ffirst = async () => {
-    const a = UI.args, x = planIdeas(a).find(q => q.t.id === a.pick), t = x ? x.t : { title: a.other }; a.busy = true; UI.draw();
-    try { const s = await Ray.suggestFirst(t); if (UI.args === a) a.first = s; } catch (e) { /* keep what's there */ } a.busy = false; if (UI.args === a) UI.draw();
+    const a = UI.args, x = planIdeas(a).find(q => q.t.id === a.pick), t = x ? x.t : { title: a.other };
+    careful(x ? '' : a.other, async () => {      // this one hasn't been saved yet, so nobody has read it
+      const was = [a.first, a.pick, a.other].join('\n'); a.busy = true; UI.draw();
+      try { const s = await Ray.suggestFirst(t); if ([a.first, a.pick, a.other].join('\n') === was) a.first = s; } catch (e) { /* keep what's there */ } a.busy = false; if (UI.args === a) UI.draw();      // written or chosen meanwhile: theirs stays
+    });
   };
   ACT.held = el => { if (el.dataset.held) { delete el.dataset.held; return; } if (el.matches(':focus-visible')) return ACT.closeday(); UI.toast('Keep holding until the sun fills up.'); };
   ACT.closeday = () => { const a = UI.args; if (a && !a.shut) careful([a.next, a.mind, a.other, a.piece, a.cue, a.first], closeDay); };
@@ -385,7 +388,7 @@
     foot: b('shrinkto', 'Make today this', { cls: 'go' }) }; };
   ACT.shrink = el => { const t = C.pick(); if (t) UI.open('shrink', { id: t.id }); };
   ACT.smins = el => set(el, 'mins', +el.dataset.x);
-  ACT.piece = async () => { const a = UI.args, t = (C.find(a.id) || {}).t; a.busy = true; UI.draw(); let s; try { s = await Ray.suggestFirst(t); } catch (e) { s = Ray.firstMove(t); } a.busy = false; if (UI.args === a) { a.piece = s; UI.draw(); const n = UI.$('#piece'); if (n) n.value = s; } };
+  ACT.piece = async () => { const a = UI.args, t = (C.find(a.id) || {}).t, was = a.piece || ''; if (!t) return; a.busy = true; UI.draw(); let s; try { s = await Ray.suggestFirst(t); } catch (e) { s = Ray.firstMove(t); } a.busy = false; if (UI.args === a) { const mine = (a.piece || '') !== was; if (!mine) a.piece = s; UI.draw(); const n = UI.$('#piece'); if (n && !mine) n.value = s; } };
   ACT.shrinkto = () => { const a = UI.args, t = (C.find(a.id) || {}).t, v = (a.piece || '').trim(); if (!t) return UI.close(); if (!v) { const n = UI.$('#piece'); n.focus(); return UI.toast('Name one piece of it first.'); } careful(v, () => { const before = C.snapshot(), now = (C.find(a.id) || {}).t; if (!now) return UI.close(); App.shrink(now, v, a.mins || 15); UI.close(); UI.toast('Today just got smaller.', App.back(before)); }); };
 
   SHEETS.task = a => {
@@ -408,7 +411,7 @@
     };
   };
   ACT.task = el => UI.open('task', { id: el.dataset.x });
-  ACT.tfirst = async () => { const a = UI.args, t = (C.find(a.id) || {}).t; if (!t) return; a.busy = true; UI.draw(); try { const s = await Ray.suggestFirst(t), f = C.find(a.id); if (f) { f.t.first = s; C.save(); } } catch (e) { /* unchanged */ } a.busy = false; if (UI.args === a) UI.draw(); };
+  ACT.tfirst = async () => { const a = UI.args, t = (C.find(a.id) || {}).t; if (!t) return; const was = t.first; a.busy = true; UI.draw(); try { const s = await Ray.suggestFirst(t), f = C.find(a.id); if (f && f.t.first === was) { f.t.first = s; C.save(); } } catch (e) { /* unchanged */ } a.busy = false; if (UI.args === a) UI.draw(); };
   ACT.tmins = el => { const t = (C.find(UI.args.id) || {}).t; if (t) { t.mins = +el.dataset.x; C.save(); UI.draw(); } };
   const theTask = () => (C.find(UI.args.id) || {}).t, redo = () => { C.save(); UI.draw(); App.refresh(); };
   FORM.sub = f => { const i = f.querySelector('input'), v = i.value.trim(), t = theTask(); if (!v || !t) return i.focus(); careful(v, () => { const now = theTask(); if (!now) return; i.value = ''; now.subs.push({ id: C.uid(), text: v, done: null }); redo(); }); };
