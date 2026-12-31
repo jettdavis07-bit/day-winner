@@ -4,6 +4,7 @@ part = sys.argv[1] if len(sys.argv) > 1 else 'a'; c = Check('review ' + part)
 D = 'Core.S.days'; NEW = '2026-12-27'
 def put(p, sel, text): p.js('UI.$(%s).focus()' % json.dumps(sel)); p.js('UI.$(%s).select && UI.$(%s).select()' % (json.dumps(sel), json.dumps(sel))); p.type(text); p.wait(.2)
 ALL = 'JSON.stringify([Core.S.main, Core.S.days])'
+def SLOW(p): [p.do('Emulation.setCPUThrottlingRate', rate=int(x[5:])) for x in sys.argv if x.startswith('slow=')]      # python dev/t_found.py d slow=4: like a small, busy computer
 with Browser() as b:
     if part == 'a':      # 1. what's half typed in the evening is still somewhere in the morning
         for name, step, sel in (('something else you did', 1, '#also'), ('after', 2, '#fcue'), ('i’ll start with', 2, '#ffirst'), ('something else', 2, '#fother'), ('on your mind', 1, '#fmind')):
@@ -38,16 +39,21 @@ with Browser() as b:
         p = b.page(1024, 768); p.open('data=lived&now=2026-12-26T08:10', settle=.6); p.js('for (let i = 1; i <= 14; i++) Core.add("Older thing " + i, "2026-12-01", {mins: 15}); Core.save(); App.refresh()'); p.wait(.3); p.js('document.querySelector("#left").open = true'); n = p.js('document.querySelectorAll("#left > ul.place > li").length'); more = p.js('document.querySelector("#left-more") && document.querySelectorAll("#left-more li").length'); c.ok(n == 12 and more >= 2, 'more than twelve leftovers stay reachable', [p.js('Core.leftovers().length'), n, more]); p.close()
     if part == 'd':      # 6. a press that began before the greeting still counts
         for w, h, m in ((390, 844, True), (1280, 800, False)):
-            LOOK = 'data=lived&now=2026-12-26T08:10&greet=1'; p = b.page(w, h, mobile=m); p.open(LOOK); comes = p.js('await new Promise(r => { const f = () => UI.sheet === "morning" ? r(performance.now()) : requestAnimationFrame(f); f(); })'); p.close()      # when the greeting arrives on this computer, if nobody touches anything
+            def look():      # the page itself writes down when it was ready and when the greeting came: a browser that has only just started takes seconds longer to get there
+                p = b.page(w, h, mobile=m); SLOW(p); p.do('Page.addScriptToEvaluateOnNewDocument', source='(() => { const f = () => { try { if (!window.READY && Core.saver.sure && document.querySelector("#hero .b.main")) window.READY = performance.now(); if (!window.CAME && UI.sheet === "morning") window.CAME = performance.now(); } catch (e) { /* not there yet */ } if (!window.CAME) requestAnimationFrame(f); }; f(); })()')
+                p.open('data=lived&now=2026-12-26T08:10&greet=1'); p.wait(until='window.READY'); return p
+            for _ in range(2): p = look(); p.wait(until='window.CAME', timeout=20); takes = p.js('CAME - READY'); p.close()      # how long after that it comes on this computer, if nobody touches anything
             for early in (60, 200, 350):
-                for more in (0, 250, 500):      # on a busy computer it can beat the press. Then there's nothing to test, so try again a little sooner
-                    p = b.page(w, h, mobile=m); p.open(LOOK); p.wait(until='document.querySelector("#hero .b.main") && Core.saver.sure', timeout=8); r = p.box('#hero .b.main'); x, y = r['x'], r['y']; p.js('await new Promise(r => setTimeout(r, Math.max(0, %d - performance.now())))' % (comes - early - more))
-                    if p.js('UI.sheet') == '': break
-                    p.close()
-                else: c.ok(False, '%d wide: the greeting came before every press' % w); continue
-                if m: p.do('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x, 'y': y}]); p.wait(.4); p.do('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
-                else: p.do('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y); p.do('Input.dispatchMouseEvent', type='mousePressed', x=x, y=y, button='left', clickCount=1); p.wait(.4); p.do('Input.dispatchMouseEvent', type='mouseReleased', x=x, y=y, button='left', clickCount=1)
-                p.wait(.6); s, sh = p.js('document.body.dataset.st'), p.js('UI.sheet'); c.ok(s == 'run', '%d wide, pressing %d ms before the greeting' % (w, early), [s, sh, round(comes)]); c.page(p); p.close()
+                for more in (0, 250, 500):      # on a busy computer the greeting can beat the press. Then there's nothing to test, so try again a little sooner
+                    p = look(); r = p.box('#hero .b.main'); x, y = r['x'], r['y']
+                    p.js('window.LANDED = null; document.addEventListener("pointerdown", () => { LANDED = [UI.sheet, Math.round(performance.now() - READY)]; }, true); await new Promise(r => setTimeout(r, Math.max(0, READY + %d - performance.now())))' % (takes - early - more))
+                    if m: p.do('Input.dispatchTouchEvent', type='touchStart', touchPoints=[{'x': x, 'y': y}]); p.wait(.4); p.do('Input.dispatchTouchEvent', type='touchEnd', touchPoints=[])
+                    else: p.do('Input.dispatchMouseEvent', type='mouseMoved', x=x, y=y); p.do('Input.dispatchMouseEvent', type='mousePressed', x=x, y=y, button='left', clickCount=1); p.wait(.4); p.do('Input.dispatchMouseEvent', type='mouseReleased', x=x, y=y, button='left', clickCount=1)
+                    p.wait(.6); s, sh, hit = p.js('document.body.dataset.st'), p.js('UI.sheet'), p.js('LANDED')
+                    if (hit or ['', 0])[0] != 'morning': break      # it landed on the page and not on the greeting, so it has to count
+                    print('   %d wide: the greeting beat the press, trying again sooner' % w, hit, round(takes)); p.close()
+                else: c.ok(False, '%d wide: the greeting came before every press' % w, [hit, round(takes)]); continue
+                c.ok(s == 'run', '%d wide, pressing %d ms before the greeting' % (w, early), [s, sh, hit, round(takes), more]); c.page(p); p.close()
     if part == 'e':      # 7. closing yesterday's pop-up isn't an answer for today, and 9. small things
         p = b.page(1024, 768); p.open('data=lived&now=2026-12-26T08:10&greet=1'); p.wait(until='UI.sheet === "morning"', timeout=8); p.js('SKIP(new Date("2026-12-27T07:30").getTime() - DAY_CLOCK()); UI.close(true)'); p.wait(.2); c.ok(not p.js('(Core.S.days["2026-12-27"] || {}).greeted'), 'closing yesterday’s greeting doesn’t use up today’s'); p.wait(until='UI.sheet === "morning"', timeout=6); c.ok(True, 'and today’s comes'); c.page(p); p.close()
         p = b.page(1024, 768); p.open('data=lived&now=2026-12-27T03:57&greet=1', settle=.6); p.js('App.start(Core.pick(), 15)'); p.wait(.3); p.later('2026-12-27T04:05'); p.wait(1.5); p.js('App.stop()'); p.wait(.4); p.later('2026-12-27T07:30'); p.wait(2.6); c.ok(p.js('UI.sheet') == 'morning', 'a session over 4 am doesn’t cost them the greeting', [p.js('UI.sheet'), p.js('Core.day().greeted'), p.js('Core.level(Core.day())')]); c.page(p); p.close()
