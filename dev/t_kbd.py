@@ -22,7 +22,7 @@ def fields(p, where, again):
 with Browser() as b:
     p = b.page(w, h, mobile=w < 700)
     for name in ('welcome', 'empty', 'ready', 'note', 'drift', 'won') if 'hero' in part or not part else ():
-        q, do = STATES[name]; p.open(q, settle=.9); do and do(p); p.wait(until='!document.querySelector("#toast.on")', timeout=12); fields(p, name, None)      # the word about Undo leaves after 8 s
+        q, do = STATES[name]; p.open(q, settle=.9); do and do(p); p.wait(until='!document.querySelector("#toast.on") && getComputedStyle(document.querySelector("#toast")).visibility === "hidden"', timeout=12); fields(p, name, None)      # the word about Undo leaves after 8 s, then fades: it still covers the field until it is hidden, and a slow runner draws that fade late
     p.open(DAY, settle=.9)
     for name, js in POPS.items() if 'pops' in part or not part else ():
         p.js('UI.close(true)'); p.js(js); p.wait(.9 if name in ('coach2', 'share') else .45); fields(p, name, js)
