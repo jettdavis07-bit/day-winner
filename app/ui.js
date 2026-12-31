@@ -69,7 +69,7 @@
   function draw() {
     if (!cur) return; const s = SHEETS[cur.name](cur.args) || {}, was = $('.bd', pane), step = s.step || ''; cur.top = cur.step === step && was ? was.scrollTop : 0; cur.step = step; cur.end = !!s.end; box.className = 'sheet ' + (s.cls || ''); box.dataset.name = cur.name; cur.lock = !!s.lock; if (s.gone) cur.gone = s.gone;
     box.setAttribute('aria-labelledby', 'sheet-h');
-    const moved = put(pane, `<header class="hd">${s.lead || ''}<h2 id="sheet-h" tabindex="-1">${s.title}</h2>${s.tools || ''}${s.lock ? '' : `<button type="button" class="ib" data-a="close" aria-label="Close">${icon('x')}</button>`}</header><div class="bd">${s.body || ''}</div>${s.foot ? `<footer class="ft">${s.foot}</footer>` : ''}`);
+    const moved = put(pane, `<header class="hd" role="none">${s.lead || ''}<h2 id="sheet-h" tabindex="-1">${s.title}</h2>${s.tools || ''}${s.lock ? '' : `<button type="button" class="ib" data-a="close" aria-label="Close">${icon('x')}</button>`}</header><div class="bd">${s.body || ''}</div>${s.foot ? `<footer class="ft" role="none">${s.foot}</footer>` : ''}`);
     for (const t of pane.querySelectorAll('textarea')) for (const k of ['data-gramm', 'data-gramm_editor', 'data-enable-grammarly']) t.setAttribute(k, 'false');      // its badge covers the microphone and the send button
     if (moved) place(); if (s.after) s.after(box);
   }

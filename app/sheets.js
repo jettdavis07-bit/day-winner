@@ -26,7 +26,7 @@
 
   SHEETS.coach = a => {
     const t = talkTask(), list = recent(), end = lastRay(), show = !list.length || a.more;
-    const say = m => `<div class="msg ${esc(m.who)}">${esc(m.text)}${m.who === 'ray' && Voice.can ? `<button type="button" class="ib tiny" data-a="speak" data-x="${esc(m.id)}" aria-label="Hear it">${icon('sound')}</button>` : ''}</div>`;
+    const say = m => `<div class="msg ${esc(m.who)}"><span class="vh">${m.who === 'ray' ? Ray.NAME : 'You'} said: </span>${esc(m.text)}${m.who === 'ray' && Voice.can ? `<button type="button" class="ib tiny" data-a="speak" data-x="${esc(m.id)}" aria-label="Hear it">${icon('sound')}</button>` : ''}</div>`;
     const first = end && !live && (end.acts || []).map(x => x.first || x.title).find(Boolean);
     return {
       cls: 'side coach' + (list.length ? ' full' : ''), title: Ray.NAME, lead: '<span class="orb" aria-hidden="true"></span>',
